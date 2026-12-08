@@ -38,7 +38,15 @@ export default function ProductDetailPage() {
 
   return (
     <div className="max-w-2xl mx-auto mt-10 p-6">
-      <Card>
+      <Card className="overflow-hidden">
+        {/* Hiển thị ảnh to ở đầu trang chi tiết */}
+        {listing.image_url && (
+          <img 
+            src={listing.image_url} 
+            alt={listing.title} 
+            className="w-full h-80 object-cover"
+          />
+        )}
         <CardHeader>
           <CardTitle className="text-3xl">{listing.title}</CardTitle>
           <CardDescription className="text-lg mt-2">{listing.description || "Không có mô tả"}</CardDescription>

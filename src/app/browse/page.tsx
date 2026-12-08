@@ -11,6 +11,7 @@ type Listing = {
   description: string;
   price: number;
   unit: string;
+  image_url: string | null; // Thêm trường ảnh
   created_at: string;
 };
 
@@ -41,9 +42,17 @@ export default function BrowsePage() {
           {listings.map((item) => (
             <Card 
               key={item.id} 
-              className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+              className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow overflow-hidden"
               onClick={() => router.push(`/browse/${item.id}`)}
             >
+              {/* Hiển thị ảnh nếu có */}
+              {item.image_url && (
+                <img 
+                  src={item.image_url} 
+                  alt={item.title} 
+                  className="w-full h-48 object-cover"
+                />
+              )}
               <CardHeader>
                 <CardTitle>{item.title}</CardTitle>
                 <CardDescription>{item.description || "Không có mô tả"}</CardDescription>
