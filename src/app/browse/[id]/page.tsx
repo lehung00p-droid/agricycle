@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -12,14 +13,12 @@ export default function ProductDetailPage() {
   const supabase = createClient();
   const [listing, setListing] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [isOwner, setIsOwner] = useState(false); // Trạng thái kiểm tra chủ sở hữu
+  const [isOwner, setIsOwner] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
-      // Lấy thông tin user đang đăng nhập
       const { data: { user } } = await supabase.auth.getUser();
 
-      // Lấy thông tin sản phẩm và người bán
       const { data } = await supabase
         .from("listings")
         .select(`
@@ -34,7 +33,6 @@ export default function ProductDetailPage() {
 
       if (data) {
         setListing(data);
-        // Nếu ID user đang đăng nhập trùng với ID người bán -> Là chủ sở hữu
         if (user && user.id === data.farmer_id) {
           setIsOwner(true);
         }
@@ -48,14 +46,13 @@ export default function ProductDetailPage() {
     const confirmDelete = confirm("Bạn có chắc chắn muốn xóa sản phẩm này không? Hành động này không thể hoàn tác.");
     if (!confirmDelete) return;
 
-    // Xóa sản phẩm trên Database (RLS đã đảm bảo chỉ chủ sở hữu mới xóa được)
     const { error } = await supabase.from("listings").delete().eq("id", listing.id);
 
     if (error) {
       alert("Xóa thất bại: " + error.message);
     } else {
       alert("Đã xóa sản phẩm thành công!");
-      router.push("/browse"); // Quay về trang chợ
+      router.push("/browse");
       router.refresh();
     }
   };
@@ -101,7 +98,6 @@ export default function ProductDetailPage() {
             </Button>
           </div>
 
-          {/* Nút Xóa chỉ hiển thị khi là chủ sở hữu */}
           {isOwner && (
             <Button onClick={handleDelete} variant="destructive" className="w-full mt-2">
               🗑️ Xóa sản phẩm này
