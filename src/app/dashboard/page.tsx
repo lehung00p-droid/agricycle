@@ -2,82 +2,80 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Leaf, Loader2, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-type Profile = { name: string; role: string | null };
-
-const ROLE_LABEL: Record<string, string> = {
-  farmer: "Nông dân",
-  buyer: "Xưởng thu mua",
-};
-
 export default function DashboardPage() {
   const router = useRouter();
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const supabase = createClient();
+  const [loading, setLoading] = useState(true);
+  const [userInfo, setUserInfo] = useState({ fullName: "", role: "" });
 
   useEffect(() => {
-    const supabase = createClient();
-
-    async function load() {
-      const { data } = await supabase.auth.getUser();
-      const user = data.user;
+    const fetchUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        router.replace("/login");
+        router.push("/login");
         return;
       }
 
-      const { data: row } = await supabase
+      const { data } = await supabase
         .from("users")
         .select("full_name, role")
         .eq("id", user.id)
-        .maybeSingle();
+        .single();
 
-      setProfile({
-        name: row?.full_name ?? user.user_metadata?.full_name ?? user.email ?? "bạn",
-        role: row?.role ?? user.user_metadata?.role ?? null,
-      });
-    }
+      if (data) {
+        setUserInfo({ fullName: data.full_name, role: data.role });
+      }
+      setLoading(false);
+    };
+    fetchUser();
+  }, [router, supabase]);
 
-    load();
-  }, [router]);
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push("/login");
+  };
 
-  async function handleLogout() {
-    await createClient().auth.signOut();
-    router.replace("/login");
-    router.refresh();
-  }
+  if (loading) return <div className="p-8 text-center">Đang tải...</div>;
 
-  if (!profile) {
-    return (
-      <main className="flex min-h-screen items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </main>
-    );
-  }
+  const isFarmer = userInfo.role === "farmer";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-lg text-center">
-        <CardHeader className="items-center">
-          <div className="mb-1 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Leaf className="size-6" />
-          </div>
-          <CardTitle className="text-2xl">Chào mừng đến với AgriCycle</CardTitle>
-          <CardDescription className="text-base">
-            Xin chào, <span className="font-semibold text-foreground">{profile.name}</span>
-            {profile.role && ` (${ROLE_LABEL[profile.role] ?? profile.role})`}
+    <div className="max-w-2xl mx-auto mt-16 p-6">
+      <Card>
+        <CardHeader className="text-center">
+          <CardTitle className="text-3xl">Chào mừng trở lại, {userInfo.fullName}!</CardTitle>
+          <CardDescription className="text-lg">
+            Bạn đang đăng nhập với vai trò: <strong>{isFarmer ? "Nông dân" : "Người mua"}</strong>
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex justify-center">
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut />
+        <CardContent className="flex flex-col gap-4 mt-6">
+          
+          {/* Các nút dành chung cho cả 2 */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Button onClick={() => router.push("/browse")} className="h-16 text-lg" variant="outline">
+              🌾 Đi chợ Nông sản
+            </Button>
+            <Button onClick={() => router.push("/profile")} className="h-16 text-lg" variant="outline">
+              👤 Hồ sơ cá nhân
+            </Button>
+          </div>
+
+          {/* Nút chỉ hiện cho Nông dân */}
+          {isFarmer && (
+            <Button onClick={() => router.push("/farmer/create")} className="h-16 text-lg bg-green-600 hover:bg-green-700 text-white mt-2">
+              ➕ Đăng bán Nông sản mới
+            </Button>
+          )}
+
+          <Button onClick={handleLogout} variant="destructive" className="mt-8">
             Đăng xuất
           </Button>
         </CardContent>
       </Card>
-    </main>
+    </div>
   );
 }
