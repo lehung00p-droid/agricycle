@@ -1,0 +1,73 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+
+export default function ProductDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const supabase = createClient();
+  const [listing, setListing] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchListing = async () => {
+      const { data } = await supabase
+        .from("listings")
+        .select(`
+          *,
+          users (
+            full_name,
+            phone
+          )
+        `)
+        .eq("id", params.id)
+        .single();
+
+      if (data) setListing(data);
+      setLoading(false);
+    };
+    fetchListing();
+  }, [params.id, supabase]);
+
+  if (loading) return <div className="p-8 text-center">Đang tải chi tiết...</div>;
+  if (!listing) return <div className="p-8 text-center text-red-500">Không tìm thấy sản phẩm!</div>;
+
+  return (
+    <div className="max-w-2xl mx-auto mt-10 p-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-3xl">{listing.title}</CardTitle>
+          <CardDescription className="text-lg mt-2">{listing.description || "Không có mô tả"}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-6 mt-4">
+          
+          <div className="bg-green-50 p-4 rounded-lg text-center">
+            <p className="text-3xl font-bold text-green-600">
+              {listing.price.toLocaleString("vi-VN")} VNĐ / {listing.unit}
+            </p>
+          </div>
+
+          <div className="border-t pt-4">
+            <h3 className="font-semibold text-lg mb-2">Thông tin người bán:</h3>
+            <p><strong>Tên:</strong> {listing.users?.full_name}</p>
+            <p><strong>Số điện thoại:</strong> {listing.users?.phone || "Chưa cập nhật"}</p>
+            <p><strong>Ngày đăng:</strong> {new Date(listing.created_at).toLocaleDateString("vi-VN")}</p>
+          </div>
+
+          <div className="flex gap-4 mt-6">
+            <Button onClick={() => router.push("/browse")} variant="outline" className="flex-1">
+              Quay lại Chợ
+            </Button>
+            <Button className="flex-1 bg-blue-600 hover:bg-blue-700 text-white">
+              📞 Gọi cho người bán
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
