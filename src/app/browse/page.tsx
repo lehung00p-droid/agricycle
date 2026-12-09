@@ -1,90 +1,115 @@
-"use client";
-export const dynamic = 'force-dynamic';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getCategories, searchListings, PAGE_SIZE } from "@/lib/queries";
+import { ListingCardView } from "@/components/listing-card";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { EmptyState, Select, Alert } from "@/components/ui/form";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input"; // Thêm import Input
-
-type Listing = {
-  id: string;
-  title: string;
-  description: string;
-  price: number;
-  unit: string;
-  image_url: string | null;
-  created_at: string;
+export const metadata: Metadata = {
+  title: "Chợ phụ phẩm nông nghiệp",
+  description: "Tìm mua rơm rạ, trấu, bã cà phê, phân chuồng và nhiều phụ phẩm nông nghiệp khác trực tiếp từ nông dân.",
 };
 
-export default function BrowsePage() {
-  const router = useRouter();
-  const supabase = createClient();
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState(""); // State lưu từ khóa tìm kiếm
+type SP = { [k: string]: string | string[] | undefined };
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+const num = (v: string | undefined) => {
+  if (!v) return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+};
 
-  useEffect(() => {
-    const fetchListings = async () => {
-      const { data } = await supabase.from("listings").select("*").order("created_at", { ascending: false });
-      if (data) setListings(data);
-      setLoading(false);
-    };
-    fetchListings();
-  }, [supabase]);
+export default async function BrowsePage({ searchParams }: { searchParams: SP }) {
+  const q = one(searchParams.q)?.slice(0, 100) ?? "";
+  const category = one(searchParams.category) ?? "";
+  const region = one(searchParams.region)?.slice(0, 60) ?? "";
+  const min = num(one(searchParams.min));
+  const max = num(one(searchParams.max));
+  const sortRaw = one(searchParams.sort);
+  const sort = sortRaw === "price_asc" || sortRaw === "price_desc" ? sortRaw : "new";
+  const page = Math.max(1, Math.floor(Number(one(searchParams.page)) || 1));
 
-  // Hàm lọc sản phẩm dựa trên từ khóa tìm kiếm
-  const filteredListings = listings.filter((item) =>
-    item.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const [categories, { items, total, error }] = await Promise.all([
+    getCategories(),
+    searchListings({ q, category: category || undefined, region, min, max, sort, page }),
+  ]);
 
-  if (loading) return <div className="p-8 text-center">Đang tải danh sách nông sản...</div>;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const qs = (p: number) => {
+    const u = new URLSearchParams();
+    if (q) u.set("q", q);
+    if (category) u.set("category", category);
+    if (region) u.set("region", region);
+    if (min !== undefined) u.set("min", String(min));
+    if (max !== undefined) u.set("max", String(max));
+    if (sort !== "new") u.set("sort", sort);
+    if (p > 1) u.set("page", String(p));
+    const s = u.toString();
+    return `/browse${s ? `?${s}` : ""}`;
+  };
 
   return (
-    <div className="max-w-4xl mx-auto mt-10 p-6">
-      <h1 className="text-3xl font-bold mb-8 text-center">Chợ Nông Sản</h1>
-      
-      {/* Thanh tìm kiếm */}
-      <div className="mb-8 max-w-md mx-auto">
-        <Input
-          type="text"
-          placeholder="🔍 Tìm kiếm nông sản (VD: gạo, cà phê...)"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="h-12 text-lg rounded-full px-6 shadow-sm"
-        />
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Chợ phụ phẩm nông nghiệp</h1>
+        <p className="text-sm text-muted-foreground">{total} tin đăng phù hợp</p>
       </div>
 
-      {filteredListings.length === 0 ? (
-        <p className="text-center text-gray-500 text-lg mt-10">
-          {searchQuery ? `Không tìm thấy sản phẩm nào có tên chứa "${searchQuery}".` : "Chưa có nông sản nào được đăng bán."}
-        </p>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredListings.map((item) => (
-            <Card 
-              key={item.id} 
-              className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow overflow-hidden"
-              onClick={() => router.push(`/browse/${item.id}`)}
-            >
-              {item.image_url && (
-                <img 
-                  src={item.image_url} 
-                  alt={item.title} 
-                  className="w-full h-48 object-cover"
-                />
-              )}
-              <CardHeader>
-                <CardTitle>{item.title}</CardTitle>
-                <CardDescription>{item.description || "Không có mô tả"}</CardDescription>
-              </CardHeader>
-              <CardContent className="mt-auto">
-                <p className="text-xl font-bold text-green-600">{item.price.toLocaleString("vi-VN")} VNĐ / {item.unit}</p>
-                <p className="text-xs text-gray-400 mt-2">Đăng ngày: {new Date(item.created_at).toLocaleDateString("vi-VN")}</p>
-              </CardContent>
-            </Card>
+      <form method="get" action="/browse" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-6" role="search">
+        <Input name="q" defaultValue={q} placeholder="Tìm: rơm, bã cà phê..." aria-label="Từ khóa" className="lg:col-span-2" />
+        <Select name="category" defaultValue={category} aria-label="Danh mục">
+          <option value="">Mọi danh mục</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
           ))}
+        </Select>
+        <Input name="region" defaultValue={region} placeholder="Khu vực" aria-label="Khu vực" />
+        <div className="flex gap-2">
+          <Input name="min" type="number" min={0} defaultValue={min} placeholder="Giá từ" aria-label="Giá thấp nhất" />
+          <Input name="max" type="number" min={0} defaultValue={max} placeholder="đến" aria-label="Giá cao nhất" />
         </div>
+        <div className="flex gap-2">
+          <Select name="sort" defaultValue={sort} aria-label="Sắp xếp">
+            <option value="new">Mới nhất</option>
+            <option value="price_asc">Giá tăng dần</option>
+            <option value="price_desc">Giá giảm dần</option>
+          </Select>
+          <button type="submit" className={buttonVariants({ size: "lg" })}>Lọc</button>
+        </div>
+      </form>
+
+      {error && <Alert kind="error">Không tải được danh sách. Vui lòng thử lại sau.</Alert>}
+
+      {!error && items.length === 0 ? (
+        <EmptyState
+          title="Không tìm thấy tin đăng phù hợp"
+          hint="Thử bỏ bớt bộ lọc hoặc dùng từ khóa khác."
+          action={<Link href="/browse" className={buttonVariants({ variant: "outline" })}>Xóa bộ lọc</Link>}
+        />
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((it, i) => (
+            <li key={it.id}>
+              <ListingCardView item={it} priority={i < 4} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {pages > 1 && (
+        <nav aria-label="Phân trang" className="flex items-center justify-center gap-3">
+          {page > 1 ? (
+            <Link href={qs(page - 1)} className={buttonVariants({ variant: "outline" })}>← Trước</Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-sm text-muted-foreground">Trang {page} / {pages}</span>
+          {page < pages ? (
+            <Link href={qs(page + 1)} className={buttonVariants({ variant: "outline" })}>Sau →</Link>
+          ) : (
+            <span />
+          )}
+        </nav>
       )}
     </div>
   );

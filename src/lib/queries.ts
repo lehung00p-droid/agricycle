@@ -1,0 +1,170 @@
+import { createClient } from "@/lib/supabase/server";
+import { escapeLike, normalizeSearch } from "@/lib/format";
+import { getSupabaseUrl } from "@/lib/env";
+import type { Category, LeaderRow, ListingCard, ListingDetail, Party, Period } from "@/lib/types";
+
+export const PAGE_SIZE = 12;
+
+export function publicImageUrl(path: string | null | undefined, bucket = "listings"): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//.test(path)) return path;
+  return `${getSupabaseUrl()}/storage/v1/object/public/${bucket}/${path}`;
+}
+
+export interface BrowseParams {
+  q?: string;
+  category?: string;
+  min?: number;
+  max?: number;
+  region?: string;
+  sort?: "new" | "price_asc" | "price_desc";
+  page?: number;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("categories")
+      .select("id, slug, name, description, co2e_factor_kg_per_kg, weight_per_unit_kg, is_active, sort_order")
+      .eq("is_active", true)
+      .order("sort_order");
+    return (data ?? []) as Category[];
+  } catch {
+    return [];
+  }
+}
+
+export async function searchListings(p: BrowseParams): Promise<{ items: ListingCard[]; total: number; error: boolean }> {
+  try {
+    const supabase = createClient();
+    const page = Math.max(1, Math.floor(p.page ?? 1));
+    let q = supabase
+      .from("listings")
+      .select(
+        "id, title, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, categories(name)",
+        { count: "exact" }
+      )
+      .eq("status", "active");
+
+    const term = normalizeSearch(p.q ?? "");
+    if (term) q = q.ilike("search_text", `%${escapeLike(term)}%`);
+    if (p.category) q = q.eq("category_id", p.category);
+    if (p.min !== undefined && Number.isFinite(p.min)) q = q.gte("price", p.min);
+    if (p.max !== undefined && Number.isFinite(p.max)) q = q.lte("price", p.max);
+    const region = normalizeSearch(p.region ?? "");
+    if (region) q = q.ilike("search_text", `%${escapeLike(region)}%`);
+
+    if (p.sort === "price_asc") q = q.order("price", { ascending: true });
+    else if (p.sort === "price_desc") q = q.order("price", { ascending: false });
+    else q = q.order("created_at", { ascending: false });
+
+    const from = (page - 1) * PAGE_SIZE;
+    const { data, count, error } = await q.range(from, from + PAGE_SIZE - 1);
+    if (error) return { items: [], total: 0, error: true };
+    return { items: (data ?? []) as unknown as ListingCard[], total: count ?? 0, error: false };
+  } catch {
+    return { items: [], total: 0, error: true };
+  }
+}
+
+export async function getListing(id: string): Promise<ListingDetail | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  try {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("listings")
+      .select(
+        "id, title, description, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, categories(name, co2e_factor_kg_per_kg, weight_per_unit_kg), listing_images(id, path, position)"
+      )
+      .eq("id", id)
+      .maybeSingle();
+    if (!data) return null;
+    const d = data as unknown as ListingDetail;
+    d.listing_images = [...(d.listing_images ?? [])].sort((a, b) => a.position - b.position);
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+export async function getProfilesByIds(ids: string[]): Promise<Map<string, { full_name: string | null; avatar_url: string | null }>> {
+  const map = new Map<string, { full_name: string | null; avatar_url: string | null }>();
+  if (ids.length === 0) return map;
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.from("public_profiles").select("id, full_name, avatar_url").in("id", [...new Set(ids)]);
+    (data ?? []).forEach((r) => map.set(r.id as string, { full_name: r.full_name as string | null, avatar_url: r.avatar_url as string | null }));
+  } catch {
+    /* bỏ qua */
+  }
+  return map;
+}
+
+export async function getRatingSummary(opts: { farmerId?: string; listingId?: string }) {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.rpc("get_rating_summary", {
+      p_farmer: opts.farmerId ?? null,
+      p_listing: opts.listingId ?? null,
+    });
+    const row = Array.isArray(data) ? data[0] : data;
+    return { avg: Number(row?.avg_rating ?? 0), count: Number(row?.review_count ?? 0) };
+  } catch {
+    return { avg: 0, count: 0 };
+  }
+}
+
+export async function getReviews(listingId: string) {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("reviews")
+      .select("id, rating, comment, created_at, buyer_id")
+      .eq("listing_id", listingId)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    const rows = data ?? [];
+    const names = await getProfilesByIds(rows.map((r) => r.buyer_id as string));
+    return rows.map((r) => ({
+      id: r.id as string,
+      rating: r.rating as number,
+      comment: r.comment as string | null,
+      created_at: r.created_at as string,
+      buyer: names.get(r.buyer_id as string)?.full_name ?? "Người mua",
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getLeaderboard(period: Period, party: Party, limit = 10): Promise<LeaderRow[]> {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.rpc("get_leaderboard", { p_period: period, p_party: party, p_limit: limit });
+    return ((data ?? []) as { rnk: number | string; display_name: string; co2e_kg: number | string; is_me: boolean }[]).map((r) => ({
+      rnk: Number(r.rnk),
+      display_name: r.display_name,
+      co2e_kg: Number(r.co2e_kg),
+      is_me: r.is_me,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getPlatformImpact() {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.rpc("get_platform_impact");
+    const r = Array.isArray(data) ? data[0] : data;
+    return {
+      totalCo2e: Number(r?.total_co2e_kg ?? 0),
+      completedItems: Number(r?.completed_items ?? 0),
+      farmers: Number(r?.farmers ?? 0),
+      buyers: Number(r?.buyers ?? 0),
+    };
+  } catch {
+    return { totalCo2e: 0, completedItems: 0, farmers: 0, buyers: 0 };
+  }
+}

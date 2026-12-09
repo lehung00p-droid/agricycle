@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { requireSession } from "@/lib/auth";
+import { getCategories, getListing, publicImageUrl } from "@/lib/queries";
+import { ListingForm } from "@/components/listing-form";
+
+export const metadata: Metadata = { title: "Sửa tin đăng" };
+
+export default async function EditListingPage({ params }: { params: { id: string } }) {
+  const session = await requireSession(["farmer", "admin"], `/farmer/listings/${params.id}/edit`);
+  const [listing, categories] = await Promise.all([getListing(params.id), getCategories()]);
+  if (!listing || listing.farmer_id !== session.user.id) notFound();
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold">Sửa tin đăng</h1>
+      <ListingForm
+        userId={listing.farmer_id}
+        categories={categories}
+        initial={{
+          id: listing.id,
+          title: listing.title,
+          description: listing.description ?? "",
+          categoryId: listing.category_id,
+          price: Number(listing.price),
+          unit: listing.unit,
+          stock: listing.stock,
+          region: listing.region ?? "",
+          status: listing.status === "hidden" ? "hidden" : "active",
+          images: listing.listing_images.map((i) => ({ path: i.path, url: publicImageUrl(i.path) ?? "" })),
+        }}
+      />
+    </div>
+  );
+}
