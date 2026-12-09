@@ -28,3 +28,6 @@ Không có Docker / Supabase CLI trên máy dev này: test SQL chạy bằng PGl
 
 ## GĐ4 xong
 Giỏ, checkout (RPC place_order), thanh toán mock/payos webhook, đơn hàng người mua, /profile. Tiếp: GĐ5 đơn nông dân + dashboard.
+
+## GĐ5 xong
+Farmer orders theo order_item (RPC update_order_item_status), dashboard theo vai trò.

@@ -1,0 +1,45 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { setItemStatus } from "./actions";
+import { Button } from "@/components/ui/button";
+import { farmerCanCancel, nextFarmerStatus } from "@/lib/order-status";
+import type { OrderStatus } from "@/lib/types";
+
+export function ItemActions({ itemId, status, blockedByPayment }: { itemId: string; status: OrderStatus; blockedByPayment: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const next = nextFarmerStatus(status);
+
+  function go(to: string, confirmText?: string) {
+    if (confirmText && !window.confirm(confirmText)) return;
+    start(async () => {
+      setError(null);
+      const r = await setItemStatus({ itemId, status: to });
+      if (!r.ok) setError(r.error);
+      else router.refresh();
+    });
+  }
+
+  if (!next && !farmerCanCancel(status)) return null;
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap gap-2">
+        {next && (
+          <Button size="sm" disabled={pending || (status === "pending" && blockedByPayment)} onClick={() => go(next.to)}>
+            {next.label}
+          </Button>
+        )}
+        {farmerCanCancel(status) && (
+          <Button size="sm" variant="destructive" disabled={pending} onClick={() => go("cancelled", "Hủy sản phẩm này? Tồn kho sẽ được hoàn lại.")}>
+            Hủy
+          </Button>
+        )}
+      </div>
+      {status === "pending" && blockedByPayment && <p className="text-xs text-amber-700">Chờ khách thanh toán online trước khi xác nhận.</p>}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}

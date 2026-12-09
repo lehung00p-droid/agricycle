@@ -1,155 +1,106 @@
-"use client";
-export const dynamic = 'force-dynamic';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireSession } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { formatDateTime, formatVND, shortId } from "@/lib/format";
+import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, STATUS_LABEL } from "@/lib/order-status";
+import { StatusBadge } from "@/components/status-badge";
+import { EmptyState } from "@/components/ui/form";
+import { cn } from "@/lib/utils";
+import { ItemActions } from "./item-actions";
+import type { OrderStatus } from "@/lib/types";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { formatVND } from "@/lib/cart-store";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+export const metadata: Metadata = { title: "Đơn hàng cần xử lý" };
 
-interface OrderItem {
+const FILTERS: (OrderStatus | "all")[] = ["all", "pending", "confirmed", "shipping", "completed", "cancelled"];
+
+type Row = {
   id: string;
   title: string;
   price: number;
-  unit: string | null;
   quantity: number;
-}
-interface Order {
-  id: string;
-  status: string;
-  full_name: string;
-  phone: string;
-  address: string;
-  note: string | null;
+  unit: string | null;
+  status: OrderStatus;
   created_at: string;
-  order_items: OrderItem[]; // RLS chỉ trả item thuộc farmer hiện tại
-}
-
-const STATUS: Record<string, { label: string; cls: string }> = {
-  pending: { label: "Chờ xác nhận", cls: "bg-yellow-100 text-yellow-800" },
-  confirmed: { label: "Đã xác nhận", cls: "bg-blue-100 text-blue-800" },
-  shipping: { label: "Đang giao", cls: "bg-purple-100 text-purple-800" },
-  completed: { label: "Hoàn thành", cls: "bg-green-100 text-green-800" },
-  cancelled: { label: "Đã hủy", cls: "bg-red-100 text-red-800" },
+  order_id: string;
+  orders: { full_name: string | null; phone: string | null; address: string | null; note: string | null; payment_method: string; payment_status: string; delivery_method: string | null };
 };
 
-export default function FarmerOrdersPage() {
-  const router = useRouter();
-  const [supabase] = useState(() => createClient());
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+export default async function FarmerOrdersPage({ searchParams }: { searchParams: { status?: string; page?: string } }) {
+  const session = await requireSession(["farmer", "admin"], "/farmer/orders");
+  const supabase = createClient();
+  const filter = FILTERS.includes(searchParams.status as OrderStatus) ? (searchParams.status as OrderStatus) : "all";
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const size = 15;
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data: auth } = await supabase.auth.getUser();
-        if (!auth.user) {
-          router.replace("/login");
-          return;
-        }
-        const { data: profile } = await supabase
-          .from("users")
-          .select("role")
-          .eq("id", auth.user.id)
-          .maybeSingle();
-        if (profile?.role !== "farmer") {
-          setError("Chỉ tài khoản người bán mới xem được trang này.");
-          return;
-        }
-        const { data, error: err } = await supabase
-          .from("orders")
-          .select("id, status, full_name, phone, address, note, created_at, order_items(id, title, price, unit, quantity)")
-          .order("created_at", { ascending: false });
-        if (err) throw err;
-        setOrders((data ?? []) as unknown as Order[]);
-      } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : "Không tải được đơn hàng");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [supabase, router]);
-
-  const confirmOrder = async (orderId: string) => {
-    setBusyId(orderId);
-    setError(null);
-    try {
-      const { data, error: err } = await supabase
-        .from("orders")
-        .update({ status: "confirmed" })
-        .eq("id", orderId)
-        .eq("status", "pending")
-        .select("id");
-      if (err) throw err;
-      if (!data || data.length === 0) {
-        throw new Error("Không thể xác nhận đơn (đơn đã được xử lý hoặc bạn không có quyền).");
-      }
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: "confirmed" } : o)));
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Cập nhật thất bại");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  if (loading) return <div className="container mx-auto p-6">Đang tải...</div>;
+  let q = supabase
+    .from("order_items")
+    .select("id, title, price, quantity, unit, status, created_at, order_id, orders!inner(full_name, phone, address, note, payment_method, payment_status, delivery_method)", { count: "exact" })
+    .eq("farmer_id", session.user.id)
+    .order("created_at", { ascending: false })
+    .range((page - 1) * size, page * size - 1);
+  if (filter !== "all") q = q.eq("status", filter);
+  const { data, count } = await q;
+  const rows = (data ?? []) as unknown as Row[];
+  const pages = Math.max(1, Math.ceil((count ?? 0) / size));
+  const href = (s: string, p = 1) => `/farmer/orders?status=${s}&page=${p}`;
 
   return (
-    <div className="container mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto max-w-4xl space-y-4">
       <h1 className="text-2xl font-bold">Đơn hàng cần xử lý</h1>
-      {error && <p className="text-red-600">{error}</p>}
-      {!error && orders.length === 0 && (
-        <p className="text-muted-foreground">Chưa có đơn hàng nào.</p>
+      <nav className="flex flex-wrap gap-2" aria-label="Lọc theo trạng thái">
+        {FILTERS.map((f) => (
+          <Link
+            key={f}
+            href={href(f)}
+            className={cn("rounded-full border px-3 py-1 text-sm", f === filter ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}
+          >
+            {f === "all" ? "Tất cả" : STATUS_LABEL[f]}
+          </Link>
+        ))}
+      </nav>
+
+      {rows.length === 0 ? (
+        <EmptyState title="Chưa có đơn hàng nào" />
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((r) => {
+            const o = r.orders;
+            const online = o.payment_method !== "cod";
+            return (
+              <li key={r.id} className="space-y-2 rounded-xl border p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-medium">{r.title} × {r.quantity} {r.unit}</p>
+                    <p className="text-xs text-muted-foreground">Đơn #{shortId(r.order_id)} · {formatDateTime(r.created_at)}</p>
+                  </div>
+                  <div className="text-right">
+                    <StatusBadge status={r.status} />
+                    <p className="mt-1 font-bold text-primary">{formatVND(Number(r.price) * Number(r.quantity))}</p>
+                  </div>
+                </div>
+                <div className="text-sm">
+                  <p>{o.full_name} · {o.phone}</p>
+                  <p className="text-muted-foreground">{o.delivery_method === "pickup" ? "Nhận tại chỗ" : o.address}</p>
+                  {o.note && <p className="italic text-muted-foreground">Ghi chú: {o.note}</p>}
+                  <p className="text-xs text-muted-foreground">
+                    {PAYMENT_LABEL[o.payment_method] ?? o.payment_method} · {PAYMENT_STATUS_LABEL[o.payment_status]}
+                  </p>
+                </div>
+                <ItemActions itemId={r.id} status={r.status} blockedByPayment={online && o.payment_status !== "paid"} />
+              </li>
+            );
+          })}
+        </ul>
       )}
 
-      {orders.map((o) => {
-        const st = STATUS[o.status] ?? { label: o.status, cls: "bg-gray-100 text-gray-800" };
-        const subtotal = o.order_items.reduce((s, i) => s + i.price * i.quantity, 0);
-        return (
-          <Card key={o.id}>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
-                <span>
-                  Đơn #{o.id.slice(0, 8).toUpperCase()}
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    {new Date(o.created_at).toLocaleString("vi-VN")}
-                  </span>
-                </span>
-                <span className={`rounded-full px-3 py-1 text-xs font-medium ${st.cls}`}>{st.label}</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <div className="rounded bg-muted p-3">
-                <p className="font-medium">{o.full_name} · {o.phone}</p>
-                <p>{o.address}</p>
-                {o.note && <p className="italic text-muted-foreground">Ghi chú: {o.note}</p>}
-              </div>
-
-              {o.order_items.map((it) => (
-                <div key={it.id} className="flex justify-between gap-2">
-                  <span>
-                    {it.title} × {it.quantity}
-                    {it.unit ? ` ${it.unit}` : ""}
-                  </span>
-                  <span>{formatVND(it.price * it.quantity)}</span>
-                </div>
-              ))}
-
-              <div className="flex items-center justify-between border-t pt-3">
-                <span className="font-bold text-green-700">Doanh thu: {formatVND(subtotal)}</span>
-                {o.status === "pending" && (
-                  <Button size="sm" disabled={busyId === o.id} onClick={() => confirmOrder(o.id)}>
-                    {busyId === o.id ? "Đang xử lý..." : "Xác nhận đơn"}
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
+      {pages > 1 && (
+        <nav className="flex justify-center gap-4 text-sm" aria-label="Phân trang">
+          {page > 1 && <Link href={href(filter, page - 1)}>← Trước</Link>}
+          <span className="text-muted-foreground">Trang {page}/{pages}</span>
+          {page < pages && <Link href={href(filter, page + 1)}>Sau →</Link>}
+        </nav>
+      )}
     </div>
   );
 }
