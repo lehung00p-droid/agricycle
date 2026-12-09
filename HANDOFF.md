@@ -31,3 +31,6 @@ Giỏ, checkout (RPC place_order), thanh toán mock/payos webhook, đơn hàng n
 
 ## GĐ5 xong
 Farmer orders theo order_item (RPC update_order_item_status), dashboard theo vai trò.
+
+## GĐ6 xong
+Trang chủ, /leaderboard, /phuong-phap-tinh.
