@@ -1,109 +1,180 @@
 "use client";
 export const dynamic = 'force-dynamic';
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { useCartStore, formatVND } from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default function ProductDetailPage() {
-  const params = useParams();
+interface Listing {
+  id: string;
+  farmer_id: string;
+  title: string;
+  description: string | null;
+  price: number;
+  unit: string | null;
+  image_url: string | null;
+}
+
+export default function ListingDetailPage() {
+  const params = useParams<{ id: string }>();
   const router = useRouter();
-  const supabase = createClient();
-  const [listing, setListing] = useState<any>(null);
+  const [supabase] = useState(() => createClient());
+  const addItem = useCartStore((s) => s.addItem);
+
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [isOwner, setIsOwner] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchData = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error: listingErr } = await supabase
+          .from("listings")
+          .select("id, farmer_id, title, description, price, unit, image_url")
+          .eq("id", params.id)
+          .single();
+        if (listingErr) throw listingErr;
 
-      const { data } = await supabase
-        .from("listings")
-        .select(`
-          *,
-          users (
-            full_name,
-            phone
-          )
-        `)
-        .eq("id", params.id)
-        .single();
-
-      if (data) {
-        setListing(data);
-        if (user && user.id === data.farmer_id) {
-          setIsOwner(true);
+        const { data: authData } = await supabase.auth.getUser();
+        let userRole: string | null = null;
+        if (authData.user) {
+          const { data: profile } = await supabase
+            .from("users")
+            .select("role")
+            .eq("id", authData.user.id)
+            .maybeSingle();
+          userRole = profile?.role ?? null;
         }
+        if (cancelled) return;
+        setListing(data as Listing);
+        setUserId(authData.user?.id ?? null);
+        setRole(userRole);
+      } catch (e: unknown) {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Không tải được sản phẩm");
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
     };
-    fetchData();
   }, [params.id, supabase]);
 
-  const handleDelete = async () => {
-    const confirmDelete = confirm("Bạn có chắc chắn muốn xóa sản phẩm này không? Hành động này không thể hoàn tác.");
-    if (!confirmDelete) return;
+  // Farmer (kể cả chủ sở hữu) không được mua hàng -> ẩn nút
+  const isFarmer = role === "farmer" || (!!userId && userId === listing?.farmer_id);
 
-    const { error } = await supabase.from("listings").delete().eq("id", listing.id);
+  const pushToCart = () => {
+    if (!listing) return false;
+    const qty = Math.max(1, Math.floor(Number(quantity) || 1));
+    addItem(
+      {
+        listingId: listing.id,
+        farmerId: listing.farmer_id,
+        title: listing.title,
+        price: Number(listing.price),
+        unit: listing.unit,
+        imageUrl: listing.image_url,
+      },
+      qty
+    );
+    return true;
+  };
 
-    if (error) {
-      alert("Xóa thất bại: " + error.message);
-    } else {
-      alert("Đã xóa sản phẩm thành công!");
-      router.push("/browse");
-      router.refresh();
+  const handleAddToCart = () => {
+    try {
+      if (pushToCart()) setMessage("Đã thêm vào giỏ hàng.");
+    } catch {
+      setError("Không thể thêm vào giỏ hàng, vui lòng thử lại.");
     }
   };
 
-  if (loading) return <div className="p-8 text-center">Đang tải chi tiết...</div>;
-  if (!listing) return <div className="p-8 text-center text-red-500">Không tìm thấy sản phẩm!</div>;
+  const handleBuyNow = () => {
+    try {
+      if (!userId) {
+        router.push("/login");
+        return;
+      }
+      if (pushToCart()) router.push("/checkout");
+    } catch {
+      setError("Không thể thực hiện, vui lòng thử lại.");
+    }
+  };
+
+  if (loading) return <div className="container mx-auto p-6">Đang tải...</div>;
+  if (!listing)
+    return (
+      <div className="container mx-auto p-6 text-red-600">{error ?? "Không tìm thấy sản phẩm"}</div>
+    );
 
   return (
-    <div className="max-w-2xl mx-auto mt-10 p-6">
-      <Card className="overflow-hidden">
-        {listing.image_url && (
-          <img 
-            src={listing.image_url} 
-            alt={listing.title} 
-            className="w-full h-80 object-cover"
-          />
-        )}
+    <div className="container mx-auto max-w-4xl p-6">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-3xl">{listing.title}</CardTitle>
-          <CardDescription className="text-lg mt-2">{listing.description || "Không có mô tả"}</CardDescription>
+          <CardTitle className="text-2xl">{listing.title}</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6 mt-4">
-          
-          <div className="bg-green-50 p-4 rounded-lg text-center">
-            <p className="text-3xl font-bold text-green-600">
-              {listing.price.toLocaleString("vi-VN")} VNĐ / {listing.unit}
+        <CardContent className="grid gap-6 md:grid-cols-2">
+          <div className="overflow-hidden rounded-lg bg-muted">
+            {listing.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={listing.image_url} alt={listing.title} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-64 items-center justify-center text-muted-foreground">
+                Chưa có ảnh
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            <p className="text-3xl font-bold text-green-700">
+              {formatVND(Number(listing.price))}
+              {listing.unit && <span className="text-base font-normal text-muted-foreground"> / {listing.unit}</span>}
             </p>
-          </div>
+            <p className="whitespace-pre-line text-muted-foreground">
+              {listing.description || "Chưa có mô tả."}
+            </p>
 
-          <div className="border-t pt-4">
-            <h3 className="font-semibold text-lg mb-2">Thông tin người bán:</h3>
-            <p><strong>Tên:</strong> {listing.users?.full_name} {isOwner && "(Bạn)"}</p>
-            <p><strong>Số điện thoại:</strong> {listing.users?.phone || "Chưa cập nhật"}</p>
-            <p><strong>Ngày đăng:</strong> {new Date(listing.created_at).toLocaleDateString("vi-VN")}</p>
-          </div>
+            {!isFarmer && (
+              <div className="space-y-3">
+                <div className="max-w-[140px] space-y-1">
+                  <Label htmlFor="qty">Số lượng</Label>
+                  <Input
+                    id="qty"
+                    type="number"
+                    min={1}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                  />
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <Button variant="outline" onClick={handleAddToCart}>
+                    Thêm vào giỏ hàng
+                  </Button>
+                  <Button onClick={handleBuyNow}>Mua ngay</Button>
+                </div>
+              </div>
+            )}
 
-          <div className="flex gap-4 mt-6">
-            <Button onClick={() => router.push("/browse")} variant="outline" className="flex-1">
-              Quay lại Chợ
-            </Button>
-            <Button className="flex-1 bg-blue-600 hover:bg-blue-700 text-white">
-              📞 Gọi cho người bán
-            </Button>
+            {message && (
+              <p className="text-sm text-green-700">
+                {message}{" "}
+                <Link href="/cart" className="underline">
+                  Xem giỏ hàng
+                </Link>
+              </p>
+            )}
+            {error && <p className="text-sm text-red-600">{error}</p>}
           </div>
-
-          {isOwner && (
-            <Button onClick={handleDelete} variant="destructive" className="w-full mt-2">
-              🗑️ Xóa sản phẩm này
-            </Button>
-          )}
         </CardContent>
       </Card>
     </div>

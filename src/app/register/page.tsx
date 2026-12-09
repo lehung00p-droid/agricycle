@@ -2,7 +2,6 @@
 export const dynamic = 'force-dynamic';
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +10,6 @@ import { Label } from "@/components/ui/label";
 type Role = "farmer" | "buyer";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const supabase = createClient();
   
   const [role, setRole] = useState<Role>("farmer");
@@ -60,8 +58,8 @@ export default function RegisterPage() {
         setEmail("");
         setPassword("");
       }
-    } catch (err: any) {
-      setMessage({ type: "error", text: `Lỗi kết nối: ${err.message || "Vui lòng thử lại sau."}` });
+    } catch (err) {
+      setMessage({ type: "error", text: `Lỗi kết nối: ${(err instanceof Error ? err.message : "") || "Vui lòng thử lại sau."}` });
     } finally {
       setLoading(false); // Luôn tắt vòng quay loading
     }

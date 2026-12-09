@@ -34,3 +34,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# logs & e2e artifacts
+/logs/
+/test-results/
+/playwright-report/
