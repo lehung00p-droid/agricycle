@@ -85,6 +85,7 @@ export default function ListingDetailPage() {
         price: Number(listing.price),
         unit: listing.unit,
         imageUrl: listing.image_url,
+        stock: 9999,
       },
       qty
     );
