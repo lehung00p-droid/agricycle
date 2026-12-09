@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AgriCycle – Chợ phụ phẩm nông nghiệp
 
-## Getting Started
+Sàn thương mại nhiều người dùng cho phụ phẩm nông nghiệp (rơm rạ, trấu, bã cà phê, vỏ trái cây…). Nông dân đăng bán, người mua đặt hàng, hệ thống ước tính CO₂e giảm được và xếp hạng.
 
-First, run the development server:
+**Công nghệ:** Next.js 14 (App Router) · Supabase (Postgres, Auth, Storage, Realtime) · Tailwind v4 · TypeScript · Vitest (PGlite chạy thẳng migration).
 
-```bash
+## Chạy local
+
+```powershell
+npm install --legacy-peer-deps
+Copy-Item .env.example .env.local   # điền khóa Supabase của dự án DEV
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Áp dụng `supabase/migrations/*.sql` (theo thứ tự tên) rồi `supabase/seed.sql` (chỉ dev) vào dự án Supabase dev. Chi tiết: [docs/DEPLOY.md](docs/DEPLOY.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Kiểm tra
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Lệnh | Việc |
+|---|---|
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript |
+| `npm test` | Unit + SQL (RLS, RPC, bảng xếp hạng) trên PGlite |
+| `npm run build` | Build production |
+| `npm run test:e2e` | Playwright (cần Supabase thật/local, xem `e2e/README.md`) |
 
-## Learn More
+## Tài liệu
 
-To learn more about Next.js, take a look at the following resources:
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – kiến trúc, luồng đặt hàng, mô hình quyền
+- [docs/DECISIONS.md](docs/DECISIONS.md) – các quyết định thiết kế
+- [docs/CARBON_METHODOLOGY.md](docs/CARBON_METHODOLOGY.md) – cách tính CO₂e, chống gian lận
+- [docs/DEPLOY.md](docs/DEPLOY.md) – triển khai và các bước thủ công
+- [docs/REVIEW.md](docs/REVIEW.md) – rà soát bảo mật/hiệu năng, hạn chế đã biết
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Nguyên tắc bảo mật
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Ghi vào đơn hàng, sổ carbon, đánh giá chỉ qua hàm Postgres `SECURITY DEFINER`; mọi bảng bật RLS; không tin giá/tổng tiền/vai trò/hệ số do client gửi; khóa `service_role` chỉ dùng phía máy chủ.

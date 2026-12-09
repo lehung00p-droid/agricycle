@@ -37,3 +37,6 @@ Trang chủ, /leaderboard, /phuong-phap-tinh.
 
 ## GĐ7 xong
 Thông báo, admin (người dùng, tin, báo cáo, danh mục/hệ số), đánh giá trong chi tiết đơn. Chat realtime: CHƯA làm (ưu tiên thấp).
+
+## GĐ8 xong
+PWA manifest+icon, sitemap, robots, /healthz, security headers+CSP, terms/privacy, README, docs. Sentry SDK chưa cài (giữ gọn dependency).
