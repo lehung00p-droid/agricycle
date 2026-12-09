@@ -40,3 +40,6 @@ Thông báo, admin (người dùng, tin, báo cáo, danh mục/hệ số), đán
 
 ## GĐ8 xong
 PWA manifest+icon, sitemap, robots, /healthz, security headers+CSP, terms/privacy, README, docs. Sentry SDK chưa cài (giữ gọn dependency).
+
+## GĐ9 xong
+Unit test bổ sung, e2e specs (chưa chạy), CI, docs/REVIEW.md. Toàn bộ GĐ1-9 hoàn tất; việc còn lại là các bước thủ công trong docs/DEPLOY.md.
