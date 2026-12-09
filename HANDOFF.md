@@ -25,3 +25,6 @@ Không có Docker / Supabase CLI trên máy dev này: test SQL chạy bằng PGl
 - Cấu trúc migration: `supabase/migrations/2026010100NN00_*.sql` (core → marketplace → rls → functions). `supabase/seed.sql` có người dùng demo (mật khẩu `Demo@12345`, chỉ dev).
 - Ghi vào orders/order_items/carbon_ledger/reviews CHỈ qua RPC `place_order`, `update_order_item_status`, `cancel_order`, `submit_review`.
 - Chưa làm / hạn chế: xem `docs/DECISIONS.md`.
+
+## GĐ4 xong
+Giỏ, checkout (RPC place_order), thanh toán mock/payos webhook, đơn hàng người mua, /profile. Tiếp: GĐ5 đơn nông dân + dashboard.

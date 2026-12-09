@@ -1,113 +1,63 @@
-"use client";
-export const dynamic = 'force-dynamic';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireSession } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { formatDateTime, formatVND, shortId } from "@/lib/format";
+import { StatusBadge } from "@/components/status-badge";
+import { buttonVariants } from "@/components/ui/button";
+import { EmptyState, Alert } from "@/components/ui/form";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { formatVND } from "@/lib/cart-store";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+export const metadata: Metadata = { title: "Đơn hàng của tôi" };
 
-interface OrderItem {
-  id: string;
-  title: string;
-  price: number;
-  unit: string | null;
-  quantity: number;
-}
-interface Order {
-  id: string;
-  status: string;
-  total_amount: number;
-  address: string;
-  phone: string;
-  created_at: string;
-  order_items: OrderItem[];
-}
-
-const STATUS: Record<string, { label: string; cls: string }> = {
-  pending: { label: "Chờ xác nhận", cls: "bg-yellow-100 text-yellow-800" },
-  confirmed: { label: "Đã xác nhận", cls: "bg-blue-100 text-blue-800" },
-  shipping: { label: "Đang giao", cls: "bg-purple-100 text-purple-800" },
-  completed: { label: "Hoàn thành", cls: "bg-green-100 text-green-800" },
-  cancelled: { label: "Đã hủy", cls: "bg-red-100 text-red-800" },
-};
-
-export default function BuyerOrdersPage() {
-  const router = useRouter();
-  const [supabase] = useState(() => createClient());
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data: auth } = await supabase.auth.getUser();
-        if (!auth.user) {
-          router.replace("/login");
-          return;
-        }
-        const { data, error: err } = await supabase
-          .from("orders")
-          .select("id, status, total_amount, address, phone, created_at, order_items(id, title, price, unit, quantity)")
-          .eq("buyer_id", auth.user.id)
-          .order("created_at", { ascending: false });
-        if (err) throw err;
-        setOrders((data ?? []) as unknown as Order[]);
-      } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : "Không tải được đơn hàng");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [supabase, router]);
-
-  if (loading) return <div className="container mx-auto p-6">Đang tải...</div>;
+export default async function MyOrdersPage({ searchParams }: { searchParams: { new?: string; page?: string } }) {
+  const session = await requireSession(undefined, "/profile/orders");
+  const supabase = createClient();
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const size = 10;
+  const { data, count } = await supabase
+    .from("orders")
+    .select("id, status, total_amount, created_at, order_items(id, title, quantity, unit)", { count: "exact" })
+    .eq("buyer_id", session.user.id)
+    .order("created_at", { ascending: false })
+    .range((page - 1) * size, page * size - 1);
+  const orders = data ?? [];
+  const pages = Math.max(1, Math.ceil((count ?? 0) / size));
 
   return (
-    <div className="container mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-2xl font-bold">Đơn hàng của tôi</h1>
-      {error && <p className="text-red-600">{error}</p>}
-      {!error && orders.length === 0 && (
-        <p className="text-muted-foreground">Bạn chưa có đơn hàng nào.</p>
+      {searchParams.new && <Alert kind="success">Đặt hàng thành công! Người bán sẽ sớm xác nhận đơn của bạn.</Alert>}
+      {orders.length === 0 ? (
+        <EmptyState title="Bạn chưa có đơn hàng nào" action={<Link href="/browse" className={buttonVariants()}>Đi chợ</Link>} />
+      ) : (
+        <ul className="space-y-3">
+          {orders.map((o) => {
+            const items = (o.order_items ?? []) as { id: string; title: string; quantity: number; unit: string | null }[];
+            return (
+              <li key={o.id as string}>
+                <Link href={`/profile/orders/${o.id}`} className="block rounded-xl border p-4 hover:bg-muted/40">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">Đơn #{shortId(o.id as string)}</span>
+                    <StatusBadge status={o.status as string} />
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {formatDateTime(o.created_at as string)} · {items.length} sản phẩm
+                  </p>
+                  <p className="mt-1 truncate text-sm">{items.map((i) => `${i.title} ×${i.quantity}`).join(", ")}</p>
+                  <p className="mt-1 font-bold text-primary">{formatVND(Number(o.total_amount))}</p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
-
-      {orders.map((o) => {
-        const st = STATUS[o.status] ?? { label: o.status, cls: "bg-gray-100 text-gray-800" };
-        return (
-          <Card key={o.id}>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
-                <span>
-                  Đơn #{o.id.slice(0, 8).toUpperCase()}
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    {new Date(o.created_at).toLocaleString("vi-VN")}
-                  </span>
-                </span>
-                <span className={`rounded-full px-3 py-1 text-xs font-medium ${st.cls}`}>{st.label}</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              {o.order_items.map((it) => (
-                <div key={it.id} className="flex justify-between gap-2">
-                  <span>
-                    {it.title} × {it.quantity}
-                    {it.unit ? ` ${it.unit}` : ""}
-                  </span>
-                  <span>{formatVND(it.price * it.quantity)}</span>
-                </div>
-              ))}
-              <div className="border-t pt-2 text-muted-foreground">
-                Giao đến: {o.address} · {o.phone}
-              </div>
-              <div className="flex justify-between text-base font-bold">
-                <span>Tổng cộng</span>
-                <span className="text-green-700">{formatVND(o.total_amount)}</span>
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
+      {pages > 1 && (
+        <nav className="flex justify-center gap-3" aria-label="Phân trang">
+          {page > 1 && <Link className={buttonVariants({ variant: "outline" })} href={`/profile/orders?page=${page - 1}`}>← Trước</Link>}
+          <span className="self-center text-sm text-muted-foreground">Trang {page}/{pages}</span>
+          {page < pages && <Link className={buttonVariants({ variant: "outline" })} href={`/profile/orders?page=${page + 1}`}>Sau →</Link>}
+        </nav>
+      )}
     </div>
   );
 }
