@@ -34,3 +34,6 @@ Farmer orders theo order_item (RPC update_order_item_status), dashboard theo vai
 
 ## GĐ6 xong
 Trang chủ, /leaderboard, /phuong-phap-tinh.
+
+## GĐ7 xong
+Thông báo, admin (người dùng, tin, báo cáo, danh mục/hệ số), đánh giá trong chi tiết đơn. Chat realtime: CHƯA làm (ưu tiên thấp).
