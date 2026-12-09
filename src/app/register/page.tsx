@@ -36,7 +36,9 @@ export default function RegisterPage() {
             full_name: fullName.trim(), 
             phone: phone.trim(), 
             role 
-          } 
+          },
+          // Chuyển hướng về trang login sau khi bấm link trong email xác nhận
+          emailRedirectTo: `${window.location.origin}/login`,
         },
       });
 
@@ -45,22 +47,28 @@ export default function RegisterPage() {
         return;
       }
 
+      // Nếu bật xác nhận email, data.session sẽ là null. 
+      // Ta chỉ cần thông báo người dùng vào email check.
       if (data.user) {
-        setMessage({ type: "success", text: "Đăng ký thành công! Đang chuyển đến trang đăng nhập..." });
-        setTimeout(() => {
-          router.push("/login");
-        }, 1500);
+        setMessage({ 
+          type: "success", 
+          text: "Đăng ký thành công! Vui lòng kiểm tra hộp thư email (cả mục Spam) để bấm vào link xác nhận tài khoản." 
+        });
+        // Xóa trắng form sau khi đăng ký thành công
+        setFullName("");
+        setPhone("");
+        setEmail("");
+        setPassword("");
       }
     } catch (err: any) {
       setMessage({ type: "error", text: `Lỗi kết nối: ${err.message || "Vui lòng thử lại sau."}` });
     } finally {
-      // Luôn tắt vòng quay loading dù thành công hay thất bại
-      setLoading(false); 
+      setLoading(false); // Luôn tắt vòng quay loading
     }
   };
 
   return (
-    <div className="max-w-md mx-auto mt-10 p-6 border rounded-lg shadow-sm">
+    <div className="max-w-md mx-auto mt-10 p-6 border rounded-lg shadow-sm bg-white">
       <h1 className="text-2xl font-bold mb-6 text-center">Tạo tài khoản AgriCycle</h1>
       
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -97,17 +105,17 @@ export default function RegisterPage() {
         </div>
 
         {message.text && (
-          <p className={`text-sm font-semibold ${message.type === "error" ? "text-red-500" : "text-green-600"}`}>
+          <p className={`text-sm font-semibold p-3 rounded-md ${message.type === "error" ? "text-red-600 bg-red-50" : "text-green-700 bg-green-50"}`}>
             {message.text}
           </p>
         )}
 
-        <Button type="submit" disabled={loading} className="mt-2">
+        <Button type="submit" disabled={loading} className="mt-2 h-11 text-lg">
           {loading ? "Đang xử lý..." : "Đăng ký"}
         </Button>
       </form>
       
-      <div className="mt-6 text-center text-sm">
+      <div className="mt-6 text-center text-sm text-gray-600">
         Đã có tài khoản? <a href="/login" className="text-green-600 font-semibold hover:underline">Đăng nhập</a>
       </div>
     </div>
