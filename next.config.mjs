@@ -16,7 +16,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabaseHost ? `https://${supabaseHost}` : ""}`,
+  `img-src 'self' data: blob: https://images.unsplash.com ${supabaseHost ? `https://${supabaseHost}` : ""}`,
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigins}`,
   "frame-ancestors 'none'",
@@ -37,9 +37,11 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
   images: {
-    remotePatterns: supabaseHost
-      ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]
-      : [],
+    remotePatterns: [
+      ...(supabaseHost ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }] : []),
+      // Ảnh minh họa của dữ liệu demo (supabase/seed_demo.sql)
+      { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
+    ],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
