@@ -196,7 +196,13 @@ on conflict (id) do update
       allowed_mime_types = excluded.allowed_mime_types,
       public = excluded.public;
 
-alter table storage.objects enable row level security;
+-- Supabase hosted đã bật sẵn RLS và không cho role postgres ALTER bảng này.
+do $$
+begin
+  if not (select relrowsecurity from pg_class where oid = 'storage.objects'::regclass) then
+    alter table storage.objects enable row level security;
+  end if;
+end $$;
 
 -- Đọc công khai ảnh trong 2 bucket
 drop policy if exists "agri_public_read" on storage.objects;
