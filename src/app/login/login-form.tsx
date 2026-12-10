@@ -37,20 +37,28 @@ export function LoginForm() {
       return;
     }
     setLoading(true);
-    const supabase = createClient();
-    const { error: err } = await supabase.auth.signInWithPassword(parsed.data);
-    if (err) {
-      setLoading(false);
-      if (/not confirmed/i.test(err.message)) {
-        sessionStorage.setItem("agricycle:pending-email", parsed.data.email);
-        router.push("/auth/verify");
+    try {
+      const supabase = createClient();
+      const { error: err } = await supabase.auth.signInWithPassword(parsed.data);
+      if (err) {
+        console.error("[login] Supabase auth error:", err);
+        if (/not confirmed/i.test(err.message)) {
+          sessionStorage.setItem("agricycle:pending-email", parsed.data.email);
+          router.push("/auth/verify");
+          return;
+        }
+        // Chế độ gỡ lỗi: hiển thị nguyên văn thông báo từ Supabase.
+        setError(err.message);
         return;
       }
-      setError(/invalid login credentials/i.test(err.message) ? "Email hoặc mật khẩu không đúng." : "Đăng nhập thất bại. Vui lòng thử lại.");
-      return;
+      router.push(next);
+      router.refresh();
+    } catch (error) {
+      console.error("[login] Unexpected error:", error);
+      setError(error instanceof Error ? error.message : "Không thể kết nối máy chủ. Vui lòng thử lại sau.");
+    } finally {
+      setLoading(false);
     }
-    router.push(next);
-    router.refresh();
   }
 
   async function handleGoogle() {

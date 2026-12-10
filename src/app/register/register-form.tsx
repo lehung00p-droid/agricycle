@@ -44,7 +44,9 @@ export function RegisterForm() {
         },
       });
       if (err) {
-        setError(/already registered/i.test(err.message) ? "Email này đã được đăng ký." : "Đăng ký thất bại. Vui lòng thử lại.");
+        console.error("[register] Supabase auth error:", err);
+        // Chế độ gỡ lỗi: hiển thị nguyên văn thông báo từ Supabase.
+        setError(err.message);
         return;
       }
       sessionStorage.setItem("agricycle:pending-email", v.email);
@@ -54,8 +56,9 @@ export function RegisterForm() {
       } else {
         router.push("/auth/verify");
       }
-    } catch {
-      setError("Không thể kết nối máy chủ. Vui lòng thử lại sau.");
+    } catch (error) {
+      console.error("[register] Unexpected error:", error);
+      setError(error instanceof Error ? error.message : "Không thể kết nối máy chủ. Vui lòng thử lại sau.");
     } finally {
       setLoading(false);
     }
