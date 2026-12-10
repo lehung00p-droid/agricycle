@@ -5,7 +5,8 @@ import { CartLink } from "@/components/cart-link";
 import { NotificationBell } from "@/components/notification-bell";
 import { buttonVariants } from "@/components/ui/button";
 
-const linkCls = "rounded-lg px-2.5 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground";
+const linkCls =
+  "inline-flex min-h-9 items-center whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground";
 
 export async function SiteHeader() {
   const session = await getSession();
@@ -13,12 +14,16 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
-        <Link href="/" className="mr-2 flex items-center gap-2 font-bold text-primary">
+      {/* Điện thoại: hàng 1 = logo + tài khoản, hàng 2 = menu cuộn ngang. Từ md: một hàng. */}
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 py-1.5 md:h-14 md:flex-nowrap md:py-0">
+        <Link href="/" className="order-1 mr-2 flex min-h-9 items-center gap-2 font-bold text-primary">
           <Leaf className="size-5" aria-hidden />
           AgriCycle
         </Link>
-        <nav aria-label="Điều hướng chính" className="flex flex-1 items-center gap-1 overflow-x-auto">
+        <nav
+          aria-label="Điều hướng chính"
+          className="no-scrollbar order-3 -mx-1 flex w-full items-center gap-1 overflow-x-auto md:order-2 md:mx-0 md:w-auto md:flex-1"
+        >
           <Link href="/browse" className={linkCls}>Chợ</Link>
           <Link href="/leaderboard" className={linkCls}>Xếp hạng</Link>
           {(role === "farmer" || role === "admin") && (
@@ -29,12 +34,12 @@ export async function SiteHeader() {
           )}
           {role === "admin" && <Link href="/admin" className={linkCls}>Quản trị</Link>}
         </nav>
-        <div className="flex items-center gap-1">
+        <div className="order-2 ml-auto flex items-center gap-1 md:order-3 md:ml-0">
           <CartLink />
           {session ? (
             <>
               <NotificationBell userId={session.user.id} />
-              <Link href="/dashboard" className={linkCls}>
+              <Link href="/dashboard" className={`${linkCls} max-w-[6.5rem] truncate`}>
                 {session.profile.full_name?.split(" ").slice(-1)[0] ?? "Tài khoản"}
               </Link>
               <form action="/auth/signout" method="post">

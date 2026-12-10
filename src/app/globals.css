@@ -31,6 +31,15 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* Ẩn thanh cuộn ngang của menu/danh mục trên điện thoại (vẫn vuốt được). */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @layer base {
   :root {
     --background: oklch(1 0 0);

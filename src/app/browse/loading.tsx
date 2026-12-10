@@ -1,15 +1,15 @@
 import { Skeleton } from "@/components/ui/form";
+import { ListingGridSkeleton } from "@/components/listing-card";
 
 export default function Loading() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Đang tải">
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-24 w-full" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <Skeleton key={i} className="h-64" />
-        ))}
+    <div className="space-y-6" role="status" aria-busy="true" aria-label="Đang tải danh sách">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-64 max-w-full" />
+        <Skeleton className="h-4 w-40" />
       </div>
+      <Skeleton className="h-40 w-full rounded-xl sm:h-24" />
+      <ListingGridSkeleton />
     </div>
   );
 }

@@ -55,8 +55,8 @@ export default async function BrowsePage({ searchParams }: { searchParams: SP })
         <p className="text-sm text-muted-foreground">{total} tin đăng phù hợp</p>
       </div>
 
-      <form method="get" action="/browse" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-6" role="search">
-        <Input name="q" defaultValue={q} placeholder="Tìm: rơm, bã cà phê..." aria-label="Từ khóa" className="lg:col-span-2" />
+      <form method="get" action="/browse" className="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-6" role="search">
+        <Input name="q" defaultValue={q} placeholder="Tìm: rơm, bã cà phê..." aria-label="Từ khóa" className="sm:col-span-2 lg:col-span-2" />
         <Select name="category" defaultValue={category} aria-label="Danh mục">
           <option value="">Mọi danh mục</option>
           {categories.map((c) => (
@@ -68,7 +68,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: SP })
           <Input name="min" type="number" min={0} defaultValue={min} placeholder="Giá từ" aria-label="Giá thấp nhất" />
           <Input name="max" type="number" min={0} defaultValue={max} placeholder="đến" aria-label="Giá cao nhất" />
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
           <Select name="sort" defaultValue={sort} aria-label="Sắp xếp">
             <option value="new">Mới nhất</option>
             <option value="price_asc">Giá tăng dần</option>
@@ -87,9 +87,9 @@ export default async function BrowsePage({ searchParams }: { searchParams: SP })
           action={<Link href="/browse" className={buttonVariants({ variant: "outline" })}>Xóa bộ lọc</Link>}
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {items.map((it, i) => (
-            <li key={it.id}>
+            <li key={it.id} className="min-w-0">
               <ListingCardView item={it} priority={i < 4} />
             </li>
           ))}

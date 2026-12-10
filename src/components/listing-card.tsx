@@ -4,23 +4,23 @@ import { MapPin } from "lucide-react";
 import { formatVND } from "@/lib/format";
 import { publicImageUrl } from "@/lib/queries";
 import type { ListingCard as Listing } from "@/lib/types";
-import { Badge } from "@/components/ui/form";
+import { Badge, Skeleton } from "@/components/ui/form";
 
 export function ListingCardView({ item, priority = false }: { item: Listing; priority?: boolean }) {
   const src = publicImageUrl(item.image_url, "listings");
   return (
     <Link
       href={`/browse/${item.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-      <div className="relative aspect-[4/3] bg-muted">
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {src ? (
           <Image
             src={src}
             alt={item.title}
             fill
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition-transform group-hover:scale-[1.02]"
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             priority={priority}
           />
         ) : (
@@ -31,9 +31,11 @@ export function ListingCardView({ item, priority = false }: { item: Listing; pri
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <h3 className="line-clamp-2 font-medium leading-snug">{item.title}</h3>
-        <p className="text-lg font-bold text-primary">
-          {formatVND(item.price)} <span className="text-sm font-normal text-muted-foreground">/ {item.unit}</span>
+        <h3 className="line-clamp-2 text-sm font-medium leading-snug transition-colors group-hover:text-primary sm:text-base">
+          {item.title}
+        </h3>
+        <p className="text-base font-bold text-primary sm:text-lg">
+          {formatVND(item.price)} <span className="text-xs font-normal text-muted-foreground sm:text-sm">/ {item.unit}</span>
         </p>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
           {item.categories?.name && <Badge>{item.categories.name}</Badge>}
@@ -46,5 +48,30 @@ export function ListingCardView({ item, priority = false }: { item: Listing; pri
         </div>
       </div>
     </Link>
+  );
+}
+
+/** Khung chờ cùng kích thước với thẻ sản phẩm (tránh giật bố cục khi tải xong). */
+export function ListingCardSkeleton() {
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10" aria-hidden>
+      <Skeleton className="aspect-[4/3] w-full rounded-none" />
+      <div className="space-y-2 p-3">
+        <Skeleton className="h-4 w-11/12" />
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-5 w-1/3" />
+      </div>
+    </div>
+  );
+}
+
+export function ListingGridSkeleton({ count = 8 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {Array.from({ length: count }).map((_, i) => (
+        <ListingCardSkeleton key={i} />
+      ))}
+    </div>
   );
 }

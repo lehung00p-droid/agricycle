@@ -1,26 +1,139 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { LegalPage } from "@/components/legal-page";
+import { PENDING, SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Điều khoản sử dụng" };
+export const metadata: Metadata = {
+  title: "Điều khoản sử dụng",
+  description: "Điều khoản sử dụng sàn giao dịch phụ phẩm nông nghiệp AgriCycle.",
+};
 
 export default function TermsPage() {
   return (
-    <article className="mx-auto max-w-2xl space-y-3 text-sm leading-relaxed">
-      <h1 className="text-2xl font-bold">Điều khoản sử dụng</h1>
-      <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">
-        Bản mẫu để vận hành thử. Cần luật sư rà soát và điều chỉnh theo pháp nhân vận hành trước khi công khai.
-      </p>
-      <h2 className="font-semibold">1. Vai trò của nền tảng</h2>
-      <p>AgriCycle là sàn kết nối người bán (nông dân) và người mua phụ phẩm nông nghiệp. Hợp đồng mua bán hình thành trực tiếp giữa người mua và người bán.</p>
-      <h2 className="font-semibold">2. Tài khoản</h2>
-      <p>Bạn cung cấp thông tin chính xác, giữ bí mật mật khẩu và chịu trách nhiệm hoạt động trong tài khoản. Tài khoản vi phạm có thể bị khóa.</p>
-      <h2 className="font-semibold">3. Tin đăng và giao dịch</h2>
-      <p>Người bán đăng thông tin trung thực về loại, khối lượng, giá, khu vực. Cấm đăng hàng hóa trái pháp luật hoặc gây hại môi trường. Đơn hàng được xử lý theo trạng thái hiển thị trong ứng dụng.</p>
-      <h2 className="font-semibold">4. Thanh toán</h2>
-      <p>Hỗ trợ thanh toán khi nhận hàng (COD) và thanh toán online qua cổng được bật. Nền tảng không lưu số thẻ.</p>
-      <h2 className="font-semibold">5. Chỉ số CO₂e</h2>
-      <p>Số liệu CO₂e chỉ là ước tính tham khảo, không phải chứng nhận tín chỉ carbon. Xem trang Phương pháp tính.</p>
-      <h2 className="font-semibold">6. Giới hạn trách nhiệm</h2>
-      <p>Nền tảng cố gắng vận hành ổn định nhưng không bảo đảm không gián đoạn và không chịu trách nhiệm về chất lượng hàng hóa do người bán cung cấp, trong phạm vi pháp luật cho phép.</p>
-    </article>
+    <LegalPage
+      title="Điều khoản sử dụng"
+      intro="Khi đăng ký hoặc sử dụng AgriCycle, bạn đồng ý với các điều khoản dưới đây. Vui lòng đọc kỹ trước khi sử dụng."
+      note="Bản mẫu cho giai đoạn vận hành đầu. Cần luật sư rà soát và điều chỉnh theo pháp nhân vận hành trước khi mở rộng công khai."
+      sections={[
+        {
+          id: "vai-tro",
+          title: "Vai trò của nền tảng",
+          body: (
+            <p>
+              AgriCycle là sàn trung gian kết nối người bán (nông dân) và người mua phụ phẩm nông nghiệp. Hợp đồng mua bán hình thành trực tiếp giữa người mua
+              và người bán; nền tảng không phải là bên bán hàng.
+            </p>
+          ),
+        },
+        {
+          id: "tai-khoan",
+          title: "Tài khoản",
+          body: (
+            <ul>
+              <li>Bạn cung cấp thông tin chính xác, đầy đủ và cập nhật khi thay đổi.</li>
+              <li>Bạn giữ bí mật mật khẩu và chịu trách nhiệm về mọi hoạt động trong tài khoản.</li>
+              <li>Mỗi người dùng nên có một tài khoản; tài khoản vi phạm có thể bị khóa.</li>
+              <li>Người dưới 16 tuổi cần có sự đồng ý của cha mẹ hoặc người giám hộ.</li>
+            </ul>
+          ),
+        },
+        {
+          id: "tin-dang",
+          title: "Tin đăng của người bán",
+          body: (
+            <>
+              <ul>
+                <li>Mô tả trung thực loại phụ phẩm, khối lượng, đơn vị, giá và khu vực; dùng ảnh thật.</li>
+                <li>Cập nhật tồn kho; ẩn hoặc xóa tin khi hết hàng.</li>
+              </ul>
+              <p>Nghiêm cấm đăng hàng hóa trái pháp luật, hàng gây hại môi trường hoặc sức khỏe, thông tin gian dối, hoặc nội dung xâm phạm quyền của người khác. Chúng tôi có thể ẩn hoặc khóa tin vi phạm.</p>
+            </>
+          ),
+        },
+        {
+          id: "don-hang",
+          title: "Đặt hàng, giao nhận và hủy đơn",
+          body: (
+            <ul>
+              <li>Giá và tồn kho được hệ thống kiểm tra tại thời điểm đặt hàng.</li>
+              <li>Đơn gồm các sản phẩm của một hoặc nhiều người bán; mỗi người bán xác nhận và giao phần của mình.</li>
+              <li>Người mua có thể hủy phần đơn đang &quot;chờ xác nhận&quot;. Sau khi người bán xác nhận, việc hủy do người bán hoặc quản trị viên thực hiện khi có lý do chính đáng.</li>
+              <li>Người mua kiểm tra hàng khi nhận và xác nhận hoàn thành khi đã nhận đúng hàng.</li>
+            </ul>
+          ),
+        },
+        {
+          id: "thanh-toan",
+          title: "Thanh toán",
+          body: (
+            <p>
+              Hỗ trợ thanh toán khi nhận hàng (COD). Thanh toán online chỉ khả dụng khi được bật và đi qua cổng thanh toán bên thứ ba; nền tảng không lưu số thẻ.
+              Phí vận chuyển (nếu có) hiển thị trước khi bạn đặt hàng.
+            </p>
+          ),
+        },
+        {
+          id: "co2e",
+          title: "Chỉ số CO₂e",
+          body: (
+            <p>
+              Số liệu CO₂e và bảng xếp hạng chỉ là ước tính tham khảo theo hệ số công bố trong trang{" "}
+              <Link href="/phuong-phap-tinh" className="text-primary hover:underline">Phương pháp tính</Link>, không phải chứng nhận tín chỉ carbon hay cam kết giảm phát thải.
+            </p>
+          ),
+        },
+        {
+          id: "danh-gia",
+          title: "Đánh giá và báo cáo vi phạm",
+          body: (
+            <p>
+              Người mua chỉ đánh giá được sản phẩm đã hoàn thành. Nội dung đánh giá phải trung thực, không xúc phạm. Bạn có thể báo cáo tin đăng hoặc người dùng
+              vi phạm; quản trị viên xem xét và xử lý, có thể ẩn nội dung hoặc khóa tài khoản.
+            </p>
+          ),
+        },
+        {
+          id: "trach-nhiem",
+          title: "Giới hạn trách nhiệm",
+          body: (
+            <p>
+              Nền tảng cố gắng vận hành ổn định nhưng không bảo đảm không gián đoạn. Trong phạm vi pháp luật cho phép, nền tảng không chịu trách nhiệm về chất lượng,
+              nguồn gốc hàng hóa do người bán cung cấp, hay thiệt hại phát sinh từ giao dịch giữa người dùng. Chúng tôi hỗ trợ cung cấp thông tin để các bên giải quyết tranh chấp.
+            </p>
+          ),
+        },
+        {
+          id: "du-lieu",
+          title: "Dữ liệu cá nhân",
+          body: (
+            <p>
+              Việc xử lý dữ liệu cá nhân thực hiện theo <Link href="/privacy" className="text-primary hover:underline">Chính sách bảo mật</Link>.
+            </p>
+          ),
+        },
+        {
+          id: "luat",
+          title: "Thay đổi điều khoản và luật áp dụng",
+          body: (
+            <p>
+              Điều khoản có thể được cập nhật; bản mới đăng tại trang này kèm ngày cập nhật. Việc tiếp tục sử dụng sau khi cập nhật nghĩa là bạn chấp nhận bản mới.
+              Điều khoản chịu sự điều chỉnh của pháp luật Việt Nam; tranh chấp ưu tiên thương lượng, nếu không được sẽ giải quyết tại tòa án có thẩm quyền.
+            </p>
+          ),
+        },
+        {
+          id: "lien-he",
+          title: "Liên hệ",
+          body: (
+            <ul>
+              <li>Đơn vị: {SITE.operator || PENDING}</li>
+              <li>Email: {SITE.email || PENDING}</li>
+              <li>Điện thoại: {SITE.phone || PENDING}</li>
+              <li>Địa chỉ: {SITE.address || PENDING}</li>
+            </ul>
+          ),
+        },
+      ]}
+    />
   );
 }
