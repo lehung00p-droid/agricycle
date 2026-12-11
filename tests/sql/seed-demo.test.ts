@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { createDb, admin } from "./harness";
 
 const demo = readFileSync("supabase/seed_demo.sql", "utf8");
-const cleanup = readFileSync("supabase/seed_demo_cleanup.sql", "utf8");
+const fix = readFileSync("supabase/fix_demo_coffee.sql", "utf8");
+const cleanup =readFileSync("supabase/seed_demo_cleanup.sql", "utf8");
 const n = async (db: Awaited<ReturnType<typeof createDb>>, sql: string) => Number((await admin<{ n: string }>(db, sql))[0].n);
 
 describe("seed_demo.sql", () => {
@@ -38,6 +39,18 @@ describe("seed_demo.sql", () => {
     expect(await n(db, `select count(*) n from public.orders where id::text like 'de200000-%'`)).toBe(5);
     expect(await n(db, `select count(*) n from public.carbon_ledger where order_item_id::text like 'de300000-%'`)).toBe(8);
     expect(await n(db, `select stock n from public.listings where id='de100000-0000-4000-8000-000000000001'`)).toBe(290);
+
+    // "Vỏ cà phê khô" thuộc danh mục riêng với hệ số khác "Bã cà phê"; script sửa chạy được nhiều lần
+    await db.exec(fix);
+    await db.exec(fix);
+    const cats = await admin<{ slug: string; f: string }>(
+      db,
+      `select c.slug, c.co2e_factor_kg_per_kg f from public.listings l join public.categories c on c.id = l.category_id
+       where l.id in ('de100000-0000-4000-8000-000000000004','de100000-0000-4000-8000-000000000005') order by l.id`
+    );
+    expect(cats.map((c) => c.slug)).toEqual(["vo-ca-phe", "ba-ca-phe"]);
+    expect(Number(cats[0].f)).not.toBe(Number(cats[1].f));
+    expect(await n(db, `select co2e_kg n from public.order_items where id='de300000-0000-4000-8000-000000000002'`)).toBe(100);
 
     // Dọn sạch, không đụng dữ liệu seed khác
     await db.exec(cleanup);

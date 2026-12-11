@@ -70,6 +70,11 @@ begin
   update public.users set role = 'farmer' where id::text like 'de000000-%f_' and role <> 'admin';
   update public.users set role = 'buyer'  where id::text like 'de000000-%b_' and role <> 'admin';
 
+  -- Danh mục "Vỏ cà phê" tách riêng khỏi "Bã cà phê" (hệ số CO2e tham khảo khác nhau).
+  insert into public.categories (slug, name, description, co2e_factor_kg_per_kg, weight_per_unit_kg, sort_order)
+  values ('vo-ca-phe', 'Vỏ cà phê', 'Vỏ quả, vỏ trấu, vỏ lụa từ sơ chế cà phê', 0.2000, '{"kg":1,"tấn":1000,"bao":20}', 3)
+  on conflict (slug) do nothing;
+
   -- 2) 10 tin đăng ------------------------------------------------------------
   insert into public.listings (id, farmer_id, category_id, title, description, price, unit, stock, region, status, image_url)
   select v.id::uuid, v.farmer::uuid, c.id, v.title, v.descr, v.price, v.unit, v.stock, v.region, 'active', v.img
@@ -83,9 +88,9 @@ begin
     ('de100000-0000-4000-8000-000000000003', 'de000000-0000-4000-8000-0000000000f1', 'rom-ra',
      'Rơm cuộn trồng nấm rơm', 'Rơm cuộn tròn, độ ẩm thấp, phù hợp làm giá thể trồng nấm rơm quy mô hộ gia đình.',
      50000, 'bó', 120, 'Cần Thơ', 'https://images.unsplash.com/photo-1703260057844-bb30f584a595?auto=format&fit=crop&w=800&q=70'),
-    ('de100000-0000-4000-8000-000000000004', 'de000000-0000-4000-8000-0000000000f2', 'ba-ca-phe',
-     'Vỏ cà phê khô', 'Vỏ quả cà phê phơi khô sau chế biến ướt, dùng ủ phân hoặc làm chất đốt.',
-     4000, 'kg', 3000, 'Đắk Lắk', 'https://images.unsplash.com/photo-1606791405792-1004f1718d0c?auto=format&fit=crop&w=800&q=70'),
+    ('de100000-0000-4000-8000-000000000004', 'de000000-0000-4000-8000-0000000000f2', 'vo-ca-phe',
+     'Vỏ cà phê khô', 'Vỏ cà phê (vỏ trấu, vỏ lụa) phơi khô sau sơ chế, dùng ủ phân, lót chuồng hoặc làm chất đốt.',
+     4000, 'kg', 3000, 'Đắk Lắk', 'https://images.unsplash.com/photo-1780659915705-2bea69781020?auto=format&fit=crop&w=800&q=70'),
     ('de100000-0000-4000-8000-000000000005', 'de000000-0000-4000-8000-0000000000f2', 'ba-ca-phe',
      'Bã cà phê ủ phân hữu cơ', 'Bã cà phê sau pha chế, đóng bao 15kg, phù hợp ủ phân hữu cơ và trồng rau.',
      45000, 'bao', 250, 'Lâm Đồng', 'https://images.unsplash.com/photo-1769266018588-3aaff4f2ec06?auto=format&fit=crop&w=800&q=70'),
