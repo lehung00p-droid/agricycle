@@ -35,6 +35,7 @@ export default function PrivacyPage() {
                 <li>Thông tin tài khoản: họ tên, số điện thoại, địa chỉ email, mật khẩu (được băm, không lưu dạng rõ), vai trò (người mua/nông dân), ảnh đại diện nếu bạn tải lên.</li>
                 <li>Thông tin giao nhận: tên người nhận, số điện thoại, địa chỉ giao hàng, ghi chú đơn.</li>
                 <li>Thông tin giao dịch: tin đăng, ảnh sản phẩm, đơn hàng, trạng thái đơn, đánh giá, báo cáo vi phạm, chỉ số CO₂e ước tính.</li>
+                <li>Vị trí: chỉ khi bạn bấm &quot;Hiện vị trí của tôi&quot; và cho phép. Vị trí này chỉ dùng trên trình duyệt để vẽ bản đồ và tính khoảng cách, không được gửi hay lưu trên máy chủ AgriCycle. Ảnh nền bản đồ được tải từ OpenStreetMap France, dữ liệu OpenStreetMap (nhà cung cấp nhận địa chỉ IP và khu vực bản đồ bạn xem).</li>
                 <li>Dữ liệu kỹ thuật: nhật ký lỗi, địa chỉ IP (dùng giới hạn tần suất truy cập chống lạm dụng), cookie phiên đăng nhập.</li>
               </ul>
             </>

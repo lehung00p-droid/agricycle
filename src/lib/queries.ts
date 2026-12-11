@@ -19,6 +19,25 @@ export interface BrowseParams {
   region?: string;
   sort?: "new" | "price_asc" | "price_desc";
   page?: number;
+  pageSize?: number;
+}
+
+/**
+ * Tọa độ đã lưu của các tin đăng. Truy vấn tách riêng và bỏ qua lỗi, để chợ vẫn chạy
+ * khi database chưa có cột lat/lng (migration 20260101000400_geo.sql).
+ */
+export async function getListingCoords(ids: string[]): Promise<Map<string, { lat: number | null; lng: number | null }>> {
+  const map = new Map<string, { lat: number | null; lng: number | null }>();
+  if (ids.length === 0) return map;
+  try {
+    const supabase = createClient();
+    const { data, error } = await supabase.from("listings").select("id, lat, lng").in("id", ids);
+    if (error) return map;
+    (data ?? []).forEach((r) => map.set(r.id as string, { lat: r.lat as number | null, lng: r.lng as number | null }));
+  } catch {
+    /* bỏ qua: dùng vị trí ước lượng */
+  }
+  return map;
 }
 
 export async function getCategories(): Promise<Category[]> {
@@ -59,8 +78,9 @@ export async function searchListings(p: BrowseParams): Promise<{ items: ListingC
     else if (p.sort === "price_desc") q = q.order("price", { ascending: false });
     else q = q.order("created_at", { ascending: false });
 
-    const from = (page - 1) * PAGE_SIZE;
-    const { data, count, error } = await q.range(from, from + PAGE_SIZE - 1);
+    const size = p.pageSize ?? PAGE_SIZE;
+    const from = (page - 1) * size;
+    const { data, count, error } = await q.range(from, from + size - 1);
     if (error) return { items: [], total: 0, error: true };
     return { items: (data ?? []) as unknown as ListingCard[], total: count ?? 0, error: false };
   } catch {

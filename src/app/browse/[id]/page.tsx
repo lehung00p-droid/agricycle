@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MapPin, Star } from "lucide-react";
 import { getSession } from "@/lib/auth";
-import { getListing, getProfilesByIds, getRatingSummary, getReviews, publicImageUrl } from "@/lib/queries";
+import { getListing, getListingCoords, getProfilesByIds, getRatingSummary, getReviews, publicImageUrl } from "@/lib/queries";
+import { locateListing } from "@/lib/geo";
+import { ListingLocationMap } from "@/components/map/listing-location";
 import { formatDate, formatVND } from "@/lib/format";
 import { ImageGallery } from "@/components/image-gallery";
 import { AddToCart } from "@/components/add-to-cart";
@@ -29,7 +31,8 @@ export default async function ListingPage({ params }: Props) {
   const listing = await getListing(params.id);
   if (!listing) notFound();
 
-  const [session, farmers, farmerRating, listingRating, reviews] = await Promise.all([
+  const [coords, session, farmers, farmerRating, listingRating, reviews] = await Promise.all([
+    getListingCoords([listing.id]),
     getSession(),
     getProfilesByIds([listing.farmer_id]),
     getRatingSummary({ farmerId: listing.farmer_id }),
@@ -38,6 +41,7 @@ export default async function ListingPage({ params }: Props) {
   ]);
 
   const farmer = farmers.get(listing.farmer_id);
+  const location = locateListing({ id: listing.id, region: listing.region, ...coords.get(listing.id) });
   const paths = listing.listing_images.map((i) => i.path);
   const images = (paths.length ? paths : listing.image_url ? [listing.image_url] : [])
     .map((p) => publicImageUrl(p))
@@ -131,6 +135,11 @@ export default async function ListingPage({ params }: Props) {
 
         {session && !isOwner && <ReportButton listingId={listing.id} />}
       </div>
+
+      <section className="lg:col-span-2" aria-labelledby="vi-tri">
+        <h2 id="vi-tri" className="mb-3 text-lg font-semibold">Vị trí giao nhận</h2>
+        <ListingLocationMap location={location} sellerName={farmer?.full_name ?? "Nông dân"} region={listing.region} />
+      </section>
 
       <section className="lg:col-span-2" aria-labelledby="reviews">
         <h2 id="reviews" className="mb-3 text-lg font-semibold">Đánh giá từ người mua</h2>
