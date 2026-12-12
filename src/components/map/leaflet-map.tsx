@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect } from "react";
 import Link from "next/link";
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 
 export type MapPoint = {
   id: string;
@@ -28,6 +28,70 @@ const icon = (emoji: string, color: string) =>
 
 const ICONS = { seller: icon("🌾", "#2f8f4e"), buyer: icon("🧑", "#2563eb") };
 
+const VIETNAM_MAX_BOUNDS: L.LatLngBoundsExpression = [
+  [8.0, 102.0],
+  [23.5, 117.0],
+];
+
+const ISLAND_ICON = L.divIcon({
+  className: "",
+  html: '<span style="display:flex;height:26px;width:26px;align-items:center;justify-content:center;border-radius:9999px;background:#da251d;border:2px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,.4);color:#ffde00;font-size:14px;line-height:1">★</span>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+  popupAnchor: [0, -14],
+});
+
+const VIETNAM_ISLANDS: ReadonlyArray<{
+  id: string;
+  position: [number, number];
+  name: string;
+  detail: string;
+}> = [
+  {
+    id: "hoang-sa",
+    position: [16.5, 112.0],
+    name: "Quần đảo Hoàng Sa (Việt Nam)",
+    detail: "Huyện đảo Hoàng Sa, TP. Đà Nẵng, Việt Nam",
+  },
+  {
+    id: "truong-sa",
+    position: [10.0, 114.0],
+    name: "Quần đảo Trường Sa (Việt Nam)",
+    detail: "Huyện đảo Trường Sa, tỉnh Khánh Hòa, Việt Nam",
+  },
+];
+
+function VietnamIslandsOverlay() {
+  return (
+    <>
+      {VIETNAM_ISLANDS.map((island) => (
+        <Marker
+          key={island.id}
+          position={island.position}
+          icon={ISLAND_ICON}
+          title={island.name}
+          alt={island.name}
+          zIndexOffset={1000}
+        >
+          <Tooltip
+            permanent
+            direction="bottom"
+            offset={[0, 10]}
+            opacity={1}
+            className="vietnam-island-tooltip"
+          >
+            {island.name}
+          </Tooltip>
+          <Popup>
+            <strong className="text-[#da251d]">{island.name}</strong>
+            <span className="block text-xs text-slate-600">{island.detail}</span>
+          </Popup>
+        </Marker>
+      ))}
+    </>
+  );
+}
+
 function FitBounds({ points }: { points: MapPoint[] }) {
   const map = useMap();
   const key = points.map((p) => `${p.lat},${p.lng}`).join("|");
@@ -42,13 +106,13 @@ function FitBounds({ points }: { points: MapPoint[] }) {
 export default function LeafletMap({ points, line = false, label }: { points: MapPoint[]; line?: boolean; label: string }) {
   return (
     <div className="relative z-0 isolate h-full w-full" role="region" aria-label={label}>
-      {/* Khung nhìn giới hạn quanh đất liền Việt Nam (nhãn biển đảo của ảnh nền bên thứ ba không do ứng dụng kiểm soát). */}
+      {/* Giới hạn khung nhìn trong lãnh thổ và vùng biển Việt Nam, kèm lớp phủ khẳng định chủ quyền Hoàng Sa & Trường Sa. */}
       <MapContainer
         center={[10.2, 105.9]}
         zoom={8}
         minZoom={6}
-        maxBounds={[[7.5, 101.5], [23.8, 110]]}
-        maxBoundsViscosity={1}
+        maxBounds={VIETNAM_MAX_BOUNDS}
+        maxBoundsViscosity={1.0}
         scrollWheelZoom={false}
         className="h-full w-full"
       >
@@ -58,6 +122,7 @@ export default function LeafletMap({ points, line = false, label }: { points: Ma
           subdomains="abc"
           maxZoom={19}
         />
+        <VietnamIslandsOverlay />
         {points.map((p) => (
           <Marker key={p.id} position={[p.lat, p.lng]} icon={ICONS[p.kind]} title={p.title} alt={p.title}>
             <Popup>

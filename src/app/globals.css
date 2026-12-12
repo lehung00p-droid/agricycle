@@ -40,6 +40,23 @@
   display: none;
 }
 
+/* Nhãn khẳng định chủ quyền Hoàng Sa & Trường Sa trên bản đồ Leaflet (không vỡ khi zoom). */
+.leaflet-tooltip.vietnam-island-tooltip {
+  background-color: #da251d;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.25;
+  padding: 4px 10px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.leaflet-tooltip-bottom.vietnam-island-tooltip::before {
+  border-bottom-color: #ffffff;
+}
+
 @layer base {
   :root {
     --background: oklch(1 0 0);
