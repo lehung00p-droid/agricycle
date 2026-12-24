@@ -20,6 +20,7 @@ export default async function EditListingPage({ params: paramsPromise }: { param
         categories={categories}
         initial={{
           id: listing.id,
+          updatedAt: listing.updated_at,
           title: listing.title,
           description: listing.description ?? "",
           categoryId: listing.category_id,

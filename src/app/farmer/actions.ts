@@ -62,7 +62,7 @@ export async function createListing(input: unknown): Promise<ActionResult<{ id: 
   return { ok: true, data: { id: data.id as string } };
 }
 
-export async function updateListing(id: string, input: unknown): Promise<ActionResult> {
+export async function updateListing(id: string, input: unknown, expected?: string): Promise<ActionResult> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, error: "Tin đăng không hợp lệ." };
   const parsed = listingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
@@ -72,9 +72,11 @@ export async function updateListing(id: string, input: unknown): Promise<ActionR
   const v = parsed.data;
   if (!validatePaths(v.imagePaths, uid)) return { ok: false, error: "Ảnh không hợp lệ." };
 
-  const { data: updated, error } = await supabase
-    .from("listings")
-    .update({
+  if (!expected) return { ok: false, error: "Vui lòng tải lại tin trước khi chỉnh sửa." };
+  const { error } = await supabase.rpc("edit_listing", {
+    p_id: id,
+    p_expected: expected,
+    p_fields: {
       category_id: v.categoryId ?? null,
       title: v.title,
       description: v.description || null,
@@ -83,25 +85,11 @@ export async function updateListing(id: string, input: unknown): Promise<ActionR
       stock: v.stock,
       region: v.region || null,
       status: v.status,
-      image_url: v.imagePaths[0] ?? null,
-    })
-    .eq("id", id)
-    .select("id");
-  if (error) {
-    logger.error("listing.update", error);
-    return { ok: false, error: friendlyDbError(error.message) };
-  }
-  if (!updated || updated.length === 0) return { ok: false, error: "Không tìm thấy tin đăng hoặc bạn không có quyền sửa." };
-
-  // Đồng bộ ảnh: xóa ảnh không còn dùng (cả file trong storage), thêm ảnh mới
-  const { data: old } = await supabase.from("listing_images").select("path").eq("listing_id", id);
-  const oldPaths = (old ?? []).map((r) => r.path as string);
-  const removed = oldPaths.filter((p) => !v.imagePaths.includes(p));
-  await supabase.from("listing_images").delete().eq("listing_id", id);
-  if (v.imagePaths.length > 0) {
-    await supabase.from("listing_images").insert(v.imagePaths.map((path, position) => ({ listing_id: id, path, position })));
-  }
-  if (removed.length > 0) await supabase.storage.from("listings").remove(removed);
+    },
+    p_images: v.imagePaths,
+  });
+  if (error) return { ok: false, error: friendlyDbError(error.message) };
+  // Object cleanup must check other references outside this transaction.
 
   revalidatePath("/browse");
   revalidatePath(`/browse/${id}`);

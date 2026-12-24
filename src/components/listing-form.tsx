@@ -12,6 +12,7 @@ import { Alert, Select, Textarea } from "@/components/ui/form";
 import type { Category } from "@/lib/types";
 
 export interface ListingFormInitial {
+  updatedAt?: string;
   id?: string;
   title: string;
   description: string;
@@ -71,7 +72,7 @@ export function ListingForm({
       return;
     }
     start(async () => {
-      const res = f.id ? await updateListing(f.id, payload) : await createListing(payload);
+      const res = f.id ? await updateListing(f.id, payload, initial.updatedAt) : await createListing(payload);
       if (!res.ok) {
         setError(res.error);
         return;

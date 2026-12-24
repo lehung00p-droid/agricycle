@@ -4,6 +4,7 @@ export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; 
 export function friendlyDbError(message: string | undefined): string {
   const m = message ?? "";
   const map: [RegExp, string][] = [
+    [/STALE_LISTING/, "Tin hoặc tồn kho đã thay đổi. Hãy tải lại trang trước khi sửa."],
     [/OUT_OF_STOCK/, "Một sản phẩm không đủ tồn kho. Vui lòng giảm số lượng hoặc xóa khỏi giỏ."],
     [/LISTING_UNAVAILABLE/, "Một sản phẩm không còn được bán. Vui lòng xóa khỏi giỏ hàng."],
     [/OWN_LISTING/, "Bạn không thể mua hàng của chính mình."],

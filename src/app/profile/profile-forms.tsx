@@ -150,7 +150,7 @@ export function DeleteAccount() {
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
-        Xóa tài khoản sẽ ẩn danh hóa thông tin cá nhân của bạn (tên, số điện thoại, ảnh). Lịch sử đơn hàng được giữ ở dạng ẩn danh để phục vụ đối soát. Hành động này không thể hoàn tác.
+        Tài khoản sẽ bị khóa. Tên, số điện thoại, liên kết ảnh đại diện, địa chỉ và ghi chú giao hàng của bạn sẽ được xóa khỏi hồ sơ và đơn mua. Lịch sử giao dịch được giữ để đối soát. Thao tác này chưa xóa danh tính đăng nhập hoặc tệp đã tải lên. Hành động này không thể hoàn tác.
       </p>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <Button

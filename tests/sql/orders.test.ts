@@ -111,7 +111,8 @@ describe("place_order", () => {
     await expectError(asUser(db, buyer1, `insert into public.orders (buyer_id, total_amount) values ($1, 1)`, [buyer1]), /permission denied/);
     await expectError(asUser(db, buyer1, `update public.order_items set price = 1`), /permission denied/);
     await expectError(asUser(db, buyer1, `delete from public.orders`), /permission denied/);
-    await expectError(asUser(db, farmerA, `update public.listings set stock = -1 where farmer_id=$1`, [farmerA]), /check constraint|violates/);
+    await expectError(asUser(db, farmerA, `update public.listings set stock = -1 where farmer_id=$1`, [farmerA]), /permission denied/);
+    await expectError(admin(db, `update public.listings set stock = -1 where farmer_id=$1`, [farmerA]), /check constraint|violates/);
   });
 
   it("thanh toán online phải trả tiền trước khi người bán xác nhận", async () => {

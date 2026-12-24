@@ -28,6 +28,7 @@ export interface ListingCard {
 }
 
 export interface ListingDetail extends ListingCard {
+  updated_at: string;
   description: string | null;
   categories: { name: string; co2e_factor_kg_per_kg: number; weight_per_unit_kg: Record<string, number> } | null;
   listing_images: { id: string; path: string; position: number }[];

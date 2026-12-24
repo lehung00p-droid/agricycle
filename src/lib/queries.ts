@@ -95,7 +95,7 @@ export async function getListing(id: string): Promise<ListingDetail | null> {
     const { data } = await supabase
       .from("listings")
       .select(
-        "id, title, description, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, categories(name, co2e_factor_kg_per_kg, weight_per_unit_kg), listing_images(id, path, position)"
+        "id, title, description, updated_at, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, categories(name, co2e_factor_kg_per_kg, weight_per_unit_kg), listing_images(id, path, position)"
       )
       .eq("id", id)
       .maybeSingle();
