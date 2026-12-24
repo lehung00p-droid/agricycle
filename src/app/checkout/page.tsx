@@ -1,3 +1,4 @@
+import { hasServiceRole } from "@/lib/supabase/admin";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +27,7 @@ export default async function CheckoutPage() {
       addresses={(addrs ?? []) as SavedAddress[]}
       flatFee={s.get("shipping.flat_fee") ?? 0}
       freeOver={s.get("shipping.free_over") ?? 0}
-      onlineMethod={enabledOnlineMethod()}
+      onlineMethod={hasServiceRole() ? enabledOnlineMethod() : null}
     />
   );
 }

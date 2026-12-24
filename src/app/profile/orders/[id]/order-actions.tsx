@@ -24,12 +24,12 @@ export function OrderActions({ orderId, canCancel }: { orderId: string; canCance
               if (!window.confirm("Hủy các sản phẩm đang chờ xác nhận trong đơn này?")) return;
               start(async () => {
                 const res = await cancelOrder(orderId);
-                setMsg(res.ok ? { kind: "success", text: "Đã hủy đơn." } : { kind: "error", text: res.error });
+                setMsg(res.ok ? { kind: "success", text: "Đã hủy các sản phẩm đang chờ xác nhận." } : { kind: "error", text: res.error });
                 if (res.ok) router.refresh();
               });
             }}
           >
-            Hủy đơn
+            Hủy các mục chờ xác nhận
           </Button>
         )}
         <Button

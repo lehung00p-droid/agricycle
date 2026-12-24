@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
+import { hasServiceRole } from "@/lib/supabase/admin";
 import { checkoutSchema, firstError } from "@/lib/validation";
 import { friendlyDbError, type ActionResult } from "@/lib/action-result";
 import { enabledOnlineMethod, getProvider } from "@/lib/payments";
@@ -51,7 +51,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
   const rl = rateLimit(`order:${auth.user.id}`, 10, 60_000);
   if (!rl.ok) return { ok: false, error: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút." };
 
-  if (v.paymentMethod !== "cod" && enabledOnlineMethod() !== v.paymentMethod) {
+  if (v.paymentMethod !== "cod" && (!hasServiceRole() || enabledOnlineMethod() !== v.paymentMethod)) {
     return { ok: false, error: "Phương thức thanh toán này hiện chưa khả dụng." };
   }
 
@@ -71,10 +71,11 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
 
   const { data: order } = await supabase.from("orders").select("total_amount").eq("id", id).maybeSingle();
   const { data: items } = await supabase.from("order_items").select("farmer_id").eq("order_id", id);
-  const total = Number(order?.total_amount ?? 0);
+  const total = Number(order?.total_amount);
 
   // Email (không làm hỏng đơn nếu lỗi)
   try {
+    if (!Number.isSafeInteger(total) || total <= 0) throw new Error('Missing order quote');
     const t = templates.orderPlacedBuyer(shortId(id), formatVND(total));
     await emailUser(auth.user.id, t);
     const farmers = [...new Set((items ?? []).map((i) => i.farmer_id as string))];
@@ -86,7 +87,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
   let redirectUrl: string | undefined;
   if (v.paymentMethod !== "cod") {
     const provider = getProvider(v.paymentMethod);
-    if (provider) {
+    if (provider && Number.isSafeInteger(total) && total > 0) {
       try {
         const site = getSiteUrl();
         const pay = await provider.createPayment({
@@ -96,13 +97,10 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
           returnUrl: `${site}/profile/orders/${id}`,
           cancelUrl: `${site}/profile/orders/${id}`,
         });
-        if (pay.paymentRef && hasServiceRole()) {
-          await createAdminClient().from("orders").update({ payment_ref: pay.paymentRef }).eq("id", id);
-        }
         redirectUrl = pay.checkoutUrl;
       } catch (e) {
         logger.error("order.payment_create", e);
-        // Đơn vẫn tồn tại ở trạng thái chưa thanh toán; người dùng có thể thanh toán lại từ trang đơn hàng.
+        // Đơn vẫn tồn tại ở trạng thái chưa thanh toán; tự hết hạn khi tác vụ giải phóng kho chạy.
       }
     }
   }

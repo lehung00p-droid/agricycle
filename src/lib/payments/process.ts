@@ -21,30 +21,32 @@ export async function processPaymentWebhook(providerName: string, rawBody: strin
   }
   if (!result.paid) return { status: 200, body: { ok: true, message: "Bỏ qua: chưa thanh toán" } };
 
-  const admin = createAdminClient();
-  let orderId = result.orderRef;
-  if (result.refType === "payment_ref") {
-    const { data } = await admin.from("orders").select("id").eq("payment_ref", result.orderRef).maybeSingle();
-    if (!data) return { status: 404, body: { ok: false, message: "Không tìm thấy đơn" } };
-    orderId = data.id as string;
-  }
-  const { data: order } = await admin
-    .from("orders")
-    .select("id, total_amount, payment_status, payment_method")
-    .eq("id", orderId)
-    .maybeSingle();
-  if (!order || order.payment_method !== providerName) return { status: 404, body: { ok: false, message: "Không tìm thấy đơn" } };
-  if (result.amount !== undefined && Number(order.total_amount) !== result.amount) {
-    logger.warn("payment.webhook.amount_mismatch", { order: orderId });
-    return { status: 400, body: { ok: false, message: "Số tiền không khớp" } };
-  }
-  if (order.payment_status === "paid") return { status: 200, body: { ok: true, message: "Đã xử lý trước đó" } };
-
-  const { error } = await admin.rpc("mark_order_paid", { p_order_id: orderId, p_ref: result.providerRef ?? "" });
+  // Resolve the order, check its quote and record the transfer under one lock.
+  const { data, error } = await createAdminClient().rpc("record_payment", {
+    p_provider: providerName,
+    p_order_ref: result.orderRef,
+    p_reference: result.providerRef,
+    p_amount: result.amount ?? null,
+  });
   if (error) {
-    logger.error("payment.webhook.mark_paid", error);
+    logger.error("payment.webhook.record", error);
     return { status: 500, body: { ok: false, message: "Lỗi xử lý" } };
   }
-  logger.info("payment.paid", { order: orderId, provider: providerName });
-  return { status: 200, body: { ok: true } };
+  switch (data) {
+    case "review":
+      logger.warn("payment.review_required", { provider: providerName, order: result.orderRef });
+      return { status: 200, body: { ok: true } };
+    case "duplicate":
+    case "applied":
+      return { status: 200, body: { ok: true } };
+    case "not_found":
+      return { status: 404, body: { ok: false, message: "Không tìm thấy đơn" } };
+    case "conflict":
+      return { status: 409, body: { ok: false, message: "Mã giao dịch không khớp" } };
+    case "invalid":
+    case "amount_mismatch":
+      return { status: 400, body: { ok: false, message: "Thông tin giao dịch không khớp" } };
+    default:
+      return { status: 500, body: { ok: false, message: "Không thể xác nhận giao dịch" } };
+  }
 }

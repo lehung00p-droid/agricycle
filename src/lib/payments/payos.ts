@@ -10,8 +10,9 @@ const BASE = "https://api-merchant.payos.vn";
 /** Chuỗi ký: các trường sắp xếp theo alphabet, dạng key=value nối bằng & */
 export function payosSignString(obj: Record<string, string | number | null | undefined>): string {
   return Object.keys(obj)
+    .filter((key) => obj[key] !== undefined)
     .sort()
-    .map((k) => `${k}=${obj[k] === null || obj[k] === undefined ? "" : obj[k]}`)
+    .map((k) => `${k}=${obj[k] == null || obj[k] === "null" || obj[k] === "undefined" ? "" : obj[k]}`)
     .join("&");
 }
 
@@ -49,16 +50,26 @@ export const payosProvider: PaymentProvider = {
     if (!checksum) return { valid: false };
     try {
       const b = JSON.parse(rawBody) as { code?: string; success?: boolean; data?: Record<string, string | number | null>; signature?: string };
-      if (!b.data || !b.signature) return { valid: false };
-      const expected = hmacSha256Hex(checksum, payosSignString(b.data));
-      if (!safeEqualHex(expected, b.signature)) return { valid: false };
+      const d = b.data;
+      if (!d || typeof d !== "object" || Array.isArray(d) ||
+          typeof b.signature !== "string" || !/^[a-f0-9]{64}$/i.test(b.signature) ||
+          typeof b.success !== "boolean" || typeof b.code !== "string" ||
+          typeof d.code !== "string" || d.currency !== "VND" ||
+          typeof d.orderCode !== "number" || !Number.isSafeInteger(d.orderCode) || d.orderCode < 0 ||
+          typeof d.amount !== "number" || !Number.isSafeInteger(d.amount) || d.amount <= 0 ||
+          typeof d.reference !== "string" || !d.reference.trim() || d.reference.length > 200 ||
+          Object.values(d).some(v => v !== null && typeof v !== "string" && typeof v !== "number")) {
+        return { valid: false };
+      }
+      const expected = hmacSha256Hex(checksum, payosSignString(d));
+      if (!safeEqualHex(expected, b.signature.toLowerCase())) return { valid: false };
       return {
         valid: true,
-        orderRef: String(b.data.orderCode),
+        orderRef: String(d.orderCode),
         refType: "payment_ref",
-        paid: b.success === true && b.code === "00" && b.data.code === "00",
-        providerRef: String(b.data.reference ?? b.data.paymentLinkId ?? b.data.orderCode),
-        amount: Number(b.data.amount),
+        paid: b.success === true && b.code === "00" && d.code === "00",
+        providerRef: d.reference,
+        amount: d.amount,
       };
     } catch {
       return { valid: false };
