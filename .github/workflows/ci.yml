@@ -6,6 +6,17 @@ on:
   pull_request:
 
 jobs:
+  concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash tests/sql/concurrency.sh
+
   verify:
     runs-on: ubuntu-latest
     steps:
