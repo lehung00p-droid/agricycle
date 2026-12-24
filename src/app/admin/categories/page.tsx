@@ -4,7 +4,7 @@ import { CategoryForm, type CategoryRow } from "../admin-controls";
 export const metadata = { title: "Danh mục" };
 
 export default async function AdminCategories() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("categories")
     .select("id, name, slug, description, co2e_factor_kg_per_kg, weight_per_unit_kg, is_active")

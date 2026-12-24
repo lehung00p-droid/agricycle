@@ -25,7 +25,7 @@ export async function validateCart(listingIds: string[]): Promise<CartCheck[]> {
   const ids = listingIds.filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
   if (ids.length === 0) return [];
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from("listings").select("id, title, price, stock, unit, status").in("id", ids);
     const map = new Map((data ?? []).map((l) => [l.id as string, l]));
     return ids.map((id) => {
@@ -44,7 +44,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const v = parsed.data;
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: "Vui lòng đăng nhập để đặt hàng." };
 

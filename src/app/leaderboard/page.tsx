@@ -21,7 +21,8 @@ const PARTIES: { id: Party; label: string }[] = [
   { id: "buyer", label: "Người mua" },
 ];
 
-export default async function LeaderboardPage({ searchParams }: { searchParams: { period?: string; party?: string } }) {
+export default async function LeaderboardPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ period?: string; party?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const period = (PERIODS.find((p) => p.id === searchParams.period)?.id ?? "month") as Period;
   const party = (PARTIES.find((p) => p.id === searchParams.party)?.id ?? "seller") as Party;
   const rows = await getLeaderboard(period, party, 20);

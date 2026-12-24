@@ -8,7 +8,7 @@ import { friendlyDbError, type ActionResult } from "@/lib/action-result";
 const UUID = /^[0-9a-f-]{36}$/i;
 
 async function me() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   return { supabase, user: data.user };
 }

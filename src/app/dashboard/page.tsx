@@ -36,7 +36,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 async function myCarbon(uid: string, party: "buyer" | "seller") {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.from("carbon_ledger").select("co2e_kg").eq("user_id", uid).eq("party", party);
   return (data ?? []).reduce((s, r) => s + Number(r.co2e_kg), 0);
 }
@@ -50,7 +50,7 @@ export default async function DashboardPage() {
   const session = await requireSession(undefined, "/dashboard");
   const { role, full_name } = session.profile;
   const uid = session.user.id;
-  const supabase = createClient();
+  const supabase = await createClient();
   const b = vnBoundaries();
 
   let body: React.ReactNode;

@@ -16,10 +16,12 @@ import type { OrderStatus } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Chi tiết đơn hàng" };
 
-export default async function OrderDetailPage({ params, searchParams }: { params: { id: string }; searchParams: { placed?: string } }) {
+export default async function OrderDetailPage({ params: paramsPromise, searchParams: searchParamsPromise }: { params: Promise<{ id: string }>; searchParams: Promise<{ placed?: string }> }) {
+  const params = await paramsPromise;
+  const searchParams = await searchParamsPromise;
   const session = await requireSession(undefined, `/profile/orders/${params.id}`);
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: order } = await supabase
     .from("orders")
     .select("id, status, subtotal, shipping_fee, total_amount, full_name, phone, address, note, payment_method, payment_status, delivery_method, created_at, buyer_id")

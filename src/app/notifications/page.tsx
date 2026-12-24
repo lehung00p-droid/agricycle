@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Thông báo" };
 
 export default async function NotificationsPage() {
   const session = await requireSession(undefined, "/notifications");
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("notifications")
     .select("id, title, body, link, read_at, created_at")

@@ -6,7 +6,8 @@ import { ListingForm } from "@/components/listing-form";
 
 export const metadata: Metadata = { title: "Sửa tin đăng" };
 
-export default async function EditListingPage({ params }: { params: { id: string } }) {
+export default async function EditListingPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const session = await requireSession(["farmer", "admin"], `/farmer/listings/${params.id}/edit`);
   const [listing, categories] = await Promise.all([getListing(params.id), getCategories()]);
   if (!listing || listing.farmer_id !== session.user.id) notFound();

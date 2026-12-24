@@ -26,9 +26,10 @@ type Row = {
   orders: { full_name: string | null; phone: string | null; address: string | null; note: string | null; payment_method: string; payment_status: string; delivery_method: string | null };
 };
 
-export default async function FarmerOrdersPage({ searchParams }: { searchParams: { status?: string; page?: string } }) {
+export default async function FarmerOrdersPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const session = await requireSession(["farmer", "admin"], "/farmer/orders");
-  const supabase = createClient();
+  const supabase = await createClient();
   const filter = FILTERS.includes(searchParams.status as OrderStatus) ? (searchParams.status as OrderStatus) : "all";
   const page = Math.max(1, Number(searchParams.page) || 1);
   const size = 15;

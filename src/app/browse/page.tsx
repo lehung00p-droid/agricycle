@@ -24,7 +24,8 @@ const num = (v: string | undefined) => {
   return Number.isFinite(n) && n >= 0 ? n : undefined;
 };
 
-export default async function BrowsePage({ searchParams }: { searchParams: SP }) {
+export default async function BrowsePage({ searchParams: searchParamsPromise }: { searchParams: Promise<SP> }) {
+  const searchParams = await searchParamsPromise;
   const q = one(searchParams.q)?.slice(0, 100) ?? "";
   const category = one(searchParams.category) ?? "";
   const region = one(searchParams.region)?.slice(0, 60) ?? "";

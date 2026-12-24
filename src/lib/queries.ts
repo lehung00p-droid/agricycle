@@ -30,7 +30,7 @@ export async function getListingCoords(ids: string[]): Promise<Map<string, { lat
   const map = new Map<string, { lat: number | null; lng: number | null }>();
   if (ids.length === 0) return map;
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data, error } = await supabase.from("listings").select("id, lat, lng").in("id", ids);
     if (error) return map;
     (data ?? []).forEach((r) => map.set(r.id as string, { lat: r.lat as number | null, lng: r.lng as number | null }));
@@ -42,7 +42,7 @@ export async function getListingCoords(ids: string[]): Promise<Map<string, { lat
 
 export async function getCategories(): Promise<Category[]> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase
       .from("categories")
       .select("id, slug, name, description, co2e_factor_kg_per_kg, weight_per_unit_kg, is_active, sort_order")
@@ -56,7 +56,7 @@ export async function getCategories(): Promise<Category[]> {
 
 export async function searchListings(p: BrowseParams): Promise<{ items: ListingCard[]; total: number; error: boolean }> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const page = Math.max(1, Math.floor(p.page ?? 1));
     let q = supabase
       .from("listings")
@@ -91,7 +91,7 @@ export async function searchListings(p: BrowseParams): Promise<{ items: ListingC
 export async function getListing(id: string): Promise<ListingDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase
       .from("listings")
       .select(
@@ -112,7 +112,7 @@ export async function getProfilesByIds(ids: string[]): Promise<Map<string, { ful
   const map = new Map<string, { full_name: string | null; avatar_url: string | null }>();
   if (ids.length === 0) return map;
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from("public_profiles").select("id, full_name, avatar_url").in("id", [...new Set(ids)]);
     (data ?? []).forEach((r) => map.set(r.id as string, { full_name: r.full_name as string | null, avatar_url: r.avatar_url as string | null }));
   } catch {
@@ -123,7 +123,7 @@ export async function getProfilesByIds(ids: string[]): Promise<Map<string, { ful
 
 export async function getRatingSummary(opts: { farmerId?: string; listingId?: string }) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.rpc("get_rating_summary", {
       p_farmer: opts.farmerId ?? null,
       p_listing: opts.listingId ?? null,
@@ -137,7 +137,7 @@ export async function getRatingSummary(opts: { farmerId?: string; listingId?: st
 
 export async function getReviews(listingId: string) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase
       .from("reviews")
       .select("id, rating, comment, created_at, buyer_id")
@@ -160,7 +160,7 @@ export async function getReviews(listingId: string) {
 
 export async function getLeaderboard(period: Period, party: Party, limit = 10): Promise<LeaderRow[]> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.rpc("get_leaderboard", { p_period: period, p_party: party, p_limit: limit });
     return ((data ?? []) as { rnk: number | string; display_name: string; co2e_kg: number | string; is_me: boolean }[]).map((r) => ({
       rnk: Number(r.rnk),
@@ -175,7 +175,7 @@ export async function getLeaderboard(period: Period, party: Party, limit = 10): 
 
 export async function getPlatformImpact() {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.rpc("get_platform_impact");
     const r = Array.isArray(data) ? data[0] : data;
     return {

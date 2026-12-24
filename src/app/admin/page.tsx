@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 export const metadata = { title: "Tổng quan" };
 
 export default async function AdminHome() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const head = (t: string) => supabase.from(t).select("id", { count: "exact", head: true });
   const [users, listings, orders, reports, impact, { data: paid }] = await Promise.all([
     head("users"),

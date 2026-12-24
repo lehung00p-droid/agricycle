@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
   try {
-    await createClient().auth.signOut();
+    await (await createClient()).auth.signOut();
   } catch {
     // vẫn chuyển hướng
   }

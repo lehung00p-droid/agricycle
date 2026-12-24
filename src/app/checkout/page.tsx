@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Thanh toán" };
 
 export default async function CheckoutPage() {
   const session = await requireSession(undefined, "/checkout");
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: addrs }, { data: settings }] = await Promise.all([
     supabase
       .from("addresses")

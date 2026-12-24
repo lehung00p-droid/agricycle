@@ -9,11 +9,12 @@ import { MockPayButtons } from "./mock-pay-buttons";
 
 export const metadata: Metadata = { title: "Thanh toán thử nghiệm", robots: { index: false } };
 
-export default async function MockPaymentPage({ searchParams }: { searchParams: { order?: string } }) {
+export default async function MockPaymentPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ order?: string }> }) {
+  const searchParams = await searchParamsPromise;
   if (enabledOnlineMethod() !== "mock") notFound();
   const id = searchParams.order ?? "";
   const session = await requireSession(undefined, `/payment/mock?order=${id}`);
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: order } = await supabase
     .from("orders")
     .select("id, total_amount, payment_status, buyer_id")

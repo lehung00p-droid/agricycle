@@ -8,7 +8,7 @@ import { friendlyDbError, type ActionResult } from "@/lib/action-result";
 const UUID = /^[0-9a-f-]{36}$/i;
 
 async function requireAdmin() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
   const { data: p } = await supabase.from("users").select("role, is_locked").eq("id", data.user.id).maybeSingle();

@@ -12,9 +12,10 @@ import { ReportButton } from "@/components/report-button";
 import { Badge } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params: paramsPromise }: Props): Promise<Metadata> {
+  const params = await paramsPromise;
   const l = await getListing(params.id);
   if (!l) return { title: "Không tìm thấy tin đăng" };
   const img = publicImageUrl(l.listing_images[0]?.path ?? l.image_url);
@@ -27,7 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ListingPage({ params }: Props) {
+export default async function ListingPage({ params: paramsPromise }: Props) {
+  const params = await paramsPromise;
   const listing = await getListing(params.id);
   if (!listing) notFound();
 

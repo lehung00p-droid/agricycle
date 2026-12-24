@@ -21,7 +21,7 @@ export interface Session {
 /** Trả về phiên hiện tại (đã xác thực với máy chủ Auth) hoặc null. Không bao giờ ném lỗi. */
 export async function getSession(): Promise<Session | null> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     if (!data.user) return null;
     const { data: profile } = await supabase

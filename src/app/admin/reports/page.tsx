@@ -7,7 +7,7 @@ import { ReportButtons } from "../admin-controls";
 export const metadata = { title: "Báo cáo" };
 
 export default async function AdminReports() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("reports")
     .select("id, reason, details, listing_id, reported_user_id, created_at")

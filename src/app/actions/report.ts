@@ -8,7 +8,7 @@ import { logger } from "@/lib/logger";
 export async function reportListing(input: unknown): Promise<ActionResult> {
   const parsed = reportSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { ok: false, error: "Vui lòng đăng nhập để báo cáo." };
   const v = parsed.data;

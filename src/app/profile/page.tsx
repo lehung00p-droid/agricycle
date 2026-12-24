@@ -12,7 +12,7 @@ const ROLE_LABEL: Record<string, string> = { buyer: "Người mua", farmer: "Nô
 
 export default async function ProfilePage() {
   const session = await requireSession(undefined, "/profile");
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: profile }, { data: addresses }] = await Promise.all([
     supabase.from("users").select("full_name, phone, role, hide_on_leaderboard").eq("id", session.user.id).maybeSingle(),
     supabase.from("addresses").select("id, full_name, phone, address_line, province, is_default").eq("user_id", session.user.id).order("is_default", { ascending: false }).order("created_at"),

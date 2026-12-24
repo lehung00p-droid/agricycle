@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   if (!isSupabaseConfigured()) return NextResponse.json({ ok: false, db: "not_configured" }, { status: 503 });
   try {
-    const { error } = await createClient().from("categories").select("id", { head: true, count: "exact" }).limit(1);
+    const { error } = await (await createClient()).from("categories").select("id", { head: true, count: "exact" }).limit(1);
     if (error) return NextResponse.json({ ok: false, db: "error" }, { status: 503 });
     return NextResponse.json({ ok: true, db: "up" });
   } catch {

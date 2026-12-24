@@ -9,7 +9,7 @@ import type { ActionResult } from "@/lib/action-result";
 /** Mô phỏng nhà cung cấp gọi webhook (có ký HMAC) sau khi người dùng "thanh toán" ở cổng thử nghiệm. */
 export async function mockPay(orderId: string, outcome: "paid" | "failed"): Promise<ActionResult> {
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return { ok: false, error: "Đơn không hợp lệ." };
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: "Vui lòng đăng nhập." };
   const { data: order } = await supabase.from("orders").select("id").eq("id", orderId).eq("buyer_id", auth.user.id).maybeSingle();

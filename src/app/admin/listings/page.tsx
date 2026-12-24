@@ -6,7 +6,7 @@ import { ListingBlockButton } from "../admin-controls";
 export const metadata = { title: "Tin đăng" };
 
 export default async function AdminListings() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("listings")
     .select("id, title, price, unit, stock, status, created_at")

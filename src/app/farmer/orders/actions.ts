@@ -10,7 +10,7 @@ import { emailItemStatusChange } from "@/lib/order-mail";
 export async function setItemStatus(input: { itemId: string; status: string }): Promise<ActionResult> {
   const parsed = orderStatusSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: "Vui lòng đăng nhập." };
   const { error } = await supabase.rpc("update_order_item_status", { p_item_id: parsed.data.itemId, p_status: parsed.data.status });

@@ -19,7 +19,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 
 export default async function MyListingsPage() {
   const session = await requireSession(["farmer", "admin"], "/farmer/listings");
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("listings")
     .select("id, title, price, unit, stock, status, image_url, created_at")

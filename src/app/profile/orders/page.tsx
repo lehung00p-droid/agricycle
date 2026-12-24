@@ -9,9 +9,10 @@ import { EmptyState, Alert } from "@/components/ui/form";
 
 export const metadata: Metadata = { title: "Đơn hàng của tôi" };
 
-export default async function MyOrdersPage({ searchParams }: { searchParams: { new?: string; page?: string } }) {
+export default async function MyOrdersPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ new?: string; page?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const session = await requireSession(undefined, "/profile/orders");
-  const supabase = createClient();
+  const supabase = await createClient();
   const page = Math.max(1, Number(searchParams.page) || 1);
   const size = 10;
   const { data, count } = await supabase

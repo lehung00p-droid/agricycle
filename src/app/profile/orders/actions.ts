@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 export async function cancelOrder(orderId: string): Promise<ActionResult> {
   if (!UUID.test(orderId)) return { ok: false, error: "Đơn không hợp lệ." };
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: "Vui lòng đăng nhập." };
   const { error } = await supabase.rpc("cancel_order", { p_order_id: orderId });
@@ -25,7 +25,7 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
 
 export async function confirmReceived(itemId: string, orderId: string): Promise<ActionResult> {
   if (!UUID.test(itemId)) return { ok: false, error: "Mục không hợp lệ." };
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: "Vui lòng đăng nhập." };
   const { error } = await supabase.rpc("update_order_item_status", { p_item_id: itemId, p_status: "completed" });
@@ -49,7 +49,7 @@ export interface ReorderLine {
 /** Lấy thông tin hiện tại của các sản phẩm trong đơn cũ để thêm lại vào giỏ. */
 export async function getReorderItems(orderId: string): Promise<ActionResult<{ lines: ReorderLine[]; skipped: number }>> {
   if (!UUID.test(orderId)) return { ok: false, error: "Đơn không hợp lệ." };
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: items } = await supabase.from("order_items").select("listing_id, quantity").eq("order_id", orderId);
   const ids = (items ?? []).map((i) => i.listing_id as string | null).filter((x): x is string => Boolean(x));
   if (ids.length === 0) return { ok: true, data: { lines: [], skipped: (items ?? []).length } };
@@ -83,7 +83,7 @@ export async function getReorderItems(orderId: string): Promise<ActionResult<{ l
 export async function submitReview(input: unknown, orderId: string): Promise<ActionResult> {
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
-  const supabase = createClient();
+  const supabase = await createClient();
   const v = parsed.data;
   const { error } = await supabase.rpc("submit_review", {
     p_order_item_id: v.orderItemId,

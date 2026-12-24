@@ -5,7 +5,7 @@ import { UserLockButton } from "../admin-controls";
 export const metadata = { title: "Người dùng" };
 
 export default async function AdminUsers() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("users")
     .select("id, full_name, phone, role, is_locked, created_at")

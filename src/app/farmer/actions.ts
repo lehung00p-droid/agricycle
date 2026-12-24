@@ -7,7 +7,7 @@ import { friendlyDbError, type ActionResult } from "@/lib/action-result";
 import { logger } from "@/lib/logger";
 
 async function requireFarmer() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { supabase, error: "Vui lòng đăng nhập." as const };
   const { data: profile } = await supabase.from("users").select("role, is_locked").eq("id", data.user.id).maybeSingle();
