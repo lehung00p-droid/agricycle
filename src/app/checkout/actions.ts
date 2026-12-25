@@ -8,6 +8,7 @@ import { enabledOnlineMethod, getProvider } from "@/lib/payments";
 import { emailUser, templates } from "@/lib/email";
 import { formatVND, shortId } from "@/lib/format";
 import { rateLimit } from "@/lib/rate-limit";
+import { issuePayOSLink } from "@/lib/payments/intents";
 import { getSiteUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
 
@@ -90,14 +91,14 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
     if (provider && Number.isSafeInteger(total) && total > 0) {
       try {
         const site = getSiteUrl();
-        const pay = await provider.createPayment({
+        const pay = v.paymentMethod === "payos" ? await issuePayOSLink(id) : await provider.createPayment({
           id,
           amount: total,
           description: `AgriCycle ${shortId(id)}`,
           returnUrl: `${site}/profile/orders/${id}`,
           cancelUrl: `${site}/profile/orders/${id}`,
         });
-        redirectUrl = pay.checkoutUrl;
+        redirectUrl = pay?.checkoutUrl;
       } catch (e) {
         logger.error("order.payment_create", e);
         // Đơn vẫn tồn tại ở trạng thái chưa thanh toán; tự hết hạn khi tác vụ giải phóng kho chạy.

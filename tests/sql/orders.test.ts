@@ -117,6 +117,7 @@ describe("place_order", () => {
 
   it("thanh toán online phải trả tiền trước khi người bán xác nhận", async () => {
     await admin(db, `update public.listings set stock=50 where id=$1`, [l2]);
+    await admin(db, "insert into public.settings(key,value) values('payment.allow_mock','true')");
     const order = await place(buyer1, [item(l2, 1)], { pay: "mock" });
     const [it] = await itemsOf(order);
     await expectError(setStatus(farmerB, it.id, "confirmed"), /PAYMENT_REQUIRED/);
@@ -178,7 +179,7 @@ describe("trạng thái, hoàn kho, carbon", () => {
     await expectError(asUser(db, buyer2, `select public.cancel_order($1)`, [order]), /NOT_FOUND/);
   });
 
-  it("buyer không hủy được khi đã xác nhận; admin hủy mục đã hoàn thành -> đảo carbon + hoàn kho", async () => {
+  it("buyer không hủy được khi đã xác nhận; admin hủy mục đã hoàn thành -> đảo carbon + nhập kho có xác nhận", async () => {
     await admin(db, `update public.listings set stock=20 where id=$1`, [l2]);
     const order = await place(buyer1, [item(l2, 3)]);
     const [it] = await itemsOf(order);
@@ -195,6 +196,11 @@ describe("trạng thái, hoàn kho, carbon", () => {
     await expectError(setStatus(farmerB, it.id, "cancelled"), /FORBIDDEN_TRANSITION/);
     const s0 = await stock(l2);
     await setStatus(adminId, it.id, "cancelled");
+    expect(await stock(l2)).toBe(s0);
+    const receive = (uid: string) => asUser(db, uid, "select public.confirm_stock_return($1)", [it.id]);
+    await expectError(receive(farmerB), /FORBIDDEN/);
+    await receive(adminId);
+    await expectError(receive(adminId), /NO_PENDING_RETURN/);
     expect(await stock(l2)).toBe(s0 + 3);
     const rows = await admin<{ n: string }>(db, `select count(*) n from public.carbon_ledger where order_item_id=$1`, [it.id]);
     expect(Number(rows[0].n)).toBe(4); // 2 earn + 2 reverse

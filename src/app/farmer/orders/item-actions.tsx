@@ -28,17 +28,17 @@ export function ItemActions({ itemId, status, blockedByPayment }: { itemId: stri
     <div className="space-y-1">
       <div className="flex flex-wrap gap-2">
         {next && (
-          <Button size="sm" disabled={pending || (status === "pending" && blockedByPayment)} onClick={() => go(next.to)}>
+          <Button size="sm" disabled={pending || (blockedByPayment)} onClick={() => go(next.to)}>
             {next.label}
           </Button>
         )}
         {farmerCanCancel(status) && (
-          <Button size="sm" variant="destructive" disabled={pending} onClick={() => go("cancelled", "Hủy sản phẩm này? Tồn kho sẽ được hoàn lại.")}>
+          <Button size="sm" variant="destructive" disabled={pending} onClick={() => go("cancelled", status === "shipping" ? "Hủy giao hàng? Chỉ nhập kho khi nhận lại hàng." : "Hủy sản phẩm này và hoàn tồn kho?")}>
             Hủy
           </Button>
         )}
       </div>
-      {status === "pending" && blockedByPayment && <p className="text-xs text-amber-700">Chờ khách thanh toán online trước khi xác nhận.</p>}
+      {blockedByPayment && <p className="text-xs text-amber-700">Chờ thanh toán hoặc đối soát trước khi tiếp tục.</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );

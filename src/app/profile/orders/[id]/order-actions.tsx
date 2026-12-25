@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { cancelOrder, confirmReceived, getReorderItems, submitReview } from "../actions";
+import { replacementLink, cancelOrder, confirmReceived, getReorderItems, submitReview } from "../actions";
 import { useCartStore } from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
 import { Alert, Textarea } from "@/components/ui/form";
@@ -131,4 +131,17 @@ export function ReviewForm({ itemId, orderId }: { itemId: string; orderId: strin
       <Button type="submit" size="sm" disabled={pending}>Gửi đánh giá</Button>
     </form>
   );
+}
+
+export function ReplacementLink({orderId}:{orderId:string}) {
+  const [pending,start]=useTransition();
+  const [message,setMessage]=useState("");
+  return <div>
+    <Button disabled={pending} type="button" onClick={()=>start(async()=>{
+      const result=await replacementLink(orderId);
+      if (result.ok && result.data) window.location.assign(result.data.url);
+      else if (!result.ok) setMessage(result.error);
+    })}>Lấy liên kết theo tổng mới</Button>
+    {message && <p role="alert">{message}</p>}
+  </div>;
 }

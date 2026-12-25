@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
+import { payosProvider } from "@/lib/payments/payos";
 import { getProvider } from "@/lib/payments";
 import { logger } from "@/lib/logger";
 
@@ -10,7 +11,8 @@ export interface ProcessResult {
 
 /** Xử lý webhook thanh toán: xác thực chữ ký -> đối chiếu số tiền -> đánh dấu đã thanh toán (service_role). */
 export async function processPaymentWebhook(providerName: string, rawBody: string, headers: Headers): Promise<ProcessResult> {
-  const provider = getProvider(providerName);
+  // Intake may be disabled while previously issued links still produce callbacks.
+  const provider = providerName === "payos" && process.env.PAYOS_CHECKSUM_KEY ? payosProvider : getProvider(providerName);
   if (!provider) return { status: 404, body: { ok: false, message: "Nhà cung cấp không khả dụng" } };
   if (!hasServiceRole()) return { status: 503, body: { ok: false, message: "Chưa cấu hình máy chủ" } };
 
@@ -22,10 +24,11 @@ export async function processPaymentWebhook(providerName: string, rawBody: strin
   if (!result.paid) return { status: 200, body: { ok: true, message: "Bỏ qua: chưa thanh toán" } };
 
   // Resolve the order, check its quote and record the transfer under one lock.
-  const { data, error } = await createAdminClient().rpc("record_payment", {
+  const { data, error } = await createAdminClient().rpc("record_verified_payment", {
     p_provider: providerName,
     p_order_ref: result.orderRef,
     p_reference: result.providerRef,
+    p_link_id: result.linkId ?? "",
     p_amount: result.amount ?? null,
   });
   if (error) {
@@ -33,8 +36,9 @@ export async function processPaymentWebhook(providerName: string, rawBody: strin
     return { status: 500, body: { ok: false, message: "Lỗi xử lý" } };
   }
   switch (data) {
+    case "unmatched":
     case "review":
-      logger.warn("payment.review_required", { provider: providerName, order: result.orderRef });
+      logger.warn("payment.review_required", { provider: providerName, outcome: data });
       return { status: 200, body: { ok: true } };
     case "duplicate":
     case "applied":

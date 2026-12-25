@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/form";
 import { buttonVariants } from "@/components/ui/button";
-import { ConfirmReceivedButton, OrderActions, ReviewForm } from "./order-actions";
+import { ReplacementLink, ConfirmReceivedButton, OrderActions, ReviewForm } from "./order-actions";
 import type { OrderStatus } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Chi tiết đơn hàng" };
@@ -24,7 +24,7 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
   const supabase = await createClient();
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, subtotal, shipping_fee, total_amount, captured_amount, expires_at, full_name, phone, address, note, payment_method, payment_status, delivery_method, created_at, buyer_id")
+    .select("id, status, subtotal, shipping_fee, total_amount, captured_amount, refunded_amount, obligation_version, reconciliation_hold, expires_at, full_name, phone, address, note, payment_method, payment_status, delivery_method, created_at, buyer_id")
     .eq("id", params.id)
     .maybeSingle();
   if (!order || order.buyer_id !== session.user.id) notFound();
@@ -58,16 +58,19 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
       </div>
       <p className="text-sm text-muted-foreground">Đặt lúc {formatDateTime(order.created_at as string)}</p>
 
-      {needsPayment && order.payment_method === "payos" && (
+      {needsPayment && !order.reconciliation_hold && order.payment_method === "payos" && (
         <Alert kind="warning">
           Chưa ghi nhận thanh toán. Nếu đã chuyển khoản, vui lòng chờ đối soát và không chuyển lại.
           {order.expires_at && <> Giữ hàng đến {formatDateTime(order.expires_at as string)}.</>}
         </Alert>
       )}
-      {Number(order.captured_amount) > Number(order.total_amount) && (
+      {needsPayment && !order.reconciliation_hold && order.payment_method === "payos" && Number(order.obligation_version)>1 &&
+        <ReplacementLink orderId={order.id as string} />}
+      {order.reconciliation_hold && (
         <Alert kind="warning">
-          Khoản chênh lệch cần đối soát hoàn tiền: {formatVND(Number(order.captured_amount) - Number(order.total_amount))}.
-          Chưa xác nhận hoàn tiền.
+          Đơn đang được đối soát. Vui lòng không chuyển thêm tiền.
+          {Number(order.captured_amount) - Number(order.refunded_amount) > Number(order.total_amount) &&
+            <> Khoản chênh lệch {formatVND(Number(order.captured_amount) - Number(order.refunded_amount) - Number(order.total_amount))} chưa được xác nhận hoàn.</>}
         </Alert>
       )}
       {needsPayment && order.payment_method === "mock" && (
@@ -123,7 +126,7 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
                   </p>
                 )}
 
-                {st === "shipping" && <ConfirmReceivedButton itemId={it.id as string} orderId={order.id as string} />}
+                {st === "shipping" && !order.reconciliation_hold && <ConfirmReceivedButton itemId={it.id as string} orderId={order.id as string} />}
                 {st === "completed" &&
                   (review ? (
                     <p className="text-sm">

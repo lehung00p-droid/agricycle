@@ -23,7 +23,7 @@ type Row = {
   status: OrderStatus;
   created_at: string;
   order_id: string;
-  orders: { full_name: string | null; phone: string | null; address: string | null; note: string | null; payment_method: string; payment_status: string; delivery_method: string | null };
+  orders: { full_name: string | null; phone: string | null; address: string | null; note: string | null; payment_method: string; payment_status: string; reconciliation_hold: boolean; delivery_method: string | null };
 };
 
 export default async function FarmerOrdersPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string; page?: string }> }) {
@@ -36,7 +36,7 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
 
   let q = supabase
     .from("order_items")
-    .select("id, title, price, quantity, unit, status, created_at, order_id, orders!inner(full_name, phone, address, note, payment_method, payment_status, delivery_method)", { count: "exact" })
+    .select("id, title, price, quantity, unit, status, created_at, order_id, orders!inner(full_name, phone, address, note, payment_method, payment_status, reconciliation_hold, delivery_method)", { count: "exact" })
     .eq("farmer_id", session.user.id)
     .order("created_at", { ascending: false })
     .range((page - 1) * size, page * size - 1);
@@ -88,7 +88,7 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
                     {PAYMENT_LABEL[o.payment_method] ?? o.payment_method} · {PAYMENT_STATUS_LABEL[o.payment_status]}
                   </p>
                 </div>
-                <ItemActions itemId={r.id} status={r.status} blockedByPayment={online && o.payment_status !== "paid"} />
+                <ItemActions itemId={r.id} status={r.status} blockedByPayment={online && (o.reconciliation_hold || o.payment_status !== "paid")} />
               </li>
             );
           })}

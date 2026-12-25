@@ -43,8 +43,9 @@ test "$(sql -c 'select count(*) from public.orders')" = 1
 test "$(sql -c 'select stock from public.listings')" = 0
 echo "PASS: last unit, two buyers"
 code=$(sql -c 'select payos_code from public.orders')
+sql -c "select public.claim_payment_intent('$(sql -c 'select id from public.orders')'); select public.finish_payment_intent('$code','test-link',false);" >/dev/null
 receive() {
-  sql -c "begin; set local role service_role; select public.record_payment('payos','$code','offline-fixture',5000); select pg_sleep(0.5); commit;"
+  sql -c "begin; set local role service_role; select public.record_verified_payment('payos','$code','offline-fixture',5000,'test-link'); select pg_sleep(0.5); commit;"
 }
 receive >"$tmp/a" & a=$!
 receive >"$tmp/b" & b=$!

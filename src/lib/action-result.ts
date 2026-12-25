@@ -15,6 +15,7 @@ export function friendlyDbError(message: string | undefined): string {
     [/INVALID_NAME/, "Họ tên không hợp lệ."],
     [/INVALID_QUANTITY/, "Số lượng không hợp lệ."],
     [/EMPTY_CART/, "Giỏ hàng trống."],
+    [/RECONCILIATION_REQUIRED|OPEN_RECONCILIATION/, "Đang đối soát thanh toán. Vui lòng chờ xử lý trước khi tiếp tục."],
     [/PAYMENT_REQUIRED/, "Đơn thanh toán online cần được thanh toán trước khi xác nhận."],
     [/FORBIDDEN_TRANSITION|INVALID_TRANSITION/, "Không thể chuyển sang trạng thái này."],
     [/NOT_CANCELLABLE/, "Đơn đã được xử lý nên không thể hủy."],
