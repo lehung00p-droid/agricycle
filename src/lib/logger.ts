@@ -12,9 +12,11 @@ export const logger = {
   debug: (event: string, fields?: Record<string, unknown>) => process.env.NODE_ENV !== "production" && emit("debug", event, fields),
   info: (event: string, fields?: Record<string, unknown>) => emit("info", event, fields),
   warn: (event: string, fields?: Record<string, unknown>) => emit("warn", event, fields),
-  error: (event: string, err?: unknown, fields?: Record<string, unknown>) =>
-    emit("error", event, {
-      ...fields,
-      error: err instanceof Error ? { name: err.name, message: err.message } : err ? String(err) : undefined,
-    }),
+  // Never serialize arbitrary error objects, messages, URLs, stack traces or caller fields.
+  error: (event: string, err?: unknown) => {
+    const code = err && typeof err === "object" && "code" in err ? err.code : null;
+    const safeCode = typeof code === "string" && /^(?:PGRST[0-9]{3}|[0-9]{2}[A-Z0-9]{3}|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN)$/.test(code)
+      ? code : undefined;
+    emit("error", event, { kind: err instanceof TypeError ? "transport" : safeCode ? "provider" : "failure", code: safeCode });
+  },
 };

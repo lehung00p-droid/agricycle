@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Leaf, Recycle, Sprout, Truck } from "lucide-react";
-import { getCategories, getLeaderboard, getPlatformImpact, searchListings } from "@/lib/queries";
+import { readCategories, getLeaderboard, getPlatformImpact, searchListings } from "@/lib/queries";
 import { formatKg } from "@/lib/format";
 import { ListingCardView } from "@/components/listing-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,7 +11,7 @@ export default async function HomePage() {
   const [impact, featured, categories, top] = await Promise.all([
     getPlatformImpact(),
     searchListings({ sort: "new", page: 1 }),
-    getCategories(),
+    readCategories(),
     getLeaderboard("month", "seller", 3),
   ]);
 
@@ -30,6 +30,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {!impact ? <p role="alert">Không tải được thống kê. Vui lòng thử lại sau.</p> :
       <section aria-label="Tác động" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
           { icon: Leaf, label: "CO₂e ước tính giảm", value: `${formatKg(impact.totalCo2e, 0)} kg` },
@@ -43,12 +44,12 @@ export default async function HomePage() {
             <p className="text-xs text-muted-foreground">{s.label}</p>
           </div>
         ))}
-      </section>
+      </section>}
       <p className="-mt-5 text-center text-xs text-muted-foreground sm:-mt-6">
         Số liệu là ước tính theo hệ số tham khảo. <Link className="underline" href="/phuong-phap-tinh">Xem phương pháp tính</Link>.
       </p>
 
-      {categories.length > 0 && (
+      {categories === null ? <p role="alert">Không tải được danh mục.</p> : categories.length > 0 && (
         <section
           aria-label="Danh mục"
           className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0"
@@ -70,7 +71,7 @@ export default async function HomePage() {
           <h2 className="text-xl font-bold">Mới đăng</h2>
           <Link href="/browse" className="text-sm text-primary hover:underline">Xem tất cả →</Link>
         </div>
-        {featured.items.length === 0 ? (
+        {featured.error ? <p role="alert">Không tải được sản phẩm. Vui lòng thử lại sau.</p> : featured.items.length === 0 ? (
           <p className="text-sm text-muted-foreground">Chưa có sản phẩm nào.</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">

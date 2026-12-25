@@ -7,6 +7,13 @@ const SENSITIVE = ["/login", "/register", "/forgot-password", "/auth/", "/api/"]
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Once a loading boundary has streamed, notFound() can no longer change HTTP status.
+  const detail = /^\/browse\/([^/]+)\/?$/.exec(pathname);
+  if (detail && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(detail[1])) {
+    return new NextResponse("Không tìm thấy tin đăng.", {
+      status:404, headers:{"Content-Type":"text/plain; charset=utf-8","X-Robots-Tag":"noindex"},
+    });
+  }
 
   // Giới hạn tần suất cho route nhạy cảm (POST/ghi) và API
   const sensitive = SENSITIVE.some((p) => pathname === p || pathname.startsWith(p));

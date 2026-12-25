@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseKey, getSupabaseUrl } from "@/lib/env";
@@ -21,9 +22,11 @@ export async function updateSession(request: NextRequest) {
 
   let user = null;
   try {
-    const { data } = await supabase.auth.getUser();
-    user = data.user;
-  } catch {
+    const { data, error } = await supabase.auth.getUser();
+    if (error && error.name !== "AuthSessionMissingError") logger.error("auth.session",error);
+    user = error ? null : data.user;
+  } catch (error) {
+    logger.error("auth.session",error);
     user = null;
   }
   return { supabase, user, getResponse: () => response };

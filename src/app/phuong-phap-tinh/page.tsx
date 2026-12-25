@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { getCategories } from "@/lib/queries";
+import { readCategories } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Phương pháp tính CO₂e", description: "Cách AgriCycle ước tính lượng phát thải giảm được." };
 export const revalidate = 3600;
 
 export default async function MethodologyPage() {
-  const categories = await getCategories();
+  const categories = await readCategories();
   return (
     <article className="prose mx-auto max-w-2xl space-y-4">
       <h1 className="text-2xl font-bold">Phương pháp tính CO₂e</h1>
@@ -21,6 +21,8 @@ export default async function MethodologyPage() {
         <li>Giao dịch tự mua của chính mình bị loại; mỗi cặp mua–bán tính tối đa một số đơn mỗi ngày để hạn chế gian lận.</li>
       </ul>
       <h2 className="text-lg font-semibold">Hệ số hiện dùng</h2>
+      {categories === null ? <p role="alert">Không tải được hệ số. Vui lòng thử lại sau.</p> :
+        !categories.length ? <p>Chưa có hệ số được công bố.</p> :
       <table className="w-full text-sm">
         <thead><tr className="border-b text-left"><th className="py-1">Danh mục</th><th className="py-1">kg CO₂e / kg</th></tr></thead>
         <tbody>
@@ -28,7 +30,7 @@ export default async function MethodologyPage() {
             <tr key={c.id} className="border-b"><td className="py-1">{c.name}</td><td className="py-1">{Number(c.co2e_factor_kg_per_kg).toFixed(2)}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table>}
       <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
         <strong>Lưu ý:</strong> các hệ số trên là giá trị tham khảo, chưa phải kết quả kiểm định khoa học. Con số chỉ mang tính ước tính để khuyến khích hành vi xanh, không dùng làm chứng nhận tín chỉ carbon.
       </p>

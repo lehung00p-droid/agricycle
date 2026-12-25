@@ -23,7 +23,7 @@ export default async function AdminHome() {
     ["Tổng đơn", String(orders.count ?? 0)],
     ["Báo cáo chờ xử lý", String(reports.count ?? 0)],
     ["Giá trị đơn hoàn thành", formatVND(gmv)],
-    ["CO₂e ước tính giảm", `${formatKg(impact.totalCo2e, 1)} kg`],
+    ["CO₂e ước tính giảm", impact ? `${formatKg(impact.totalCo2e, 1)} kg` : "Không có dữ liệu"],
   ];
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3">

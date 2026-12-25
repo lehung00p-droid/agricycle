@@ -38,16 +38,22 @@ export async function getListingCoords(ids: string[]): Promise<Map<string,Public
 }
 
 export async function getCategories(): Promise<Category[]> {
+  return (await readCategories()) ?? [];
+}
+
+export async function readCategories(): Promise<Category[] | null> {
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("categories")
       .select("id, slug, name, description, co2e_factor_kg_per_kg, weight_per_unit_kg, is_active, sort_order")
       .eq("is_active", true)
       .order("sort_order");
+    if (error) throw error;
     return (data ?? []) as Category[];
-  } catch {
-    return [];
+  } catch (error) {
+    logger.error("query.readCategories",error);
+    return null;
   }
 }
 
@@ -78,9 +84,10 @@ export async function searchListings(p: BrowseParams): Promise<{ items: ListingC
     const size = p.pageSize ?? PAGE_SIZE;
     const from = (page - 1) * size;
     const { data, count, error } = await q.range(from, from + size - 1);
-    if (error) return { items: [], total: 0, error: true };
+    if (error) throw error;
     return { items: (data ?? []) as unknown as ListingCard[], total: count ?? 0, error: false };
-  } catch {
+  } catch (error) {
+    logger.error("query.searchListings",error);
     return { items: [], total: 0, error: true };
   }
 }
@@ -89,19 +96,21 @@ export async function getListing(id: string): Promise<ListingDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("listings")
       .select(
         "id, title, description, updated_at, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, categories(name, co2e_factor_kg_per_kg, weight_per_unit_kg), listing_images(id, path, position)"
       )
       .eq("id", id)
       .maybeSingle();
+    if (error) throw error;
     if (!data) return null;
     const d = data as unknown as ListingDetail;
     d.listing_images = [...(d.listing_images ?? [])].sort((a, b) => a.position - b.position);
     return d;
-  } catch {
-    return null;
+  } catch (error) {
+    logger.error("query.getListing",error);
+    throw new Error("Listing temporarily unavailable");
   }
 }
 
@@ -110,9 +119,11 @@ export async function getProfilesByIds(ids: string[]): Promise<Map<string, { ful
   if (ids.length === 0) return map;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("public_profiles").select("id, full_name, avatar_url").in("id", [...new Set(ids)]);
+    const { data, error } = await supabase.from("public_profiles").select("id, full_name, avatar_url").in("id", [...new Set(ids)]);
+    if (error) throw error;
     (data ?? []).forEach((r) => map.set(r.id as string, { full_name: r.full_name as string | null, avatar_url: r.avatar_url as string | null }));
-  } catch {
+  } catch (error) {
+    logger.error("query.getProfilesByIds",error);
     /* bỏ qua */
   }
   return map;
@@ -121,13 +132,15 @@ export async function getProfilesByIds(ids: string[]): Promise<Map<string, { ful
 export async function getRatingSummary(opts: { farmerId?: string; listingId?: string }) {
   try {
     const supabase = await createClient();
-    const { data } = await supabase.rpc("get_rating_summary", {
+    const { data, error } = await supabase.rpc("get_rating_summary", {
       p_farmer: opts.farmerId ?? null,
       p_listing: opts.listingId ?? null,
     });
+    if (error) throw error;
     const row = Array.isArray(data) ? data[0] : data;
     return { avg: Number(row?.avg_rating ?? 0), count: Number(row?.review_count ?? 0) };
-  } catch {
+  } catch (error) {
+    logger.error("query.getRatingSummary",error);
     return { avg: 0, count: 0 };
   }
 }
@@ -135,12 +148,13 @@ export async function getRatingSummary(opts: { farmerId?: string; listingId?: st
 export async function getReviews(listingId: string) {
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("reviews")
       .select("id, rating, comment, created_at, buyer_id")
       .eq("listing_id", listingId)
       .order("created_at", { ascending: false })
       .limit(10);
+    if (error) throw error;
     const rows = data ?? [];
     const names = await getProfilesByIds(rows.map((r) => r.buyer_id as string));
     return rows.map((r) => ({
@@ -150,7 +164,8 @@ export async function getReviews(listingId: string) {
       created_at: r.created_at as string,
       buyer: names.get(r.buyer_id as string)?.full_name ?? "Người mua",
     }));
-  } catch {
+  } catch (error) {
+    logger.error("query.getReviews",error);
     return [];
   }
 }
@@ -158,14 +173,16 @@ export async function getReviews(listingId: string) {
 export async function getLeaderboard(period: Period, party: Party, limit = 10): Promise<LeaderRow[]> {
   try {
     const supabase = await createClient();
-    const { data } = await supabase.rpc("get_leaderboard", { p_period: period, p_party: party, p_limit: limit });
+    const { data, error } = await supabase.rpc("get_leaderboard", { p_period: period, p_party: party, p_limit: limit });
+    if (error) throw error;
     return ((data ?? []) as { rnk: number | string; display_name: string; co2e_kg: number | string; is_me: boolean }[]).map((r) => ({
       rnk: Number(r.rnk),
       display_name: r.display_name,
       co2e_kg: Number(r.co2e_kg),
       is_me: r.is_me,
     }));
-  } catch {
+  } catch (error) {
+    logger.error("query.getLeaderboard",error);
     return [];
   }
 }
@@ -173,15 +190,19 @@ export async function getLeaderboard(period: Period, party: Party, limit = 10): 
 export async function getPlatformImpact() {
   try {
     const supabase = await createClient();
-    const { data } = await supabase.rpc("get_platform_impact");
+    const { data, error } = await supabase.rpc("get_platform_impact");
+    if (error) throw error;
     const r = Array.isArray(data) ? data[0] : data;
+    if (!r || [r.total_co2e_kg, r.completed_items, r.farmers, r.buyers]
+      .some(x => x == null || !Number.isFinite(Number(x)))) throw new Error("Missing impact row");
     return {
-      totalCo2e: Number(r?.total_co2e_kg ?? 0),
-      completedItems: Number(r?.completed_items ?? 0),
-      farmers: Number(r?.farmers ?? 0),
-      buyers: Number(r?.buyers ?? 0),
+      totalCo2e: Number(r.total_co2e_kg),
+      completedItems: Number(r.completed_items),
+      farmers: Number(r.farmers),
+      buyers: Number(r.buyers),
     };
-  } catch {
-    return { totalCo2e: 0, completedItems: 0, farmers: 0, buyers: 0 };
+  } catch (error) {
+    logger.error("query.getPlatformImpact",error);
+    return null;
   }
 }
