@@ -43,7 +43,7 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
   ]);
 
   const farmer = farmers.get(listing.farmer_id);
-  const location = locateListing({ id: listing.id, region: listing.region, ...coords.get(listing.id) });
+  const location = locateListing(coords?.get(listing.id));
   const paths = listing.listing_images.map((i) => i.path);
   const images = (paths.length ? paths : listing.image_url ? [listing.image_url] : [])
     .map((p) => publicImageUrl(p))
@@ -140,7 +140,8 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
 
       <section className="lg:col-span-2" aria-labelledby="vi-tri">
         <h2 id="vi-tri" className="mb-3 text-lg font-semibold">Vị trí giao nhận</h2>
-        <ListingLocationMap location={location} sellerName={farmer?.full_name ?? "Nông dân"} region={listing.region} />
+        {location ? <ListingLocationMap location={location} sellerName={farmer?.full_name ?? "Nông dân"} region={listing.region} />
+          : <p>{coords === null ? "Không tải được vị trí. Vui lòng thử lại." : "Người bán chưa chia sẻ vị trí trên bản đồ."}</p>}
       </section>
 
       <section className="lg:col-span-2" aria-labelledby="reviews">

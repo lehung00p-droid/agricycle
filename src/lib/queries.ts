@@ -1,3 +1,5 @@
+import type { PublicArea } from "@/lib/geo";
+import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
 import { escapeLike, normalizeSearch } from "@/lib/format";
 import { getSupabaseUrl } from "@/lib/env";
@@ -22,22 +24,17 @@ export interface BrowseParams {
   pageSize?: number;
 }
 
-/**
- * Tọa độ đã lưu của các tin đăng. Truy vấn tách riêng và bỏ qua lỗi, để chợ vẫn chạy
- * khi database chưa có cột lat/lng (migration 20260101000400_geo.sql).
- */
-export async function getListingCoords(ids: string[]): Promise<Map<string, { lat: number | null; lng: number | null }>> {
-  const map = new Map<string, { lat: number | null; lng: number | null }>();
-  if (ids.length === 0) return map;
+export async function getListingCoords(ids: string[]): Promise<Map<string,PublicArea> | null> {
+  if (!ids.length) return new Map();
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.from("listings").select("id, lat, lng").in("id", ids);
-    if (error) return map;
-    (data ?? []).forEach((r) => map.set(r.id as string, { lat: r.lat as number | null, lng: r.lng as number | null }));
-  } catch {
-    /* bỏ qua: dùng vị trí ước lượng */
+    const { data, error } = await (await createClient()).from("listings")
+      .select("id, area_lat, area_lng, location_precision, location_source").in("id",ids);
+    if (error) throw error;
+    return new Map((data ?? []).map(row=>[row.id,row as PublicArea]));
+  } catch (error) {
+    logger.error("query.public_area",error);
+    return null;
   }
-  return map;
 }
 
 export async function getCategories(): Promise<Category[]> {

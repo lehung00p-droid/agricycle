@@ -31,35 +31,27 @@ export async function createListing(input: unknown): Promise<ActionResult<{ id: 
   const v = parsed.data;
   if (!validatePaths(v.imagePaths, uid)) return { ok: false, error: "Ảnh không hợp lệ." };
 
-  const { data, error } = await supabase
-    .from("listings")
-    .insert({
-      farmer_id: uid,
+  const { data, error } = await supabase.rpc("create_listing", {
+    p_fields: {
       category_id: v.categoryId ?? null,
       title: v.title,
       description: v.description || null,
       price: v.price,
       unit: v.unit,
       stock: v.stock,
+      lat: v.lat ?? null, lng: v.lng ?? null, share_area: v.shareArea,
       region: v.region || null,
       status: v.status,
-      image_url: v.imagePaths[0] ?? null,
-    })
-    .select("id")
-    .single();
+    },
+    p_images: v.imagePaths,
+  });
   if (error || !data) {
     logger.error("listing.create", error);
     return { ok: false, error: friendlyDbError(error?.message) };
   }
-  if (v.imagePaths.length > 0) {
-    const { error: imgErr } = await supabase
-      .from("listing_images")
-      .insert(v.imagePaths.map((path, position) => ({ listing_id: data.id, path, position })));
-    if (imgErr) logger.error("listing.images", imgErr);
-  }
   revalidatePath("/browse");
   revalidatePath("/farmer/listings");
-  return { ok: true, data: { id: data.id as string } };
+  return { ok: true, data: { id: data as string } };
 }
 
 export async function updateListing(id: string, input: unknown, expected?: string): Promise<ActionResult> {
@@ -83,6 +75,7 @@ export async function updateListing(id: string, input: unknown, expected?: strin
       price: v.price,
       unit: v.unit,
       stock: v.stock,
+      lat: v.lat ?? null, lng: v.lng ?? null, share_area: v.shareArea,
       region: v.region || null,
       status: v.status,
     },

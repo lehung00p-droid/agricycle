@@ -21,6 +21,9 @@ export interface ListingFormInitial {
   unit: string;
   stock: number | "";
   region: string;
+  lat?: number | "";
+  lng?: number | "";
+  shareArea?: boolean;
   status: "active" | "hidden";
   images: UploadedImage[];
 }
@@ -63,6 +66,9 @@ export function ListingForm({
       unit: f.unit,
       stock: f.stock,
       region: f.region,
+      lat: f.lat === "" ? null : f.lat ?? null,
+      lng: f.lng === "" ? null : f.lng ?? null,
+      shareArea: f.shareArea ?? false,
       status: f.status,
       imagePaths: f.images.map((i) => i.path),
     };
@@ -103,9 +109,19 @@ export function ListingForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="region">Khu vực</Label>
-          <Input id="region" value={f.region} onChange={(e) => set("region", e.target.value)} maxLength={100} placeholder="VD: Đồng bằng sông Cửu Long" />
+          <Input id="region" value={f.region} onChange={(e) => setF({...f,region:e.target.value,lat:"",lng:"",shareArea:false})} maxLength={100} placeholder="VD: Đồng bằng sông Cửu Long" />
         </div>
       </div>
+      <fieldset className="space-y-2">
+        <legend>Điểm lấy hàng riêng tư (không bắt buộc)</legend>
+        <p className="text-sm">Chỉ tài khoản của bạn xem được tọa độ này. Đổi khu vực sẽ xóa điểm cũ khi lưu.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {(["lat","lng"] as const).map(k => <label key={k}>{k === "lat" ? "Vĩ độ" : "Kinh độ"}
+            <Input type="number" step="any" value={f[k] ?? ""} onChange={e=>set(k,e.target.value === "" ? "" : Number(e.target.value))} />
+          </label>)}
+        </div>
+        <label><input type="checkbox" checked={f.shareArea ?? false} onChange={e=>set("shareArea",e.target.checked)} /> Công khai khu vực đã làm tròn đến 0,1° trên bản đồ</label>
+      </fieldset>
       <div className="space-y-2">
         <Label htmlFor="description">Mô tả</Label>
         <Textarea id="description" value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} placeholder="Chất lượng, cách đóng gói, nguồn gốc..." />

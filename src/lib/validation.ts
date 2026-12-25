@@ -53,6 +53,9 @@ export const addressSchema = z.object({
 });
 
 export const listingSchema = z.object({
+  lat: z.number().min(8).max(23.5).nullish(),
+  lng: z.number().min(102).max(117).nullish(),
+  shareArea: z.boolean().default(false),
   title: z.string().trim().min(3, "Tên tối thiểu 3 ký tự").max(150, "Tên tối đa 150 ký tự"),
   description: z.string().trim().max(5000, "Mô tả tối đa 5000 ký tự").optional().default(""),
   categoryId: z.string().uuid("Danh mục không hợp lệ").nullable().optional(),
@@ -62,7 +65,8 @@ export const listingSchema = z.object({
   region: z.string().trim().max(100).optional().default(""),
   status: z.enum(["active", "hidden"]).default("active"),
   imagePaths: z.array(z.string().min(3).max(300)).max(MAX_IMAGES, `Tối đa ${MAX_IMAGES} ảnh`).default([]),
-});
+}).refine(v => (v.lat == null) === (v.lng == null) && (!v.shareArea || v.lat != null),
+  { message: "Nhập đủ vĩ độ và kinh độ hoặc bỏ cả hai và tắt chia sẻ khu vực." });
 
 export const checkoutSchema = z.object({
   fullName,

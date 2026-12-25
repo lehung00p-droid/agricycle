@@ -43,14 +43,15 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
 
   const coords = isMap ? await getListingCoords(items.map((i) => i.id)) : new Map();
   const points = isMap
-    ? items.map((it) => {
-        const loc = locateListing({ id: it.id, region: it.region, ...coords.get(it.id) });
+    ? items.flatMap((it) => {
+        const loc = locateListing(coords?.get(it.id));
+        if (!loc) return [];
         return {
           id: it.id,
           kind: "seller" as const,
           lat: loc.lat,
           lng: loc.lng,
-          title: it.title,
+          title: it.title + " · Khu vực gần đúng",
           subtitle: `${formatVND(it.price)} / ${it.unit}${it.region ? ` · ${it.region}` : ""}`,
           href: `/browse/${it.id}`,
         };
@@ -77,7 +78,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Chợ phụ phẩm nông nghiệp</h1>
-          <p className="text-sm text-muted-foreground">{total} tin đăng phù hợp</p>
+          {!error && <p className="text-sm text-muted-foreground">{total} tin đăng phù hợp</p>}
         </div>
         <nav aria-label="Chế độ xem" className="flex gap-2">
           <Link href={qs(1, false)} aria-current={!isMap ? "page" : undefined} className={buttonVariants({ variant: isMap ? "outline" : "default" })}>
@@ -115,7 +116,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
 
       {error && <Alert kind="error">Không tải được danh sách. Vui lòng thử lại sau.</Alert>}
 
-      {!error && items.length === 0 ? (
+      {!error && !isMap && items.length === 0 ? (
         <EmptyState
           title="Không tìm thấy tin đăng phù hợp"
           hint="Thử bỏ bớt bộ lọc hoặc dùng từ khóa khác."
@@ -127,7 +128,8 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
             <DynamicMap points={points} label="Bản đồ các điểm đăng bán phụ phẩm" />
           </div>
           <p className="text-xs text-muted-foreground">
-            Mỗi điểm là một tin đăng, vị trí gần đúng theo khu vực. Chạm vào điểm để xem giá và mở tin.
+            {!error && (coords === null ? "Không tải được vị trí. Vui lòng thử lại." :
+              <>Có {points.length}/{items.length} tin trong trang này chia sẻ khu vực gần đúng. Xem danh sách để thấy cả tin không có vị trí.</>)}
             {total > MAP_LIMIT && ` Đang hiển thị ${MAP_LIMIT}/${total} tin; hãy lọc để thu hẹp.`}
           </p>
         </div>

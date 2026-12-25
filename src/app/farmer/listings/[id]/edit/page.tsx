@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/auth";
 import { getCategories, getListing, publicImageUrl } from "@/lib/queries";
 import { ListingForm } from "@/components/listing-form";
@@ -11,6 +12,10 @@ export default async function EditListingPage({ params: paramsPromise }: { param
   const session = await requireSession(["farmer", "admin"], `/farmer/listings/${params.id}/edit`);
   const [listing, categories] = await Promise.all([getListing(params.id), getCategories()]);
   if (!listing || listing.farmer_id !== session.user.id) notFound();
+
+  const {data:pickup,error} = await (await createClient()).from("pickup_locations")
+    .select("lat,lng,share_area").eq("listing_id",listing.id).maybeSingle();
+  if (error) return <p role="alert">Không tải được vị trí. Vui lòng thử lại trước khi sửa tin.</p>;
 
   return (
     <div className="space-y-4">
@@ -27,6 +32,7 @@ export default async function EditListingPage({ params: paramsPromise }: { param
           price: Number(listing.price),
           unit: listing.unit,
           stock: listing.stock,
+          lat: pickup?.lat ?? "", lng: pickup?.lng ?? "", shareArea: pickup?.share_area ?? false,
           region: listing.region ?? "",
           status: listing.status === "hidden" ? "hidden" : "active",
           images: listing.listing_images.map((i) => ({ path: i.path, url: publicImageUrl(i.path) ?? "" })),
