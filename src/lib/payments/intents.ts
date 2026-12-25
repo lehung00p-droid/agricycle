@@ -1,4 +1,5 @@
 import "server-only";
+import { logger } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/env";
 import { shortId } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -17,6 +18,16 @@ export async function retireSupersededLinks(orderId: string) {
       p_code:row.code, p_link:id, p_cancelled:true,
     });
     if (result.error || !result.data) throw new Error("Cancellation not committed");
+  }
+}
+
+// Only called after a successful cancellation RPC. Failure leaves the durable row for retry.
+export async function tryRetireAfterCancel(orderId:string) {
+  if (!process.env.PAYOS_CHECKSUM_KEY) return;
+  try {
+    await retireSupersededLinks(orderId);
+  } catch {
+    logger.error("payment.cancel.pending");
   }
 }
 

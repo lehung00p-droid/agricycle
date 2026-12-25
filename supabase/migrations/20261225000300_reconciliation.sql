@@ -77,7 +77,9 @@ begin
   insert into public.reconciliation_cases(order_id,reason,delta)
     values(p_id,p_reason,coalesce(o.captured_amount,0)-o.refunded_amount-o.total_amount)
     on conflict(order_id) where resolved_at is null do update
-      set revision=reconciliation_cases.revision+1, reason=excluded.reason, delta=excluded.delta;
+      set revision=reconciliation_cases.revision+1, reason=case
+        when reconciliation_cases.reason in ('legacy','reference_conflict') then reconciliation_cases.reason
+        else excluded.reason end, delta=excluded.delta;
   update public.payment_intents set state=case when state='ready' then 'closed' else 'cancel_pending' end,
     updated_at=now() where order_id=p_id and state in ('creating','active','ready');
 end;
@@ -227,7 +229,8 @@ begin
   if p_provider='payos' then
     select * into o from public.orders where id=coalesce(
       (select order_id from public.payment_intents where code=p_order_ref),
-      (select id from public.orders where payos_code=p_order_ref)) for update;
+      (select id from public.orders where payos_code=p_order_ref),
+      (select order_id from public.payment_intents where link_id=p_link_id)) for update;
     select * into i from public.payment_intents where code=p_order_ref for update;
     exact_link := coalesce(i.state='active' and i.version=o.obligation_version and i.link_id=p_link_id
       and i.amount=o.total_amount and i.expires_at>clock_timestamp(),false);
@@ -306,7 +309,7 @@ begin
   select * into strict o from public.orders where id=p_id and reconciliation_hold for update;
   select * into strict c from public.reconciliation_cases where order_id=p_id and resolved_at is null;
   if c.delta<0 or c.reason in ('reference_conflict','legacy') or o.captured_amount is null
-     or (c.delta>0 and coalesce(trim(p_evidence),'')='') then raise exception 'EVIDENCE_REQUIRED'; end if;
+     or coalesce(trim(p_evidence),'')='' then raise exception 'EVIDENCE_REQUIRED'; end if;
   insert into public.allocation_decisions(case_id,revision,refund,evidence,requested_by)
     values(c.id,c.revision,c.delta,nullif(trim(p_evidence),''),auth.uid()) returning id into decision;
   return decision;

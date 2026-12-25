@@ -8,7 +8,7 @@ import { emailItemStatusChange } from "@/lib/order-mail";
 import { logger } from "@/lib/logger";
 
 import { enabledOnlineMethod } from "@/lib/payments";
-import { issuePayOSLink } from "@/lib/payments/intents";
+import { issuePayOSLink, tryRetireAfterCancel } from "@/lib/payments/intents";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function replacementLink(orderId:string): Promise<ActionResult<{url:string}>> {
@@ -39,6 +39,7 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
   if (!auth.user) return { ok: false, error: "Vui lòng đăng nhập." };
   const { error } = await supabase.rpc("cancel_order", { p_order_id: orderId });
   if (error) return { ok: false, error: friendlyDbError(error.message) };
+  await tryRetireAfterCancel(orderId);
   const { data: items } = await supabase.from("order_items").select("id").eq("order_id", orderId);
   await Promise.all((items ?? []).map((i) => emailItemStatusChange(supabase, i.id as string, auth.user!.id)));
   revalidatePath("/profile/orders");

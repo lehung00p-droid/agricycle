@@ -71,7 +71,15 @@ async function main(){
     ('${seller}','{"role":"farmer"}'), ('${buyer}','{"role":"buyer"}');
     insert into listings(id,farmer_id,title,price,stock) values
     ('${small}','${seller}','Rice',50000,50),('${big}','${seller}','Corn',100000,50)`);
-  const stock=async()=> (await db.query('select stock from listings order by id')).rows.map(r=>r.stock);
+  const last='00000000-0000-4000-8000-000000000005',secondBuyer='00000000-0000-4000-8000-000000000006';
+  await db.query("insert into auth.users(id,raw_user_meta_data) values ($1,'{}')",[secondBuyer]);
+  await db.query("insert into listings(id,farmer_id,title,price,stock) values ($1,$2,'Last',1,1)",[last,seller]);
+  const buy=uid=>user(uid,`select place_order('[{"listing_id":"${last}","quantity":1}]','{"phone":"0912345678","full_name":"Buyer"}','cod','pickup')`);
+  await contend(buy(buyer),buy(secondBuyer),{error:'OUT_OF_STOCK:'+last});
+  assert.equal((await one("select stock from listings where id=$1",[last])).stock,0);
+  assert.equal((await one("select count(*)::int n from orders")).n,1);
+  console.log('PASS two buyers compete for the last unit');
+  const stock=async()=> (await db.query('select stock from listings where price>1 order by id')).rows.map(r=>r.stock);
   const check=async(id,status,amount,hold)=>{
     const row=await one(`select status,total_amount::int total,captured_amount::int gross,
       reconciliation_hold held,(select count(*)::int from payment_receipts where order_id=o.id) receipts,

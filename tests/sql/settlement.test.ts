@@ -227,3 +227,41 @@ describe("review, evidence and link lifecycle",()=>{
     await expectError(step(legacy,"confirmed"),/PAYMENT_REQUIRED/);
   });
 });
+describe("network and transaction boundaries",()=>{
+  it("rolls back receipt, case and inbox on abort, then handles a lost ACK",async()=>{
+    const id=await place();
+    await cancelLine(id);
+    await expect(db.transaction(async tx=>{
+      await tx.query(record,[String(orderCodeFromId(id)),"abort",150000]);
+      throw new Error("worker aborted");
+    })).rejects.toThrow("worker aborted");
+    for (const table of ["webhook_inbox","payment_receipts","reconciliation_cases"])
+      expect(await admin(db,"select * from "+table+" where order_id=$1",[id])).toHaveLength(0);
+    expect(await pay(id,"abort")).toBe("review");
+    expect(await pay(id,"abort")).toBe("duplicate");
+    expect(await admin(db,"select revision,delta from reconciliation_cases where order_id=$1",[id]))
+      .toEqual([{revision:1,delta:"100000"}]);
+  });
+
+  it("never exposes a link from a creation that lost a race with cancellation",async()=>{
+    const id=(await asUser<{id:string}>(db,buyer,"select place_order($1,$2,'payos','pickup') id",
+      [JSON.stringify([a,b].map(listing_id=>({listing_id,quantity:1}))),JSON.stringify(ADDRESS)]))[0].id;
+    const claim=()=>admin(db,"select code from claim_payment_intent($1)",[id]);
+    const {code}=(await claim())[0];
+    expect(code).toBeTruthy();
+    expect((await claim())[0].code).toBeNull();
+    await cancelLine(id);
+    expect((await admin(db,"select finish_payment_intent($1,'too-late',false) ok",[code]))[0].ok).toBe(false);
+    expect((await claim())[0].code).toBeNull();
+    expect((await admin(db,"select state from payment_intents where code=$1",[code]))[0].state).toBe("cancel_pending");
+  });
+
+  it("leaves stock unchanged for a cancelled shipment pending return",async()=>{
+    const id=await place("cod");
+    const before=await stock();
+    for(const status of ["confirmed","shipping","cancelled"])
+      await asUser(db,farmer,"select update_order_item_status(id,$2) from order_items where order_id=$1 and listing_id=$3",[id,status,a]);
+    expect(await stock()).toBe(before);
+    expect(await admin(db,"select item_id from stock_returns r join order_items i on i.id=r.item_id where i.order_id=$1 and received_at is null",[id])).toHaveLength(1);
+  });
+});
