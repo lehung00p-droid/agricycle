@@ -62,11 +62,13 @@ describe("settlement and stock invariants", () => {
     expect(await admin(db,"select * from public.payment_receipts where order_id=$1",[id])).toHaveLength(2);
   });
 
-  it("a partial cancellation before capture preserves the original quote", async () => {
+  it("holds a 150000 transfer against a repriced 50000 order", async () => {
     const id = await place();
     await cancelLine(id);
-    expect(await pay(id,"P")).toBe("applied");
-    expect(await read(id)).toMatchObject({quoted_total:"150000",captured_amount:"150000",total_amount:"50000"});
+    expect(await pay(id,"P")).toBe("review");
+    expect(await read(id)).toMatchObject({quoted_total:"150000",captured_amount:"150000",total_amount:"50000",
+      payment_status:"unpaid", reconciliation_hold:true});
+    await expectError(asUser(db, other, "select public.update_order_item_status(id,'confirmed') from public.order_items where order_id=$1 and listing_id=$2",[id,b]), /RECONCILIATION_REQUIRED/);
   });
 
   it("ignores COD and paid orders, expires only overdue holds and reviews late transfers", async () => {
