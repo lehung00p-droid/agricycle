@@ -1,11 +1,12 @@
 "use client";
+import {useI18n} from "@/lib/i18n/client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Leaf } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { calcCo2e } from "@/lib/carbon";
-import { formatKg, formatVND } from "@/lib/format";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/form";
@@ -24,13 +25,15 @@ export interface AddToCartProps {
 }
 
 export function AddToCart(p: AddToCartProps) {
+  const {t:tr,label,formatVND,formatKg}=useI18n();
+
   const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
 
-  if (p.isOwner) return <Alert kind="info">Đây là tin đăng của bạn nên bạn không thể mua.</Alert>;
-  if (p.stock <= 0) return <Alert kind="warning">Sản phẩm đã hết hàng.</Alert>;
+  if (p.isOwner) return <Alert kind="info">{tr("Đây là tin đăng của bạn nên bạn không thể mua.")}</Alert>;
+  if (p.stock <= 0) return <Alert kind="warning">{tr("Sản phẩm đã hết hàng.")}</Alert>;
 
   const q = Math.max(1, Math.min(p.stock, Math.floor(qty) || 1));
   const co2 = calcCo2e(q, p.unit, p.co2eFactor, p.unitWeights);
@@ -45,7 +48,7 @@ export function AddToCart(p: AddToCartProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
-        <label htmlFor="qty" className="text-sm font-medium">Số lượng ({p.unit})</label>
+        <label htmlFor="qty" className="text-sm font-medium">{tr("Số lượng (")}{label(String(p.unit ?? ""))})</label>
         <Input
           id="qty"
           type="number"
@@ -55,13 +58,13 @@ export function AddToCart(p: AddToCartProps) {
           onChange={(e) => setQty(Number(e.target.value))}
           className="w-28"
         />
-        <span className="text-xs text-muted-foreground">Còn {p.stock}</span>
+        <span className="text-xs text-muted-foreground">{tr("Còn")} {p.stock}</span>
       </div>
-      <p className="text-lg font-bold">Tạm tính: <span className="text-primary">{formatVND(p.price * q)}</span></p>
+      <p className="text-lg font-bold">{tr("Tạm tính:")} <span className="text-primary">{formatVND(p.price * q)}</span></p>
       {co2 > 0 && (
         <p className="flex items-center gap-1.5 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
           <Leaf className="size-4" aria-hidden />
-          Ước tính giảm phát thải khi mua: <strong>{formatKg(co2, 2)} kg CO₂e</strong>
+          {tr("Ước tính giảm phát thải khi mua:")} <strong>{formatKg(co2, 2)} kg CO₂e</strong>
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -73,7 +76,7 @@ export function AddToCart(p: AddToCartProps) {
             setAdded(true);
           }}
         >
-          Thêm vào giỏ
+          {tr("Thêm vào giỏ")}
         </Button>
         <Button
           size="lg"
@@ -82,12 +85,12 @@ export function AddToCart(p: AddToCartProps) {
             router.push("/checkout");
           }}
         >
-          Mua ngay
+          {tr("Mua ngay")}
         </Button>
       </div>
       {added && (
         <Alert kind="success">
-          Đã thêm vào giỏ hàng. <a href="/cart" className="font-medium underline">Xem giỏ hàng</a>
+          {tr("Đã thêm vào giỏ hàng.")} <a href="/cart" className="font-medium underline">{tr("Xem giỏ hàng")}</a>
         </Alert>
       )}
     </div>

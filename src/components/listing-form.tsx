@@ -1,4 +1,5 @@
 "use client";
+import {useI18n} from "@/lib/i18n/client";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -49,6 +50,8 @@ export function ListingForm({
   categories: Category[];
   initial?: ListingFormInitial;
 }) {
+  const {t:tr,label}=useI18n();
+
   const router = useRouter();
   const [f, setF] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -93,74 +96,74 @@ export function ListingForm({
   return (
     <form onSubmit={submit} className="mx-auto max-w-2xl space-y-4" noValidate>
       <div className="space-y-2">
-        <Label htmlFor="title">Tên sản phẩm</Label>
-        <Input id="title" value={f.title} onChange={(e) => set("title", e.target.value)} required maxLength={150} placeholder="VD: Rơm khô ép bó" />
+        <Label htmlFor="title">{tr("Tên sản phẩm")}</Label>
+        <Input id="title" value={f.title} onChange={(e) => set("title", e.target.value)} required maxLength={150} placeholder={tr("VD: Rơm khô ép bó")} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="category">Danh mục</Label>
+          <Label htmlFor="category">{tr("Danh mục")}</Label>
           <Select id="category" value={f.categoryId ?? ""} onChange={(e) => set("categoryId", e.target.value || null)}>
-            <option value="">— Chọn danh mục —</option>
+            <option value="">{tr("— Chọn danh mục —")}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </Select>
-          {cat && <p className="text-xs text-muted-foreground">Dùng để ước tính giảm phát thải CO₂e cho người mua.</p>}
+          {cat && <p className="text-xs text-muted-foreground">{tr("Dùng để ước tính giảm phát thải CO₂e cho người mua.")}</p>}
         </div>
         <div className="space-y-2">
-          <Label htmlFor="region">Khu vực</Label>
-          <Input id="region" value={f.region} onChange={(e) => setF({...f,region:e.target.value,lat:"",lng:"",shareArea:false})} maxLength={100} placeholder="VD: Đồng bằng sông Cửu Long" />
+          <Label htmlFor="region">{tr("Khu vực")}</Label>
+          <Input id="region" value={f.region} onChange={(e) => setF({...f,region:e.target.value,lat:"",lng:"",shareArea:false})} maxLength={100} placeholder={tr("VD: Đồng bằng sông Cửu Long")} />
         </div>
       </div>
       <fieldset className="space-y-2">
-        <legend>Điểm lấy hàng riêng tư (không bắt buộc)</legend>
-        <p className="text-sm">Chỉ tài khoản của bạn xem được tọa độ này. Đổi khu vực sẽ xóa điểm cũ khi lưu.</p>
+        <legend>{tr("Điểm lấy hàng riêng tư (không bắt buộc)")}</legend>
+        <p className="text-sm">{tr("Chỉ tài khoản của bạn xem được tọa độ này. Đổi khu vực sẽ xóa điểm cũ khi lưu.")}</p>
         <div className="grid grid-cols-2 gap-3">
-          {(["lat","lng"] as const).map(k => <label key={k}>{k === "lat" ? "Vĩ độ" : "Kinh độ"}
+          {(["lat","lng"] as const).map(k => <label key={k}>{k === "lat" ? tr("Vĩ độ") : tr("Kinh độ")}
             <Input type="number" step="any" value={f[k] ?? ""} onChange={e=>set(k,e.target.value === "" ? "" : Number(e.target.value))} />
           </label>)}
         </div>
-        <label><input type="checkbox" checked={f.shareArea ?? false} onChange={e=>set("shareArea",e.target.checked)} /> Công khai khu vực đã làm tròn đến 0,1° trên bản đồ</label>
+        <label><input type="checkbox" checked={f.shareArea ?? false} onChange={e=>set("shareArea",e.target.checked)} /> {tr("Công khai khu vực đã làm tròn đến 0,1° trên bản đồ")}</label>
       </fieldset>
       <div className="space-y-2">
-        <Label htmlFor="description">Mô tả</Label>
-        <Textarea id="description" value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} placeholder="Chất lượng, cách đóng gói, nguồn gốc..." />
+        <Label htmlFor="description">{tr("Mô tả")}</Label>
+        <Textarea id="description" value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} placeholder={tr("Chất lượng, cách đóng gói, nguồn gốc...")} />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
-          <Label htmlFor="price">Giá (VND)</Label>
+          <Label htmlFor="price">{tr("Giá (VND)")}</Label>
           <Input id="price" type="number" min={1} step={1} value={f.price} onChange={(e) => set("price", e.target.value === "" ? "" : Number(e.target.value))} required />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="unit">Đơn vị</Label>
+          <Label htmlFor="unit">{tr("Đơn vị")}</Label>
           <Select id="unit" value={f.unit} onChange={(e) => set("unit", e.target.value)}>
             {UNITS.map((u) => (
-              <option key={u} value={u}>{u}</option>
+              <option key={u} value={u}>{label(String(u ?? ""))}</option>
             ))}
           </Select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="stock">Tồn kho</Label>
+          <Label htmlFor="stock">{tr("Tồn kho")}</Label>
           <Input id="stock" type="number" min={0} step={1} value={f.stock} onChange={(e) => set("stock", e.target.value === "" ? "" : Number(e.target.value))} required />
         </div>
       </div>
       <div className="space-y-2">
-        <Label>Ảnh sản phẩm</Label>
+        <Label>{tr("Ảnh sản phẩm")}</Label>
         <ImageUploader userId={userId} value={f.images} onChange={(v) => set("images", v)} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="status">Trạng thái</Label>
+        <Label htmlFor="status">{tr("Trạng thái")}</Label>
         <Select id="status" value={f.status} onChange={(e) => set("status", e.target.value as "active" | "hidden")}>
-          <option value="active">Đang bán</option>
-          <option value="hidden">Tạm ẩn</option>
+          <option value="active">{tr("Đang bán")}</option>
+          <option value="hidden">{tr("Tạm ẩn")}</option>
         </Select>
       </div>
       {error && <Alert kind="error">{error}</Alert>}
       <div className="flex gap-2">
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Đang lưu..." : f.id ? "Lưu thay đổi" : "Đăng bán"}
+          {pending ? tr("Đang lưu...") : f.id ? tr("Lưu thay đổi") : tr("Đăng bán")}
         </Button>
-        <Button type="button" variant="outline" size="lg" onClick={() => router.push("/farmer/listings")}>Hủy</Button>
+        <Button type="button" variant="outline" size="lg" onClick={() => router.push("/farmer/listings")}>{tr("Hủy")}</Button>
       </div>
     </form>
   );

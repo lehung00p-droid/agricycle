@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import {i18n} from "@/lib/i18n/server";
+
 import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime, formatVND, shortId } from "@/lib/format";
+import { shortId } from "@/lib/format";
 import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, STATUS_LABEL } from "@/lib/order-status";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/ui/form";
@@ -10,7 +11,9 @@ import { cn } from "@/lib/utils";
 import { ItemActions } from "./item-actions";
 import type { OrderStatus } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Đơn hàng cần xử lý" };
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return { title: tr("Đơn hàng cần xử lý") };}
 
 const FILTERS: (OrderStatus | "all")[] = ["all", "pending", "confirmed", "shipping", "completed", "cancelled"];
 
@@ -27,6 +30,8 @@ type Row = {
 };
 
 export default async function FarmerOrdersPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  const {t:tr,label,formatDateTime,formatVND}=await i18n();
+
   const searchParams = await searchParamsPromise;
   const session = await requireSession(["farmer", "admin"], "/farmer/orders");
   const supabase = await createClient();
@@ -48,21 +53,21 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <h1 className="text-2xl font-bold">Đơn hàng cần xử lý</h1>
-      <nav className="flex flex-wrap gap-2" aria-label="Lọc theo trạng thái">
+      <h1 className="text-2xl font-bold">{tr("Đơn hàng cần xử lý")}</h1>
+      <nav className="flex flex-wrap gap-2" aria-label={tr("Lọc theo trạng thái")}>
         {FILTERS.map((f) => (
           <Link
             key={f}
             href={href(f)}
             className={cn("rounded-full border px-3 py-1 text-sm", f === filter ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}
           >
-            {f === "all" ? "Tất cả" : STATUS_LABEL[f]}
+            {f === "all" ? tr("Tất cả") : STATUS_LABEL[f]}
           </Link>
         ))}
       </nav>
 
       {rows.length === 0 ? (
-        <EmptyState title="Chưa có đơn hàng nào" />
+        <EmptyState title={tr("Chưa có đơn hàng nào")} />
       ) : (
         <ul className="space-y-3">
           {rows.map((r) => {
@@ -72,8 +77,8 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
               <li key={r.id} className="space-y-2 rounded-xl border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-medium">{r.title} × {r.quantity} {r.unit}</p>
-                    <p className="text-xs text-muted-foreground">Đơn #{shortId(r.order_id)} · {formatDateTime(r.created_at)}</p>
+                    <p className="font-medium">{r.title} × {r.quantity} {label(String(r.unit ?? ""))}</p>
+                    <p className="text-xs text-muted-foreground">{tr("Đơn #")}{shortId(r.order_id)} · {formatDateTime(r.created_at)}</p>
                   </div>
                   <div className="text-right">
                     <StatusBadge status={r.status} />
@@ -82,10 +87,10 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
                 </div>
                 <div className="text-sm">
                   <p>{o.full_name} · {o.phone}</p>
-                  <p className="text-muted-foreground">{o.delivery_method === "pickup" ? "Nhận tại chỗ" : o.address}</p>
-                  {o.note && <p className="italic text-muted-foreground">Ghi chú: {o.note}</p>}
+                  <p className="text-muted-foreground">{o.delivery_method === "pickup" ? tr("Nhận tại chỗ") : o.address}</p>
+                  {o.note && <p className="italic text-muted-foreground">{tr("Ghi chú:")} {o.note}</p>}
                   <p className="text-xs text-muted-foreground">
-                    {PAYMENT_LABEL[o.payment_method] ?? o.payment_method} · {PAYMENT_STATUS_LABEL[o.payment_status]}
+                    {PAYMENT_LABEL[o.payment_method] ?? o.payment_method} · {label(String(PAYMENT_STATUS_LABEL[o.payment_status] ?? ""))}
                   </p>
                 </div>
                 <ItemActions itemId={r.id} status={r.status} blockedByPayment={online && (o.reconciliation_hold || o.payment_status !== "paid")} />
@@ -96,10 +101,10 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
       )}
 
       {pages > 1 && (
-        <nav className="flex justify-center gap-4 text-sm" aria-label="Phân trang">
-          {page > 1 && <Link href={href(filter, page - 1)}>← Trước</Link>}
-          <span className="text-muted-foreground">Trang {page}/{pages}</span>
-          {page < pages && <Link href={href(filter, page + 1)}>Sau →</Link>}
+        <nav className="flex justify-center gap-4 text-sm" aria-label={tr("Phân trang")}>
+          {page > 1 && <Link href={href(filter, page - 1)}>{tr("← Trước")}</Link>}
+          <span className="text-muted-foreground">{tr("Trang")} {page}/{pages}</span>
+          {page < pages && <Link href={href(filter, page + 1)}>{tr("Sau →")}</Link>}
         </nav>
       )}
     </div>

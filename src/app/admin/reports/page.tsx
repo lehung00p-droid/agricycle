@@ -1,12 +1,17 @@
+import {i18n} from "@/lib/i18n/server";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/format";
+
 import { EmptyState } from "@/components/ui/form";
 import { ReportButtons } from "../admin-controls";
 
-export const metadata = { title: "Báo cáo" };
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return { title: tr("Báo cáo") };}
 
 export default async function AdminReports() {
+  const {t:tr,formatDateTime}=await i18n();
+
   const supabase = await createClient();
   const { data } = await supabase
     .from("reports")
@@ -17,9 +22,9 @@ export default async function AdminReports() {
   const rows = data ?? [];
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">Báo cáo chờ xử lý</h1>
+      <h1 className="text-xl font-bold">{tr("Báo cáo chờ xử lý")}</h1>
       {rows.length === 0 ? (
-        <EmptyState title="Không có báo cáo nào" />
+        <EmptyState title={tr("Không có báo cáo nào")} />
       ) : (
         <ul className="space-y-3">
           {rows.map((r) => (
@@ -28,7 +33,7 @@ export default async function AdminReports() {
               {r.details && <p className="text-muted-foreground">{r.details as string}</p>}
               <p className="text-xs text-muted-foreground">
                 {formatDateTime(r.created_at as string)}
-                {r.listing_id && <> · <Link className="underline" href={`/browse/${r.listing_id}`}>Xem tin</Link></>}
+                {r.listing_id && <> · <Link className="underline" href={`/browse/${r.listing_id}`}>{tr("Xem tin")}</Link></>}
               </p>
               <ReportButtons reportId={r.id as string} hasListing={Boolean(r.listing_id)} />
             </li>

@@ -1,27 +1,11 @@
-import { Leaf } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
-export function AuthShell({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex justify-center py-6">
-      <Card className="w-full max-w-md">
-        <CardHeader className="items-center text-center">
-          <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Leaf className="size-5" />
-          </div>
-          <CardTitle className="text-xl">{title}</CardTitle>
-          {description && <CardDescription>{description}</CardDescription>}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">{children}</CardContent>
-      </Card>
-    </div>
-  );
+"use client";
+import Image from "next/image";
+import {Mark} from "./domain/brand";
+import {useI18n} from "@/lib/i18n/client";
+export function AuthShell({title,description,children}:{title:string;description?:string;children:React.ReactNode}){
+ const {t}=useI18n();
+ return <div className="auth-grid"><div className="auth-photo"><Image src="/harvest.webp" alt="" priority fill sizes="50vw"/>
+ <div><Mark/>{t("Nông nghiệp tuần hoàn")}</div></div>
+ <section><div className="eyebrow">AgriCycle</div><h1>{title}</h1>{description&&<p className="text-muted-foreground">{description}</p>}
+ <div className="mt-7 flex flex-col gap-5">{children}</div></section></div>
 }

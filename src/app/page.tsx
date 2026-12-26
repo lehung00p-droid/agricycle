@@ -1,103 +1,52 @@
 import Link from "next/link";
-import { Leaf, Recycle, Sprout, Truck } from "lucide-react";
-import { readCategories, getLeaderboard, getPlatformImpact, searchListings } from "@/lib/queries";
-import { formatKg } from "@/lib/format";
-import { ListingCardView } from "@/components/listing-card";
-import { buttonVariants } from "@/components/ui/button";
+import Image from "next/image";
+import {ArrowRight,MapPinned,Wind,Store,PackageCheck,Users,MoveUpRight} from "lucide-react";
+import {readCategories,getLeaderboard,getPlatformImpact,searchListings} from "@/lib/queries";
+import {ListingCardView} from "@/components/listing-card";
+import {i18n} from "@/lib/i18n/server";
+import {ErrorState} from "@/components/ui/data";
+import {getSession} from "@/lib/auth";
 
-export const revalidate = 300;
-
-export default async function HomePage() {
-  const [impact, featured, categories, top] = await Promise.all([
-    getPlatformImpact(),
-    searchListings({ sort: "new", page: 1 }),
-    readCategories(),
-    getLeaderboard("month", "seller", 3),
-  ]);
-
-  return (
-    <div className="space-y-8 sm:space-y-10">
-      <section className="rounded-2xl bg-gradient-to-br from-primary/15 via-primary/10 to-transparent px-4 py-8 text-center sm:px-6 sm:py-12">
-        <h1 className="mx-auto max-w-2xl text-2xl font-bold tracking-tight text-balance sm:text-3xl md:text-4xl">
-          Chợ phụ phẩm nông nghiệp – biến phế phẩm thành giá trị
-        </h1>
-        <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
-          Rơm rạ, trấu, bã cà phê, vỏ trái cây… kết nối trực tiếp nông dân với người cần dùng, đồng thời ước tính lượng CO₂e giảm được.
-        </p>
-        <div className="mx-auto mt-6 flex max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-          <Link href="/browse" className={buttonVariants({ size: "lg" })}>Đi chợ ngay</Link>
-          <Link href="/register" className={buttonVariants({ size: "lg", variant: "outline" })}>Đăng ký bán</Link>
-        </div>
-      </section>
-
-      {!impact ? <p role="alert">Không tải được thống kê. Vui lòng thử lại sau.</p> :
-      <section aria-label="Tác động" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { icon: Leaf, label: "CO₂e ước tính giảm", value: `${formatKg(impact.totalCo2e, 0)} kg` },
-          { icon: Recycle, label: "Sản phẩm đã giao", value: String(impact.completedItems) },
-          { icon: Sprout, label: "Nông dân tham gia", value: String(impact.farmers) },
-          { icon: Truck, label: "Người mua", value: String(impact.buyers) },
-        ].map((s) => (
-          <div key={s.label} className="rounded-xl border p-3 text-center transition duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-4">
-            <s.icon className="mx-auto size-6 text-primary" aria-hidden />
-            <p className="mt-2 text-2xl font-bold">{s.value}</p>
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-          </div>
-        ))}
-      </section>}
-      <p className="-mt-5 text-center text-xs text-muted-foreground sm:-mt-6">
-        Số liệu là ước tính theo hệ số tham khảo. <Link className="underline" href="/phuong-phap-tinh">Xem phương pháp tính</Link>.
-      </p>
-
-      {categories === null ? <p role="alert">Không tải được danh mục.</p> : categories.length > 0 && (
-        <section
-          aria-label="Danh mục"
-          className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0"
-        >
-          {categories.map((c) => (
-            <Link
-              key={c.id}
-              href={`/browse?category=${c.id}`}
-              className="shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors hover:border-primary hover:bg-primary/10 hover:text-primary"
-            >
-              {c.name}
-            </Link>
-          ))}
-        </section>
-      )}
-
-      <section aria-label="Mới đăng">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-bold">Mới đăng</h2>
-          <Link href="/browse" className="text-sm text-primary hover:underline">Xem tất cả →</Link>
-        </div>
-        {featured.error ? <p role="alert">Không tải được sản phẩm. Vui lòng thử lại sau.</p> : featured.items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Chưa có sản phẩm nào.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-            {featured.items.slice(0, 8).map((item, i) => (
-              <ListingCardView key={item.id} item={item} priority={i < 4} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {top.length > 0 && (
-        <section aria-label="Bảng xếp hạng" className="rounded-xl border p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-bold">Nông dân xanh tháng này</h2>
-            <Link href="/leaderboard" className="text-sm text-primary hover:underline">Xem bảng xếp hạng →</Link>
-          </div>
-          <ol className="space-y-1 text-sm">
-            {top.map((r) => (
-              <li key={r.rnk} className="flex justify-between">
-                <span>{r.rnk}. {r.display_name}</span>
-                <span className="font-medium text-green-700">{formatKg(r.co2e_kg, 1)} kg CO₂e</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+export const dynamic="force-dynamic";
+export default async function HomePage(){
+ const [{t,formatKg,number},impact,featured,categories,top,session]=await Promise.all([
+   i18n(),getPlatformImpact(),searchListings({sort:"new",page:1}),readCategories(),getLeaderboard("month","seller",3),getSession()]);
+ const canList=session&&session.profile.role!=="buyer";
+ return <div className="landing">
+   <section className="hero">
+    <div className="hero-copy">
+     <p className="eyebrow">{t("Nông nghiệp tuần hoàn")}</p>
+     <h1>{t("Một vòng đời mới")}<br/><em>{t("cho phụ phẩm.")}</em></h1>
+     <p>{t("Kết nối trực tiếp với nông dân để mua bán rơm rạ, trấu và các nguyên liệu tái sử dụng tại Việt Nam.")}</p>
+     <div className="hero-actions">
+       <Link href="/browse" className="ac-btn">{t("Khám phá chợ")} <ArrowRight/></Link>
+       <Link href="/browse?view=map" className="ac-btn quiet"><MapPinned/>{t("Xem bản đồ")}</Link>
+     </div>
     </div>
-  );
+    <figure className="harvest"><Image src="/harvest.webp" alt={t("Rơm cuộn trên cánh đồng sau thu hoạch")} fill priority sizes="(max-width:760px) 100vw, 54vw"/>
+    <figcaption><span className="seed-dot"/>{t("Rơm sau thu hoạch")}</figcaption></figure>
+   </section>
+   {impact?<section className="impact-bar" aria-label={t("Tác động")}>
+    {[
+     {icon:Wind,label:t("CO₂e ước tính giảm"),value:formatKg(impact.totalCo2e,0)+" kg"},
+     {icon:PackageCheck,label:t("Sản phẩm đã giao"),value:number(impact.completedItems)},
+     {icon:Store,label:t("Nông dân tham gia"),value:number(impact.farmers)},
+     {icon:Users,label:t("Người mua"),value:number(impact.buyers)}
+    ].map(({icon:Icon,label,value})=><div key={label}><Icon/><div><strong>{value}</strong><span>{label}</span></div></div>)}
+   </section>:<ErrorState message={t("Không tải được thống kê. Vui lòng thử lại sau.")} href="/" retry={t("Thử lại")}/>}
+   <section className="newest"><div className="section-title"><h2>{t("Phụ phẩm mới đăng")}</h2>
+     <Link href="/browse">{t("Xem tất cả")} <ArrowRight size={18}/></Link></div>
+    {categories===null?<p role="alert">{t("Không tải được danh mục.")}</p>:categories.length>0&&
+      <nav className="category-rail no-scrollbar" aria-label={t("Danh mục")}>{categories.slice(0,10).map(c=><Link key={c.id} href={"/browse?category="+c.id}>{c.name}</Link>)}</nav>}
+    {featured.error?<ErrorState message={t("Không tải được sản phẩm. Vui lòng thử lại sau.")} href="/" retry={t("Thử lại")}/>:featured.items.length===0?
+      <div className="surface"><p>{t("Chưa có sản phẩm nào.")}</p><Link className="ac-btn quiet mt-3" href={canList?"/farmer/create":session?"/browse":"/register"}>{canList?t("Đăng tin"):session?t("Khám phá chợ"):t("Đăng ký bán")}</Link></div>:
+      <div className="product-grid">{featured.items.slice(0,8).map(item=><ListingCardView key={item.id} item={item}/>)}</div>}
+   </section>
+   <div className="home-bottom">
+    <section className="surface"><h2>{t("Nông dân xanh tháng này")}</h2><ol>{top.map(r=><li key={r.rnk} className="flex justify-between border-b py-3"><span>{r.rnk}. {r.display_name}</span>{formatKg(r.co2e_kg)} kg CO₂e</li>)}</ol>
+    <Link href="/leaderboard" className="text-link">{t("Xem bảng xếp hạng")} <MoveUpRight/></Link></section>
+    <section className="surface"><h2>{t("Giá trị của phụ phẩm")}</h2><p className="my-4 text-muted-foreground">{t("Số liệu CO₂e là ước tính dựa trên khối lượng giao thành công và hệ số của từng danh mục.")}</p>
+     <Link href="/phuong-phap-tinh" className="text-link">{t("Cách tính CO₂e")} <MoveUpRight/></Link></section>
+   </div>
+ </div>
 }

@@ -1,4 +1,5 @@
 "use client";
+import {useI18n} from "@/lib/i18n/client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -12,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/form";
 
 export default function ForgotPasswordPage() {
+  const {t:tr}=useI18n();
+
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,10 +39,10 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell title="Quên mật khẩu" description="Nhập email để nhận liên kết đặt lại mật khẩu">
+    <AuthShell title={tr("Quên mật khẩu")} description={tr("Nhập email để nhận liên kết đặt lại mật khẩu")}>
       {sent ? (
         <Alert kind="success">
-          Nếu email tồn tại trong hệ thống, chúng tôi đã gửi liên kết đặt lại mật khẩu. Hãy kiểm tra hộp thư (cả mục Spam).
+          {tr("Nếu email tồn tại trong hệ thống, chúng tôi đã gửi liên kết đặt lại mật khẩu. Hãy kiểm tra hộp thư (cả mục Spam).")}
         </Alert>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
@@ -50,11 +53,11 @@ export default function ForgotPasswordPage() {
           {error && <Alert kind="error">{error}</Alert>}
           <Button type="submit" size="lg" disabled={loading}>
             {loading && <Loader2 className="animate-spin" />}
-            Gửi liên kết
+            {tr("Gửi liên kết")}
           </Button>
         </form>
       )}
-      <Link href="/login" className="text-center text-sm text-primary hover:underline">Quay lại đăng nhập</Link>
+      <Link href="/login" className="text-center text-sm text-primary hover:underline">{tr("Quay lại đăng nhập")}</Link>
     </AuthShell>
   );
 }

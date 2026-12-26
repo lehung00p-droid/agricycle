@@ -1,18 +1,24 @@
-import type { Metadata } from "next";
+import {i18n} from "@/lib/i18n/server";
+import {Drawer} from "@/components/ui/dialog";
+import {Tabs} from "@/components/ui/data";
+import {Grid2X2, Map as MapIcon, Expand, Columns2} from "lucide-react";
+
 import Link from "next/link";
 import { getCategories, getListingCoords, searchListings, PAGE_SIZE } from "@/lib/queries";
 import { locateListing } from "@/lib/geo";
-import { formatVND } from "@/lib/format";
+
 import { DynamicMap } from "@/components/map/dynamic-map";
 import { ListingCardView } from "@/components/listing-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState, Select, Alert } from "@/components/ui/form";
 
-export const metadata: Metadata = {
-  title: "Chợ phụ phẩm nông nghiệp",
-  description: "Tìm mua rơm rạ, trấu, bã cà phê, phân chuồng và nhiều phụ phẩm nông nghiệp khác trực tiếp từ nông dân.",
-};
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return {
+  title: tr("Chợ phụ phẩm nông nghiệp"),
+  description: tr("Tìm mua rơm rạ, trấu, bã cà phê, phân chuồng và nhiều phụ phẩm nông nghiệp khác trực tiếp từ nông dân."),
+};}
 
 const MAP_LIMIT = 200;
 
@@ -25,6 +31,8 @@ const num = (v: string | undefined) => {
 };
 
 export default async function BrowsePage({ searchParams: searchParamsPromise }: { searchParams: Promise<SP> }) {
+  const {t:tr,formatVND}=await i18n();
+
   const searchParams = await searchParamsPromise;
   const q = one(searchParams.q)?.slice(0, 100) ?? "";
   const category = one(searchParams.category) ?? "";
@@ -34,6 +42,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
   const sortRaw = one(searchParams.sort);
   const sort = sortRaw === "price_asc" || sortRaw === "price_desc" ? sortRaw : "new";
   const isMap = one(searchParams.view) === "map";
+  const full = isMap && one(searchParams.full)==="1";
   const page = isMap ? 1 : Math.max(1, Math.floor(Number(one(searchParams.page)) || 1));
 
   const [categories, { items, total, error }] = await Promise.all([
@@ -51,7 +60,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
           kind: "seller" as const,
           lat: loc.lat,
           lng: loc.lng,
-          title: it.title + " · Khu vực gần đúng",
+          title: it.title + tr("· Khu vực gần đúng"),
           subtitle: `${formatVND(it.price)} / ${it.unit}${it.region ? ` · ${it.region}` : ""}`,
           href: `/browse/${it.id}`,
         };
@@ -73,68 +82,77 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
     return `/browse${s ? `?${s}` : ""}`;
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Chợ phụ phẩm nông nghiệp</h1>
-          {!error && <p className="text-sm text-muted-foreground">{total} tin đăng phù hợp</p>}
-        </div>
-        <nav aria-label="Chế độ xem" className="flex gap-2">
-          <Link href={qs(1, false)} aria-current={!isMap ? "page" : undefined} className={buttonVariants({ variant: isMap ? "outline" : "default" })}>
-            Danh sách
-          </Link>
-          <Link href={qs(1, true)} aria-current={isMap ? "page" : undefined} className={buttonVariants({ variant: isMap ? "default" : "outline" })}>
-            🗺️ Bản đồ
-          </Link>
-        </nav>
-      </div>
-
-      <form method="get" action="/browse" className="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-6" role="search">
+  const filters=(      <form method="get" action="/browse" className="filter-form" role="search">
         {isMap && <input type="hidden" name="view" value="map" />}
-        <Input name="q" defaultValue={q} placeholder="Tìm: rơm, bã cà phê..." aria-label="Từ khóa" className="sm:col-span-2 lg:col-span-2" />
-        <Select name="category" defaultValue={category} aria-label="Danh mục">
-          <option value="">Mọi danh mục</option>
+        <Input name="q" defaultValue={q} placeholder={tr("Tìm: rơm, bã cà phê...")} aria-label={tr("Từ khóa")} className="sm:col-span-2 lg:col-span-2" />
+        <Select name="category" defaultValue={category} aria-label={tr("Danh mục")}>
+          <option value="">{tr("Mọi danh mục")}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </Select>
-        <Input name="region" defaultValue={region} placeholder="Khu vực" aria-label="Khu vực" />
+        <Input name="region" defaultValue={region} placeholder={tr("Khu vực")} aria-label={tr("Khu vực")} />
         <div className="flex gap-2">
-          <Input name="min" type="number" min={0} defaultValue={min} placeholder="Giá từ" aria-label="Giá thấp nhất" />
-          <Input name="max" type="number" min={0} defaultValue={max} placeholder="đến" aria-label="Giá cao nhất" />
+          <Input name="min" type="number" min={0} defaultValue={min} placeholder={tr("Giá từ")} aria-label={tr("Giá thấp nhất")} />
+          <Input name="max" type="number" min={0} defaultValue={max} placeholder={tr("Giá đến")} aria-label={tr("Giá cao nhất")} />
         </div>
         <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
-          <Select name="sort" defaultValue={sort} aria-label="Sắp xếp">
-            <option value="new">Mới nhất</option>
-            <option value="price_asc">Giá tăng dần</option>
-            <option value="price_desc">Giá giảm dần</option>
+          <Select name="sort" defaultValue={sort} aria-label={tr("Sắp xếp")}>
+            <option value="new">{tr("Mới nhất")}</option>
+            <option value="price_asc">{tr("Giá tăng dần")}</option>
+            <option value="price_desc">{tr("Giá giảm dần")}</option>
           </Select>
-          <button type="submit" className={buttonVariants({ size: "lg" })}>Lọc</button>
+          <button type="submit" className={buttonVariants({ size: "lg" })}>{tr("Lọc")}</button>
         </div>
-      </form>
+        <Link href={isMap?"/browse?view=map":"/browse"} className="text-link">{tr("Xóa bộ lọc")}</Link>
+      </form>);
+  return (
+    <div className="market space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{tr("Chợ phụ phẩm nông nghiệp")}</h1>
+          {!error && <p className="text-sm text-muted-foreground">{total} {tr("tin đăng phù hợp")}</p>}
+        </div>
+        <Tabs label={tr("Chế độ xem")} tabs={[
+           {href:qs(1,false),active:!isMap,title:<><Grid2X2/> {tr("Danh sách")}</>},
+           {href:qs(1,true),active:isMap,title:<><MapIcon/> {tr("Bản đồ")}</>}
+         ]}/>
+      </div>
+      <div className="market-filters">{filters}</div>
+      <div className="mobile-filters">
+       <form method="get" role="search" className="min-w-0 flex-1">
+        {isMap&&<input type="hidden" name="view" value="map"/>}
+        <Input name="q" defaultValue={q} aria-label={tr("Từ khóa")} placeholder={tr("Tìm phụ phẩm…")}/>
+       </form>
+       <Drawer title={tr("Bộ lọc")}>{filters}</Drawer>
+      </div>
 
-      {error && <Alert kind="error">Không tải được danh sách. Vui lòng thử lại sau.</Alert>}
+      {error && <Alert kind="error">{tr("Không tải được danh sách. Vui lòng thử lại sau.")}</Alert>}
 
       {!error && !isMap && items.length === 0 ? (
         <EmptyState
-          title="Không tìm thấy tin đăng phù hợp"
-          hint="Thử bỏ bớt bộ lọc hoặc dùng từ khóa khác."
-          action={<Link href="/browse" className={buttonVariants({ variant: "outline" })}>Xóa bộ lọc</Link>}
+          title={tr("Không tìm thấy tin đăng phù hợp")}
+          hint={tr("Thử bỏ bớt bộ lọc hoặc dùng từ khóa khác.")}
+          action={<Link href="/browse" className={buttonVariants({ variant: "outline" })}>{tr("Xóa bộ lọc")}</Link>}
         />
       ) : isMap ? (
-        <div className="space-y-2">
-          <div className="h-[70vh] min-h-80 overflow-hidden rounded-xl border">
-            <DynamicMap points={points} label="Bản đồ các điểm đăng bán phụ phẩm" />
+        <div className={full?"map-full":"market-split"}>
+          <div className="map-frame">
+            <DynamicMap overview points={points} label={tr("Bản đồ các điểm đăng bán phụ phẩm")} />
+            <Link href={full?qs(1,true):qs(1,true)+"&full=1"} className="ac-btn map-expand" aria-label={full?tr("Chia đôi"):tr("Mở rộng bản đồ")}>{full?<Columns2/>:<Expand/>}</Link>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {!error && (coords === null ? "Không tải được vị trí. Vui lòng thử lại." :
-              <>Có {points.length}/{items.length} tin trong trang này chia sẻ khu vực gần đúng. Xem danh sách để thấy cả tin không có vị trí.</>)}
-            {total > MAP_LIMIT && ` Đang hiển thị ${MAP_LIMIT}/${total} tin; hãy lọc để thu hẹp.`}
-          </p>
+          <div className="map-caption">
+            {!error && (coords === null ? tr("Không tải được vị trí. Vui lòng thử lại.") :
+              <>{tr("Có")} {points.length}/{items.length} {tr("tin trong trang này chia sẻ khu vực gần đúng. Xem danh sách để thấy cả tin không có vị trí.")}</>)}
+            {total>MAP_LIMIT&&<> · {MAP_LIMIT}/{total}</>}
+          </div>
+          {!full&&<div className="map-results">
+            {items.map(item=><ListingCardView key={item.id} item={item}/>)}
+            {!error&&!items.length&&<EmptyState title={tr("Không tìm thấy tin đăng phù hợp")} action={<Link className="ac-btn quiet" href="/browse?view=map">{tr("Xóa bộ lọc")}</Link>}/>}
+          </div>}
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="product-grid">
           {items.map((it, i) => (
             <li key={it.id} className="min-w-0">
               <ListingCardView item={it} priority={i < 4} />
@@ -144,15 +162,15 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
       )}
 
       {!isMap && pages > 1 && (
-        <nav aria-label="Phân trang" className="flex items-center justify-center gap-3">
+        <nav aria-label={tr("Phân trang")} className="flex items-center justify-center gap-3">
           {page > 1 ? (
-            <Link href={qs(page - 1)} className={buttonVariants({ variant: "outline" })}>← Trước</Link>
+            <Link href={qs(page - 1)} className={buttonVariants({ variant: "outline" })}>{tr("← Trước")}</Link>
           ) : (
             <span />
           )}
-          <span className="text-sm text-muted-foreground">Trang {page} / {pages}</span>
+          <span className="text-sm text-muted-foreground">{tr("Trang")} {page} / {pages}</span>
           {page < pages ? (
-            <Link href={qs(page + 1)} className={buttonVariants({ variant: "outline" })}>Sau →</Link>
+            <Link href={qs(page + 1)} className={buttonVariants({ variant: "outline" })}>{tr("Sau →")}</Link>
           ) : (
             <span />
           )}

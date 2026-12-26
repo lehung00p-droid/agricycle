@@ -1,15 +1,18 @@
-import type { Metadata } from "next";
+import {i18n} from "@/lib/i18n/server";
+
 import Link from "next/link";
 import Image from "next/image";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { publicImageUrl } from "@/lib/queries";
-import { formatVND } from "@/lib/format";
+
 import { buttonVariants } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/form";
 import { ListingActions } from "@/components/listing-actions";
 
-export const metadata: Metadata = { title: "Tin đăng của tôi" };
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return { title: tr("Tin đăng của tôi") };}
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   active: { label: "Đang bán", cls: "bg-green-100 text-green-800" },
@@ -18,6 +21,8 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 export default async function MyListingsPage() {
+  const {t:tr,formatVND,label}=await i18n();
+
   const session = await requireSession(["farmer", "admin"], "/farmer/listings");
   const supabase = await createClient();
   const { data } = await supabase
@@ -31,11 +36,11 @@ export default async function MyListingsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Tin đăng của tôi</h1>
-        <Link href="/farmer/create" className={buttonVariants()}>+ Đăng bán mới</Link>
+        <h1 className="text-2xl font-bold">{tr("Tin đăng của tôi")}</h1>
+        <Link href="/farmer/create" className={buttonVariants()}>{tr("+ Đăng bán mới")}</Link>
       </div>
       {items.length === 0 ? (
-        <EmptyState title="Bạn chưa có tin đăng nào" hint="Đăng bán phụ phẩm đầu tiên của bạn." />
+        <EmptyState title={tr("Bạn chưa có tin đăng nào")} hint={tr("Đăng bán phụ phẩm đầu tiên của bạn.")} />
       ) : (
         <ul className="space-y-3">
           {items.map((l) => {
@@ -49,10 +54,10 @@ export default async function MyListingsPage() {
                 <div className="min-w-0 flex-1 space-y-1">
                   <Link href={`/browse/${l.id}`} className="block truncate font-medium hover:underline">{l.title as string}</Link>
                   <p className="text-sm text-muted-foreground">
-                    {formatVND(Number(l.price))} / {l.unit as string} · Tồn kho: {l.stock as number}
-                    {(l.stock as number) <= 5 && <span className="ml-2 font-medium text-amber-700">Sắp hết</span>}
+                    {formatVND(Number(l.price))} / {label(String(l.unit as string ?? ""))} {tr("· Tồn kho:")} {l.stock as number}
+                    {(l.stock as number) <= 5 && <span className="ml-2 font-medium text-amber-700">{tr("Sắp hết")}</span>}
                   </p>
-                  <Badge className={st.cls}>{st.label}</Badge>
+                  <Badge className={st.cls}>{label(String(st.label ?? ""))}</Badge>
                 </div>
                 {l.status !== "blocked" && <ListingActions id={l.id as string} status={l.status as string} />}
               </li>

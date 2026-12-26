@@ -1,15 +1,20 @@
-import type { Metadata } from "next";
+import {i18n} from "@/lib/i18n/server";
+
 import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/format";
+
 import { EmptyState } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 import { MarkAllRead } from "./mark-read";
 
-export const metadata: Metadata = { title: "Thông báo" };
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return { title: tr("Thông báo") };}
 
 export default async function NotificationsPage() {
+  const {t:tr,formatDateTime}=await i18n();
+
   const session = await requireSession(undefined, "/notifications");
   const supabase = await createClient();
   const { data } = await supabase
@@ -24,11 +29,11 @@ export default async function NotificationsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Thông báo</h1>
+        <h1 className="text-2xl font-bold">{tr("Thông báo")}</h1>
         {unread > 0 && <MarkAllRead />}
       </div>
       {items.length === 0 ? (
-        <EmptyState title="Chưa có thông báo nào" />
+        <EmptyState title={tr("Chưa có thông báo nào")} />
       ) : (
         <ul className="divide-y rounded-xl border">
           {items.map((n) => {

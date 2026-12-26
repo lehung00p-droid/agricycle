@@ -1,11 +1,14 @@
+import {i18n} from "@/lib/i18n/server";
 import { hasServiceRole } from "@/lib/supabase/admin";
-import type { Metadata } from "next";
+
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { enabledOnlineMethod } from "@/lib/payments";
 import { CheckoutForm, type SavedAddress } from "./checkout-form";
 
-export const metadata: Metadata = { title: "Thanh toán" };
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return { title: tr("Thanh toán") };}
 
 export default async function CheckoutPage() {
   const session = await requireSession(undefined, "/checkout");

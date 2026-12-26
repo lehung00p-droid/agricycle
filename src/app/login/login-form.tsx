@@ -1,4 +1,5 @@
 "use client";
+import {useI18n} from "@/lib/i18n/client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -20,6 +21,8 @@ const QUERY_ERRORS: Record<string, string> = {
 };
 
 export function LoginForm() {
+  const {t:tr}=useI18n();
+
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -41,21 +44,18 @@ export function LoginForm() {
       const supabase = createClient();
       const { error: err } = await supabase.auth.signInWithPassword(parsed.data);
       if (err) {
-        console.error("[login] Supabase auth error:", err);
         if (/not confirmed/i.test(err.message)) {
           sessionStorage.setItem("agricycle:pending-email", parsed.data.email);
           router.push("/auth/verify");
           return;
         }
-        // Chế độ gỡ lỗi: hiển thị nguyên văn thông báo từ Supabase.
-        setError(err.message);
+        setError(tr("Không thể xác thực. Kiểm tra thông tin và thử lại."));
         return;
       }
       router.push(next);
       router.refresh();
-    } catch (error) {
-      console.error("[login] Unexpected error:", error);
-      setError(error instanceof Error ? error.message : "Không thể kết nối máy chủ. Vui lòng thử lại sau.");
+    } catch {
+      setError(tr("Không thể kết nối máy chủ. Vui lòng thử lại sau."));
     } finally {
       setLoading(false);
     }
@@ -70,7 +70,7 @@ export function LoginForm() {
   }
 
   return (
-    <AuthShell title="Đăng nhập AgriCycle" description="Chào mừng bạn quay lại">
+    <AuthShell title={tr("Đăng nhập AgriCycle")} description={tr("Chào mừng bạn quay lại")}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
@@ -78,25 +78,25 @@ export function LoginForm() {
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Mật khẩu</Label>
-            <Link href="/forgot-password" className="text-xs text-primary hover:underline">Quên mật khẩu?</Link>
+            <Label htmlFor="password">{tr("Mật khẩu")}</Label>
+            <Link href="/forgot-password" className="text-xs text-primary hover:underline">{tr("Quên mật khẩu?")}</Link>
           </div>
           <Input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         {error && <Alert kind="error">{error}</Alert>}
         <Button type="submit" size="lg" className="w-full" disabled={loading}>
           {loading && <Loader2 className="animate-spin" />}
-          Đăng nhập
+          {tr("Đăng nhập")}
         </Button>
       </form>
       {isGoogleAuthEnabled() && (
         <Button type="button" variant="outline" size="lg" className="w-full" onClick={handleGoogle}>
-          Tiếp tục với Google
+          {tr("Tiếp tục với Google")}
         </Button>
       )}
       <p className="text-center text-sm text-muted-foreground">
-        Chưa có tài khoản?{" "}
-        <Link href="/register" className="font-medium text-primary hover:underline">Đăng ký</Link>
+        {tr("Chưa có tài khoản?")}{" "}
+        <Link href="/register" className="font-medium text-primary hover:underline">{tr("Đăng ký")}</Link>
       </p>
     </AuthShell>
   );

@@ -1,14 +1,17 @@
-import type { Metadata } from "next";
+import {i18n} from "@/lib/i18n/server";
+
 import Link from "next/link";
 import { Leaf } from "lucide-react";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaderboard } from "@/lib/queries";
-import { formatKg, formatVND } from "@/lib/format";
+
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export const metadata: Metadata = { title: "Tổng quan" };
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return { title: tr("Tổng quan") };}
 
 /** Mốc đầu ngày/tuần/tháng theo giờ Việt Nam (UTC+7), trả về ISO UTC. */
 function vnBoundaries(now = new Date()) {
@@ -47,6 +50,8 @@ async function myRank(party: "buyer" | "seller") {
 }
 
 export default async function DashboardPage() {
+  const {t:tr,formatVND,formatKg,label}=await i18n();
+
   const session = await requireSession(undefined, "/dashboard");
   const { role, full_name } = session.profile;
   const uid = session.user.id;
@@ -68,24 +73,24 @@ export default async function DashboardPage() {
     body = (
       <>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Doanh thu hôm nay" value={formatVND(sum(b.today))} />
-          <Stat label="Doanh thu tuần này" value={formatVND(sum(b.week))} />
-          <Stat label="Doanh thu tháng này" value={formatVND(sum(b.month))} />
-          <Stat label="Đơn chờ xác nhận" value={String(pending ?? 0)} hint="Cần xử lý" />
+          <Stat label={tr("Doanh thu hôm nay")} value={formatVND(sum(b.today))} />
+          <Stat label={tr("Doanh thu tuần này")} value={formatVND(sum(b.week))} />
+          <Stat label={tr("Doanh thu tháng này")} value={formatVND(sum(b.month))} />
+          <Stat label={tr("Đơn chờ xác nhận")} value={String(pending ?? 0)} hint={tr("Cần xử lý")} />
         </div>
         <div className="grid gap-3 md:grid-cols-2">
-          <Stat label="CO₂e đã giảm (người bán)" value={`${formatKg(carbon, 1)} kg`} hint={rank ? `Hạng ${rank} toàn thời gian` : "Chưa có hạng"} />
+          <Stat label={tr("CO₂e đã giảm (người bán)")} value={`${formatKg(carbon, 1)} kg`} hint={rank ? `${tr("Hạng")} ${rank} ${tr("toàn thời gian")}` : tr("Chưa có hạng")} />
           <Card>
-            <CardHeader><CardTitle className="text-base">Sắp hết hàng</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">{tr("Sắp hết hàng")}</CardTitle></CardHeader>
             <CardContent className="text-sm">
               {(low ?? []).length === 0 ? (
-                <p className="text-muted-foreground">Tồn kho ổn định.</p>
+                <p className="text-muted-foreground">{tr("Tồn kho ổn định.")}</p>
               ) : (
                 <ul className="space-y-1">
                   {(low ?? []).map((l) => (
                     <li key={l.id as string} className="flex justify-between">
                       <Link className="hover:underline" href={`/farmer/listings/${l.id}/edit`}>{l.title as string}</Link>
-                      <span className="text-destructive">còn {l.stock as number} {l.unit as string}</span>
+                      <span className="text-destructive">{tr("còn")} {l.stock as number} {label(String(l.unit as string ?? ""))}</span>
                     </li>
                   ))}
                 </ul>
@@ -94,9 +99,9 @@ export default async function DashboardPage() {
           </Card>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/farmer/orders" className={buttonVariants()}>Xử lý đơn hàng</Link>
-          <Link href="/farmer/create" className={buttonVariants({ variant: "outline" })}>Đăng nông sản</Link>
-          <Link href="/farmer/listings" className={buttonVariants({ variant: "outline" })}>Tin đăng của tôi</Link>
+          <Link href="/farmer/orders" className={buttonVariants()}>{tr("Xử lý đơn hàng")}</Link>
+          <Link href="/farmer/create" className={buttonVariants({ variant: "outline" })}>{tr("Đăng nông sản")}</Link>
+          <Link href="/farmer/listings" className={buttonVariants({ variant: "outline" })}>{tr("Tin đăng của tôi")}</Link>
         </div>
       </>
     );
@@ -115,12 +120,12 @@ export default async function DashboardPage() {
     body = (
       <>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Người dùng" value={String(users)} />
-          <Stat label="Tin đang bán" value={String(listings)} />
-          <Stat label="Tổng đơn hàng" value={String(orders)} />
-          <Stat label="Báo cáo chờ xử lý" value={String(reports)} />
+          <Stat label={tr("Người dùng")} value={String(users)} />
+          <Stat label={tr("Tin đang bán")} value={String(listings)} />
+          <Stat label={tr("Tổng đơn hàng")} value={String(orders)} />
+          <Stat label={tr("Báo cáo chờ xử lý")} value={String(reports)} />
         </div>
-        <Link href="/admin" className={buttonVariants()}>Vào trang quản trị</Link>
+        <Link href="/admin" className={buttonVariants()}>{tr("Vào trang quản trị")}</Link>
       </>
     );
   } else {
@@ -133,14 +138,14 @@ export default async function DashboardPage() {
     body = (
       <>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          <Stat label="Đơn đang xử lý" value={String(active ?? 0)} />
-          <Stat label="CO₂e bạn đã giúp giảm" value={`${formatKg(carbon, 1)} kg`} hint={rank ? `Hạng ${rank} toàn thời gian` : "Chưa có hạng"} />
-          <Stat label="Đơn gần đây" value={String((recent ?? []).length)} />
+          <Stat label={tr("Đơn đang xử lý")} value={String(active ?? 0)} />
+          <Stat label={tr("CO₂e bạn đã giúp giảm")} value={`${formatKg(carbon, 1)} kg`} hint={rank ? `${tr("Hạng")} ${rank} ${tr("toàn thời gian")}` : tr("Chưa có hạng")} />
+          <Stat label={tr("Đơn gần đây")} value={String((recent ?? []).length)} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/browse" className={buttonVariants()}>Đi chợ nông sản</Link>
-          <Link href="/profile/orders" className={buttonVariants({ variant: "outline" })}>Đơn hàng của tôi</Link>
-          <Link href="/leaderboard" className={buttonVariants({ variant: "outline" })}>Bảng xếp hạng</Link>
+          <Link href="/browse" className={buttonVariants()}>{tr("Đi chợ nông sản")}</Link>
+          <Link href="/profile/orders" className={buttonVariants({ variant: "outline" })}>{tr("Đơn hàng của tôi")}</Link>
+          <Link href="/leaderboard" className={buttonVariants({ variant: "outline" })}>{tr("Bảng xếp hạng")}</Link>
         </div>
       </>
     );
@@ -149,8 +154,8 @@ export default async function DashboardPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><Leaf className="size-6 text-primary" aria-hidden /> Xin chào, {full_name || "bạn"}</h1>
-        <p className="text-sm text-muted-foreground">Tổng quan tài khoản của bạn.</p>
+        <h1 className="flex items-center gap-2 text-2xl font-bold"><Leaf className="size-6 text-primary" aria-hidden /> {tr("Xin chào,")} {full_name || tr("bạn")}</h1>
+        <p className="text-sm text-muted-foreground">{tr("Tổng quan tài khoản của bạn.")}</p>
       </div>
       {body}
     </div>

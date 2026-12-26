@@ -9,6 +9,7 @@ export const PAGE_SIZE = 12;
 
 export function publicImageUrl(path: string | null | undefined, bucket = "listings"): string | null {
   if (!path) return null;
+  if (path === "/harvest.webp") return path;
   if (/^https?:\/\//.test(path)) return path;
   return `${getSupabaseUrl()}/storage/v1/object/public/${bucket}/${path}`;
 }

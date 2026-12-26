@@ -1,11 +1,16 @@
+import {i18n} from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { getPlatformImpact } from "@/lib/queries";
-import { formatKg, formatVND } from "@/lib/format";
+
 import { Card, CardContent } from "@/components/ui/card";
 
-export const metadata = { title: "Tổng quan" };
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return { title: tr("Tổng quan") };}
 
 export default async function AdminHome() {
+  const {t:tr,formatVND,formatKg}=await i18n();
+
   const supabase = await createClient();
   const head = (t: string) => supabase.from(t).select("id", { count: "exact", head: true });
   const [users, listings, orders, reports, impact, { data: paid }] = await Promise.all([
@@ -18,12 +23,12 @@ export default async function AdminHome() {
   ]);
   const gmv = (paid ?? []).reduce((s, o) => s + Number(o.total_amount), 0);
   const stats: [string, string][] = [
-    ["Người dùng", String(users.count ?? 0)],
-    ["Tin đang bán", String(listings.count ?? 0)],
-    ["Tổng đơn", String(orders.count ?? 0)],
-    ["Báo cáo chờ xử lý", String(reports.count ?? 0)],
-    ["Giá trị đơn hoàn thành", formatVND(gmv)],
-    ["CO₂e ước tính giảm", impact ? `${formatKg(impact.totalCo2e, 1)} kg` : "Không có dữ liệu"],
+    [tr("Người dùng"), String(users.count ?? 0)],
+    [tr("Tin đang bán"), String(listings.count ?? 0)],
+    [tr("Tổng đơn"), String(orders.count ?? 0)],
+    [tr("Báo cáo chờ xử lý"), String(reports.count ?? 0)],
+    [tr("Giá trị đơn hoàn thành"), formatVND(gmv)],
+    [tr("CO₂e ước tính giảm"), impact ? `${formatKg(impact.totalCo2e, 1)} kg` : tr("Không có dữ liệu")],
   ];
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3">

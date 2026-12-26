@@ -1,4 +1,5 @@
 "use client";
+import {useI18n} from "@/lib/i18n/client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { placeOrder, validateCart, type CartCheck } from "./actions";
 import { useCartStore, useCartHydrated, cartTotal } from "@/lib/cart-store";
 import { checkoutSchema, firstError } from "@/lib/validation";
-import { formatVND } from "@/lib/format";
+
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +38,8 @@ export function CheckoutForm({
   freeOver: number;
   onlineMethod: "mock" | "payos" | "vnpay" | null;
 }) {
+  const {t:tr,formatVND,label}=useI18n();
+
   const router = useRouter();
   const hydrated = useCartHydrated();
   const items = useCartStore((s) => s.items);
@@ -113,13 +116,13 @@ export function CheckoutForm({
     });
   }
 
-  if (!hydrated) return <div className="p-6">Đang tải...</div>;
+  if (!hydrated) return <div className="p-6">{tr("Đang tải...")}</div>;
 
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl p-6 text-center">
-        <p className="mb-4 text-muted-foreground">Giỏ hàng trống.</p>
-        <Link href="/browse" className={buttonVariants()}>Đi mua sắm</Link>
+        <p className="mb-4 text-muted-foreground">{tr("Giỏ hàng trống.")}</p>
+        <Link href="/browse" className={buttonVariants()}>{tr("Đi mua sắm")}</Link>
       </div>
     );
   }
@@ -127,67 +130,67 @@ export function CheckoutForm({
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <Card>
-        <CardHeader><CardTitle>Thông tin nhận hàng</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{tr("Thông tin nhận hàng")}</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={submit} className="space-y-4" noValidate>
             <fieldset className="flex gap-4 text-sm">
-              <legend className="mb-1 font-medium">Hình thức nhận</legend>
-              <label className="flex items-center gap-2"><input type="radio" name="delivery" checked={delivery === "ship"} onChange={() => setDelivery("ship")} /> Giao tận nơi</label>
-              <label className="flex items-center gap-2"><input type="radio" name="delivery" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} /> Nhận tại chỗ</label>
+              <legend className="mb-1 font-medium">{tr("Hình thức nhận")}</legend>
+              <label className="flex items-center gap-2"><input type="radio" name="delivery" checked={delivery === "ship"} onChange={() => setDelivery("ship")} /> {tr("Giao tận nơi")}</label>
+              <label className="flex items-center gap-2"><input type="radio" name="delivery" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} /> {tr("Nhận tại chỗ")}</label>
             </fieldset>
 
             {addresses.length > 0 && (
               <div className="space-y-1">
-                <Label htmlFor="addr">Địa chỉ đã lưu</Label>
+                <Label htmlFor="addr">{tr("Địa chỉ đã lưu")}</Label>
                 <Select id="addr" value={addrId} onChange={(e) => pickAddress(e.target.value)}>
                   {addresses.map((a) => (
                     <option key={a.id} value={a.id}>{a.full_name} – {a.address_line}</option>
                   ))}
-                  <option value="new">Nhập địa chỉ khác…</option>
+                  <option value="new">{tr("Nhập địa chỉ khác…")}</option>
                 </Select>
               </div>
             )}
             <div className="space-y-1">
-              <Label htmlFor="fullName">Họ và tên</Label>
+              <Label htmlFor="fullName">{tr("Họ và tên")}</Label>
               <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required autoComplete="name" />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="phone">Số điện thoại</Label>
+              <Label htmlFor="phone">{tr("Số điện thoại")}</Label>
               <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0901234567" required autoComplete="tel" />
             </div>
             {delivery === "ship" && (
               <div className="space-y-1">
-                <Label htmlFor="address">Địa chỉ giao hàng</Label>
+                <Label htmlFor="address">{tr("Địa chỉ giao hàng")}</Label>
                 <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} required autoComplete="street-address" />
-                <p className="text-xs text-muted-foreground">Lưu sẵn nhiều địa chỉ trong <Link href="/profile" className="underline">Hồ sơ</Link>.</p>
+                <p className="text-xs text-muted-foreground">{tr("Lưu sẵn nhiều địa chỉ trong")} <Link href="/profile" className="underline">{tr("Hồ sơ")}</Link>.</p>
               </div>
             )}
             <div className="space-y-1">
-              <Label htmlFor="note">Ghi chú (tùy chọn)</Label>
+              <Label htmlFor="note">{tr("Ghi chú (tùy chọn)")}</Label>
               <Textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="min-h-16" />
             </div>
 
             <fieldset className="space-y-2 text-sm">
-              <legend className="mb-1 font-medium">Thanh toán</legend>
-              <label className="flex items-center gap-2"><input type="radio" name="pay" checked={payment === "cod"} onChange={() => setPayment("cod")} /> Thanh toán khi nhận hàng (COD)</label>
+              <legend className="mb-1 font-medium">{tr("Thanh toán")}</legend>
+              <label className="flex items-center gap-2"><input type="radio" name="pay" checked={payment === "cod"} onChange={() => setPayment("cod")} /> {tr("Thanh toán khi nhận hàng (COD)")}</label>
               {onlineMethod && (
                 <label className="flex items-center gap-2">
                   <input type="radio" name="pay" checked={payment === onlineMethod} onChange={() => setPayment(onlineMethod)} />
-                  Thanh toán online {onlineMethod === "mock" ? "(thử nghiệm)" : `(${onlineMethod.toUpperCase()})`}
+                  {tr("Thanh toán online")} {onlineMethod === "mock" ? tr("(thử nghiệm)") : `(${onlineMethod.toUpperCase()})`}
                 </label>
               )}
             </fieldset>
 
             {error && <Alert kind="error">{error}</Alert>}
             <Button type="submit" size="lg" className="w-full" disabled={pending || blocked}>
-              {pending ? "Đang đặt hàng..." : "Đặt hàng"}
+              {pending ? tr("Đang đặt hàng...") : tr("Đặt hàng")}
             </Button>
           </form>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Đơn hàng của bạn</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{tr("Đơn hàng của bạn")}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           {rows.map((r) => (
             <div key={r.listingId} className="space-y-1 border-b pb-2 text-sm">
@@ -203,24 +206,24 @@ export function CheckoutForm({
                   value={r.quantity}
                   onChange={(e) => setQuantity(r.listingId, Number(e.target.value))}
                   className="h-7 w-20"
-                  aria-label={`Số lượng ${r.title}`}
+                  aria-label={`${tr("Số lượng")} ${r.title}`}
                 />
-                <span>{r.unit}</span>
-                <button type="button" className="ml-auto text-xs underline" onClick={() => removeItem(r.listingId)}>Xóa</button>
+                <span>{label(String(r.unit ?? ""))}</span>
+                <button type="button" className="ml-auto text-xs underline" onClick={() => removeItem(r.listingId)}>{tr("Xóa")}</button>
               </div>
-              {r.unavailable && <p className="text-xs text-destructive">Sản phẩm này không còn bán hoặc đã hết hàng. Hãy xóa khỏi giỏ.</p>}
-              {r.over && !r.unavailable && <p className="text-xs text-destructive">Chỉ còn {r.stock} {r.unit}. Hãy giảm số lượng.</p>}
-              {r.changed && <p className="text-xs text-amber-700">Giá đã được cập nhật.</p>}
+              {r.unavailable && <p className="text-xs text-destructive">{tr("Sản phẩm này không còn bán hoặc đã hết hàng. Hãy xóa khỏi giỏ.")}</p>}
+              {r.over && !r.unavailable && <p className="text-xs text-destructive">{tr("Chỉ còn")} {r.stock} {label(String(r.unit ?? ""))}{tr(". Hãy giảm số lượng.")}</p>}
+              {r.changed && <p className="text-xs text-amber-700">{tr("Giá đã được cập nhật.")}</p>}
             </div>
           ))}
-          <div className="flex justify-between text-sm"><span>Tạm tính</span><span>{formatVND(subtotal)}</span></div>
-          <div className="flex justify-between text-sm"><span>Phí vận chuyển</span><span>{fee === 0 ? "Miễn phí" : formatVND(fee)}</span></div>
+          <div className="flex justify-between text-sm"><span>{tr("Tạm tính")}</span><span>{formatVND(subtotal)}</span></div>
+          <div className="flex justify-between text-sm"><span>{tr("Phí vận chuyển")}</span><span>{fee === 0 ? tr("Miễn phí") : formatVND(fee)}</span></div>
           <div className="flex justify-between border-t pt-3 text-lg font-bold">
-            <span>Tổng cộng</span>
+            <span>{tr("Tổng cộng")}</span>
             <span className="text-primary">{formatVND(subtotal + fee)}</span>
           </div>
-          <p className="text-xs text-muted-foreground">Giá và phí vận chuyển cuối cùng do máy chủ tính lại khi đặt hàng.</p>
-          {cartTotal(items) !== subtotal && <Alert kind="info">Một số giá đã thay đổi so với lúc bạn thêm vào giỏ.</Alert>}
+          <p className="text-xs text-muted-foreground">{tr("Giá và phí vận chuyển cuối cùng do máy chủ tính lại khi đặt hàng.")}</p>
+          {cartTotal(items) !== subtotal && <Alert kind="info">{tr("Một số giá đã thay đổi so với lúc bạn thêm vào giỏ.")}</Alert>}
         </CardContent>
       </Card>
     </div>

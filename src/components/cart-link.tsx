@@ -1,17 +1,20 @@
 "use client";
+import {useI18n} from "@/lib/i18n/client";
 
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
 import { cartCount, useCartHydrated, useCartStore } from "@/lib/cart-store";
 
 export function CartLink() {
+  const {t:tr}=useI18n();
+
   const hydrated = useCartHydrated();
   const items = useCartStore((s) => s.items);
   const n = hydrated ? cartCount(items) : 0;
   return (
     <Link
       href="/cart"
-      aria-label={`Giỏ hàng${n ? `, ${n} sản phẩm` : ""}`}
+      aria-label={`${tr("Giỏ hàng")}${n ? `, ${n} ${tr("sản phẩm")}` : ""}`}
       className="relative inline-flex size-9 items-center justify-center rounded-lg hover:bg-muted"
     >
       <ShoppingCart className="size-5" />

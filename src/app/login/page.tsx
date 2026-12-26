@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
+import {i18n} from "@/lib/i18n/server";
+
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Đăng nhập" };
+export async function generateMetadata(){
+  const {t:tr}=await i18n();
+return { title: tr("Đăng nhập") };}
 
 export default function LoginPage() {
   return (

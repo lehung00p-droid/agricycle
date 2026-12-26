@@ -1,19 +1,22 @@
+import {i18n} from "@/lib/i18n/server";
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin } from "lucide-react";
-import { formatVND } from "@/lib/format";
+import { MapPin,Wheat } from "lucide-react";
+
 import { publicImageUrl } from "@/lib/queries";
 import type { ListingCard as Listing } from "@/lib/types";
 import { Badge, Skeleton } from "@/components/ui/form";
 
-export function ListingCardView({ item, priority = false }: { item: Listing; priority?: boolean }) {
+export async function ListingCardView({ item, priority = false }: { item: Listing; priority?: boolean }) {
+  const {t:tr,formatVND,label}=await i18n();
+
   const src = publicImageUrl(item.image_url, "listings");
   return (
     <Link
       href={`/browse/${item.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="product group flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+      <div className="relative aspect-[3/2] overflow-hidden bg-muted">
         {src ? (
           <Image
             src={src}
@@ -24,18 +27,18 @@ export function ListingCardView({ item, priority = false }: { item: Listing; pri
             priority={priority}
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-4xl" aria-hidden>🌾</div>
+          <div className="flex h-full items-center justify-center text-4xl" aria-hidden><Wheat size={44}/></div>
         )}
         {item.stock <= 0 && (
-          <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-xs font-medium text-white">Hết hàng</span>
+          <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-xs font-medium text-white">{tr("Hết hàng")}</span>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="flex flex-1 flex-col gap-2 p-4">
         <h3 className="line-clamp-2 text-sm font-medium leading-snug transition-colors group-hover:text-primary sm:text-base">
           {item.title}
         </h3>
         <p className="text-base font-bold text-primary sm:text-lg">
-          {formatVND(item.price)} <span className="text-xs font-normal text-muted-foreground sm:text-sm">/ {item.unit}</span>
+          {formatVND(item.price)} <span className="text-xs font-normal text-muted-foreground sm:text-sm">/ {label(String(item.unit ?? ""))}</span>
         </p>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
           {item.categories?.name && <Badge>{item.categories.name}</Badge>}

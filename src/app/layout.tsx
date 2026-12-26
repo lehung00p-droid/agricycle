@@ -1,3 +1,8 @@
+import { cookies } from "next/headers";
+import { i18n } from "@/lib/i18n/server";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { ToastProvider } from "@/components/ui/toast";
+import { Workspace } from "@/components/domain/workspace";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -28,30 +33,34 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2f8f4e",
+  themeColor: "#153e35",
   width: "device-width",
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const {locale,t}=await i18n();
+  const dark=(await cookies()).get("agri-theme")?.value==="dark";
   return (
-    <html lang="vi">
+    <html lang={locale} className={dark?"dark":undefined}>
       <body className={cn("flex min-h-screen flex-col font-sans antialiased", geistSans.variable, geistMono.variable)}>
+        <LocaleProvider value={locale}><ToastProvider>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2"
+          className="skip-link"
         >
-          Bỏ qua điều hướng
+          {t("Bỏ qua điều hướng")}
         </a>
-        <SiteHeader />
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-          {children}
+        <SiteHeader dark={dark}/>
+        <main id="main" className="shell page flex-1">
+          <Workspace>{children}</Workspace>
         </main>
         <SiteFooter />
+        </ToastProvider></LocaleProvider>
       </body>
     </html>
   );

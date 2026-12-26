@@ -1,8 +1,11 @@
+import {i18n} from "@/lib/i18n/server";
 import { Skeleton } from "@/components/ui/form";
 
-export default function Loading() {
+export default async function Loading() {
+  const {t:tr}=await i18n();
+
   return (
-    <div className="grid gap-6 md:grid-cols-2" role="status" aria-busy="true" aria-label="Đang tải sản phẩm">
+    <div className="grid gap-6 md:grid-cols-2" role="status" aria-busy="true" aria-label={tr("Đang tải sản phẩm")}>
       <Skeleton className="aspect-[4/3] w-full rounded-xl" />
       <div className="space-y-4">
         <Skeleton className="h-8 w-3/4" />

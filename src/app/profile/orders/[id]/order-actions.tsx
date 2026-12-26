@@ -1,4 +1,5 @@
 "use client";
+import {useI18n} from "@/lib/i18n/client";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -8,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, Textarea } from "@/components/ui/form";
 
 export function OrderActions({ orderId, canCancel }: { orderId: string; canCancel: boolean }) {
+  const {t:tr,label}=useI18n();
+
   const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
   const [pending, start] = useTransition();
@@ -21,15 +24,15 @@ export function OrderActions({ orderId, canCancel }: { orderId: string; canCance
             variant="destructive"
             disabled={pending}
             onClick={() => {
-              if (!window.confirm("Hủy các sản phẩm đang chờ xác nhận trong đơn này?")) return;
+              if (!window.confirm(tr("Hủy các sản phẩm đang chờ xác nhận trong đơn này?"))) return;
               start(async () => {
                 const res = await cancelOrder(orderId);
-                setMsg(res.ok ? { kind: "success", text: "Đã hủy các sản phẩm đang chờ xác nhận." } : { kind: "error", text: res.error });
+                setMsg(res.ok ? { kind: "success", text: tr("Đã hủy các sản phẩm đang chờ xác nhận.") } : { kind: "error", text: res.error });
                 if (res.ok) router.refresh();
               });
             }}
           >
-            Hủy các mục chờ xác nhận
+            {tr("Hủy các mục chờ xác nhận")}
           </Button>
         )}
         <Button
@@ -39,7 +42,7 @@ export function OrderActions({ orderId, canCancel }: { orderId: string; canCance
             start(async () => {
               const res = await getReorderItems(orderId);
               if (!res.ok || !res.data) {
-                setMsg({ kind: "error", text: res.ok ? "Không thể mua lại." : res.error });
+                setMsg({ kind: "error", text: res.ok ? tr("Không thể mua lại.") : res.error });
                 return;
               }
               res.data.lines.forEach((l) =>
@@ -48,26 +51,28 @@ export function OrderActions({ orderId, canCancel }: { orderId: string; canCance
                   l.quantity
                 )
               );
-              if (res.data.lines.length === 0) setMsg({ kind: "error", text: "Các sản phẩm trong đơn này hiện không còn bán." });
+              if (res.data.lines.length === 0) setMsg({ kind: "error", text: tr("Các sản phẩm trong đơn này hiện không còn bán.") });
               else {
                 setMsg({
                   kind: "success",
-                  text: `Đã thêm ${res.data.lines.length} sản phẩm vào giỏ${res.data.skipped ? ` (bỏ qua ${res.data.skipped} sản phẩm không còn bán)` : ""}.`,
+                  text: `${tr("Đã thêm")} ${res.data.lines.length} ${tr("sản phẩm vào giỏ")}${res.data.skipped ? ` (${tr("bỏ qua")} ${res.data.skipped} ${tr("sản phẩm không còn bán")})` : ""}.`,
                 });
                 router.push("/cart");
               }
             })
           }
         >
-          Mua lại
+          {tr("Mua lại")}
         </Button>
       </div>
-      {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+      {msg && <Alert kind={msg.kind}>{label(String(msg.text ?? ""))}</Alert>}
     </div>
   );
 }
 
 export function ConfirmReceivedButton({ itemId, orderId }: { itemId: string; orderId: string }) {
+  const {t:tr}=useI18n();
+
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +89,7 @@ export function ConfirmReceivedButton({ itemId, orderId }: { itemId: string; ord
           })
         }
       >
-        Đã nhận hàng
+        {tr("Đã nhận hàng")}
       </Button>
       {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
@@ -92,6 +97,8 @@ export function ConfirmReceivedButton({ itemId, orderId }: { itemId: string; ord
 }
 
 export function ReviewForm({ itemId, orderId }: { itemId: string; orderId: string }) {
+  const {t:tr}=useI18n();
+
   const router = useRouter();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -112,7 +119,7 @@ export function ReviewForm({ itemId, orderId }: { itemId: string; orderId: strin
       }}
     >
       <fieldset className="flex items-center gap-1">
-        <legend className="sr-only">Số sao</legend>
+        <legend className="sr-only">{tr("Số sao")}</legend>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
@@ -126,14 +133,16 @@ export function ReviewForm({ itemId, orderId }: { itemId: string; orderId: strin
           </button>
         ))}
       </fieldset>
-      <Textarea aria-label="Nhận xét" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="Nhận xét của bạn (tùy chọn)" className="min-h-16" />
+      <Textarea aria-label={tr("Nhận xét")} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder={tr("Nhận xét của bạn (tùy chọn)")} className="min-h-16" />
       {error && <Alert kind="error">{error}</Alert>}
-      <Button type="submit" size="sm" disabled={pending}>Gửi đánh giá</Button>
+      <Button type="submit" size="sm" disabled={pending}>{tr("Gửi đánh giá")}</Button>
     </form>
   );
 }
 
 export function ReplacementLink({orderId}:{orderId:string}) {
+  const {t:tr}=useI18n();
+
   const [pending,start]=useTransition();
   const [message,setMessage]=useState("");
   return <div>
@@ -141,7 +150,7 @@ export function ReplacementLink({orderId}:{orderId:string}) {
       const result=await replacementLink(orderId);
       if (result.ok && result.data) window.location.assign(result.data.url);
       else if (!result.ok) setMessage(result.error);
-    })}>Lấy liên kết theo tổng mới</Button>
+    })}>{tr("Lấy liên kết theo tổng mới")}</Button>
     {message && <p role="alert">{message}</p>}
   </div>;
 }

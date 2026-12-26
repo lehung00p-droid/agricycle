@@ -1,3 +1,4 @@
+import {i18n} from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MapPin, Star } from "lucide-react";
@@ -5,7 +6,7 @@ import { getSession } from "@/lib/auth";
 import { getListing, getListingCoords, getProfilesByIds, getRatingSummary, getReviews, publicImageUrl } from "@/lib/queries";
 import { locateListing } from "@/lib/geo";
 import { ListingLocationMap } from "@/components/map/listing-location";
-import { formatDate, formatVND } from "@/lib/format";
+
 import { ImageGallery } from "@/components/image-gallery";
 import { AddToCart } from "@/components/add-to-cart";
 import { ReportButton } from "@/components/report-button";
@@ -15,9 +16,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params: paramsPromise }: Props): Promise<Metadata> {
+  const {t:tr,formatVND}=await i18n();
+
   const params = await paramsPromise;
   const l = await getListing(params.id);
-  if (!l) return { title: "Không tìm thấy tin đăng" };
+  if (!l) return { title: tr("Không tìm thấy tin đăng") };
   const img = publicImageUrl(l.listing_images[0]?.path ?? l.image_url);
   const desc = (l.description || `${l.title} – ${formatVND(l.price)}/${l.unit}`).slice(0, 160);
   return {
@@ -29,6 +32,8 @@ export async function generateMetadata({ params: paramsPromise }: Props): Promis
 }
 
 export default async function ListingPage({ params: paramsPromise }: Props) {
+  const {t:tr,formatVND,label,formatDate}=await i18n();
+
   const params = await paramsPromise;
   const listing = await getListing(params.id);
   if (!listing) notFound();
@@ -80,11 +85,11 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
           {listingRating.count > 0 && (
             <p className="flex items-center gap-1 text-sm text-muted-foreground">
               <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
-              {listingRating.avg.toFixed(1)} ({listingRating.count} đánh giá)
+              {listingRating.avg.toFixed(1)} ({listingRating.count} {tr("đánh giá)")}
             </p>
           )}
           <p className="text-3xl font-bold text-primary">
-            {formatVND(listing.price)} <span className="text-base font-normal text-muted-foreground">/ {listing.unit}</span>
+            {formatVND(listing.price)} <span className="text-base font-normal text-muted-foreground">/ {label(String(listing.unit ?? ""))}</span>
           </p>
           {listing.region && (
             <p className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -94,7 +99,7 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
         </div>
 
         {unavailable ? (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Tin đăng này hiện không mở bán.</p>
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{tr("Tin đăng này hiện không mở bán.")}</p>
         ) : (
           <AddToCart
             listingId={listing.id}
@@ -112,26 +117,26 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
 
         {listing.description && (
           <section aria-labelledby="desc">
-            <h2 id="desc" className="mb-1 font-semibold">Mô tả</h2>
+            <h2 id="desc" className="mb-1 font-semibold">{tr("Mô tả")}</h2>
             <p className="whitespace-pre-line text-sm text-muted-foreground">{listing.description}</p>
           </section>
         )}
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Người bán</CardTitle>
+            <CardTitle className="text-base">{tr("Người bán")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
-            <p className="font-medium">{farmer?.full_name ?? "Nông dân"}</p>
+            <p className="font-medium">{farmer?.full_name ?? tr("Nông dân")}</p>
             {farmerRating.count > 0 ? (
               <p className="flex items-center gap-1 text-muted-foreground">
                 <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
-                {farmerRating.avg.toFixed(1)} trung bình ({farmerRating.count} đánh giá)
+                {farmerRating.avg.toFixed(1)} {tr("trung bình (")}{farmerRating.count} {tr("đánh giá)")}
               </p>
             ) : (
-              <p className="text-muted-foreground">Chưa có đánh giá</p>
+              <p className="text-muted-foreground">{tr("Chưa có đánh giá")}</p>
             )}
-            <p className="text-xs text-muted-foreground">Đăng ngày {formatDate(listing.created_at)}</p>
+            <p className="text-xs text-muted-foreground">{tr("Đăng ngày")} {formatDate(listing.created_at)}</p>
           </CardContent>
         </Card>
 
@@ -139,15 +144,15 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
       </div>
 
       <section className="lg:col-span-2" aria-labelledby="vi-tri">
-        <h2 id="vi-tri" className="mb-3 text-lg font-semibold">Vị trí giao nhận</h2>
-        {location ? <ListingLocationMap location={location} sellerName={farmer?.full_name ?? "Nông dân"} region={listing.region} />
-          : <p>{coords === null ? "Không tải được vị trí. Vui lòng thử lại." : "Người bán chưa chia sẻ vị trí trên bản đồ."}</p>}
+        <h2 id="vi-tri" className="mb-3 text-lg font-semibold">{tr("Vị trí giao nhận")}</h2>
+        {location ? <ListingLocationMap location={location} sellerName={farmer?.full_name ?? tr("Nông dân")} region={listing.region} />
+          : <p>{coords === null ? tr("Không tải được vị trí. Vui lòng thử lại.") : tr("Người bán chưa chia sẻ vị trí trên bản đồ.")}</p>}
       </section>
 
       <section className="lg:col-span-2" aria-labelledby="reviews">
-        <h2 id="reviews" className="mb-3 text-lg font-semibold">Đánh giá từ người mua</h2>
+        <h2 id="reviews" className="mb-3 text-lg font-semibold">{tr("Đánh giá từ người mua")}</h2>
         {reviews.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Chưa có đánh giá nào.</p>
+          <p className="text-sm text-muted-foreground">{tr("Chưa có đánh giá nào.")}</p>
         ) : (
           <ul className="space-y-3">
             {reviews.map((r) => (

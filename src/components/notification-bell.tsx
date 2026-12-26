@@ -1,4 +1,5 @@
 "use client";
+import {useI18n} from "@/lib/i18n/client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -7,6 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 
 /** Chuông thông báo: đếm chưa đọc + cập nhật tức thời qua Supabase Realtime. */
 export function NotificationBell({ userId }: { userId: string }) {
+  const {t:tr}=useI18n();
+
   const [count, setCount] = useState(0);
 
   useEffect(() => {
@@ -40,7 +43,7 @@ export function NotificationBell({ userId }: { userId: string }) {
   return (
     <Link
       href="/notifications"
-      aria-label={`Thông báo${count ? `, ${count} chưa đọc` : ""}`}
+      aria-label={`${tr("Thông báo")}${count ? `, ${count} ${tr("chưa đọc")}` : ""}`}
       className="relative inline-flex size-9 items-center justify-center rounded-lg hover:bg-muted"
     >
       <Bell className="size-5" />
