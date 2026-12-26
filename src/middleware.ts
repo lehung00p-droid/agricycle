@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { decideAccess, isProtectedPath } from "@/lib/route-access";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
 const SENSITIVE = ["/login", "/register", "/forgot-password", "/auth/", "/api/"];
 
@@ -19,7 +19,7 @@ export async function middleware(request: NextRequest) {
   const sensitive = SENSITIVE.some((p) => pathname === p || pathname.startsWith(p));
   if (sensitive && request.method !== "GET" && request.method !== "HEAD") {
     const ip = clientIp(request.headers);
-    const rl = rateLimit(`mw:${ip}:${pathname}`, 30, 60_000);
+    const rl = await checkRateLimit(`mw:${ip}:${pathname}`, 30, 60_000);
     if (!rl.ok) {
       return new NextResponse("Quá nhiều yêu cầu. Vui lòng thử lại sau.", {
         status: 429,

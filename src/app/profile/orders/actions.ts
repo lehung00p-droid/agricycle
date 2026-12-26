@@ -9,14 +9,14 @@ import { logger } from "@/lib/logger";
 
 import { enabledOnlineMethod } from "@/lib/payments";
 import { issuePayOSLink, tryRetireAfterCancel } from "@/lib/payments/intents";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function replacementLink(orderId:string): Promise<ActionResult<{url:string}>> {
   const unavailable = {ok:false as const,error:"Chưa thể cấp liên kết mới. Nếu đã chuyển khoản, vui lòng chờ đối soát."};
   if (!UUID.test(orderId) || enabledOnlineMethod() !== "payos") return unavailable;
   const db = await createClient();
   const {data:{user}} = await db.auth.getUser();
-  if (!user || !rateLimit("replacement:"+user.id,5,60000).ok) return unavailable;
+  if (!user || !(await checkRateLimit("replacement:"+user.id,5,60000)).ok) return unavailable;
   const {data} = await db.from("orders").select("id").eq("id",orderId).eq("buyer_id",user.id)
     .eq("status","pending").eq("payment_status","unpaid").eq("payment_method","payos")
     .eq("reconciliation_hold",false).gt("obligation_version",1).maybeSingle();

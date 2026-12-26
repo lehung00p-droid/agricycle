@@ -7,7 +7,7 @@ import { friendlyDbError, type ActionResult } from "@/lib/action-result";
 import { enabledOnlineMethod, getProvider } from "@/lib/payments";
 import { emailUser, templates } from "@/lib/email";
 import { formatVND, shortId } from "@/lib/format";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { issuePayOSLink } from "@/lib/payments/intents";
 import { getSiteUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -49,7 +49,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: "Vui lòng đăng nhập để đặt hàng." };
 
-  const rl = rateLimit(`order:${auth.user.id}`, 10, 60_000);
+  const rl = await checkRateLimit(`order:${auth.user.id}`, 10, 60_000);
   if (!rl.ok) return { ok: false, error: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút." };
 
   if (v.paymentMethod !== "cod" && (!hasServiceRole() || enabledOnlineMethod() !== v.paymentMethod)) {
