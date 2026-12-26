@@ -120,7 +120,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
           <Input name="max" type="number" min={0} defaultValue={max} placeholder={tr("Giá đến")} aria-label={tr("Giá cao nhất")} />
         </div>
         <div className="flex gap-2">
-          <Input name="maxMoisture" type="number" min={0} max={100} defaultValue={maxMoisture} placeholder={tr("Độ ẩm tối đa (%)")} aria-label={tr("Độ ẩm tối đa (%)")} />
+          <Input name="maxMoisture" type="number" min={0} max={100} defaultValue={maxMoisture} placeholder={tr("Độ ẩm %")} aria-label={tr("Độ ẩm tối đa (%)")} />
           <Input name="minQty" type="number" min={1} defaultValue={minQty} placeholder="MOQ" aria-label={tr("Số lượng tối thiểu (MOQ)")} />
         </div>
         <label className="flex items-center gap-2 text-xs">
@@ -174,7 +174,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
           </div>
           <div className="map-caption">
             {!error && (coords === null ? tr("Không tải được vị trí. Vui lòng thử lại.") :
-              <>{tr("Có")} {points.length}/{items.length} {tr("tin trong trang này chia sẻ khu vực gần đúng. Xem danh sách để thấy cả tin không có vị trí.")}</>)}
+              <>{tr("Có")} {points.filter((p) => p.kind === "seller").length}/{items.length} {tr("tin trong trang này chia sẻ khu vực gần đúng. Xem danh sách để thấy cả tin không có vị trí.")}{points.some((p) => p.kind === "hub") && <> · +{points.filter((p) => p.kind === "hub").length} {tr("điểm tập kết")}</>}</>)}
             {total>MAP_LIMIT&&<> · {MAP_LIMIT}/{total}</>}
           </div>
           {!full&&<div className="map-results">

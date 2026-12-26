@@ -916,5 +916,7 @@ export const english = {
   "Đã lấy hàng": "Picked up",
   "Đang vận chuyển": "In transit",
   "Đã giao hàng": "Delivered",
-  "Sự cố vận chuyển": "Exception"
+  "Sự cố vận chuyển": "Exception",
+  "Độ ẩm %": "Moisture %",
+  "điểm tập kết": "collection hubs"
 } as const;

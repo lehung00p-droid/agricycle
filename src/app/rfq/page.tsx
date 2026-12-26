@@ -53,7 +53,7 @@ export default async function RfqListPage({ searchParams }: { searchParams: Prom
             <tr key={r.id}>
               <td>
                 <strong>{r.listings?.title ?? r.listing_id.slice(0, 8)}</strong>
-                <small>{formatDateTime(r.created_at)}</small>
+                <small className="block text-xs text-muted-foreground">{formatDateTime(r.created_at)}</small>
               </td>
               <td>{r.requested_qty} {unit(r.listings?.unit ?? "kg")}</td>
               <td>{formatVND(Number(r.target_unit_price))}</td>

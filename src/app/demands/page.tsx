@@ -65,7 +65,7 @@ export default async function DemandsPage() {
               <p className="text-sm text-muted-foreground">
                 {d.categories?.name ? `${d.categories.name} · ` : ""}
                 {formatKg(Number(d.quantity_kg), 0)} kg
-                {d.max_moisture_pct != null ? ` · ${t("Độ ẩm tối đa (%)")} ${d.max_moisture_pct}%` : ""}
+                {d.max_moisture_pct != null ? ` · ${t("Độ ẩm")} ≤ ${d.max_moisture_pct}%` : ""}
               </p>
               <p className="text-sm font-medium text-primary">
                 {d.target_price_per_kg ? `${formatVND(Number(d.target_price_per_kg))} / kg` : t("Thương lượng")}
