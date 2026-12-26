@@ -7,8 +7,12 @@ export async function SiteFooter(){
  return <footer className="ac-footer"><div className="shell">
   <div><Brand/><p>© {new Date().getFullYear()} AgriCycle</p></div>
   <nav><Link href="/browse">{t("Chợ phụ phẩm")}</Link><Link href="/leaderboard">{t("Xếp hạng")}</Link>
+  <Link href="/carbon">{t("Phân tích Carbon & Báo cáo ESG")}</Link>
+  <Link href="/ai">{t("Trí tuệ nông nghiệp AI")}</Link>
   <Link href="/phuong-phap-tinh">{t("Cách tính CO₂e")}</Link></nav>
-  <nav><Link href="/terms">{t("Điều khoản sử dụng")}</Link><Link href="/privacy">{t("Chính sách bảo mật")}</Link></nav>
+  <nav><Link href="/knowledge">{t("Trung tâm tri thức tuần hoàn")}</Link>
+  <Link href="/developers">{t("Tài liệu Open API v1")}</Link>
+  <Link href="/terms">{t("Điều khoản sử dụng")}</Link><Link href="/privacy">{t("Chính sách bảo mật")}</Link></nav>
   {(SITE.operator||SITE.email||SITE.phone||SITE.address)&&<address>{SITE.operator}
   {SITE.email&&<a href={"mailto:"+SITE.email}>{SITE.email}</a>}
   {SITE.phone&&<a href={"tel:"+SITE.phone}>{SITE.phone}</a>}{SITE.address}</address>}
