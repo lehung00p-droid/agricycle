@@ -11,7 +11,7 @@ export type MapPoint = {
   id: string;
   lat: number;
   lng: number;
-  kind: "seller" | "buyer";
+  kind: "seller" | "buyer" | "hub";
   title: string;
   subtitle?: string;
   href?: string;
@@ -22,7 +22,7 @@ const icon=(color:string)=>L.divIcon({
   className:"map-pin",iconSize:[32,38],iconAnchor:[16,38],popupAnchor:[0,-34],
   html:'<svg viewBox="0 0 32 38" aria-hidden="true"><path d="M16 37C12 31 1 22 1 15a15 15 0 1 1 30 0c0 7-11 16-15 22Z" fill="'+color+'" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="white"/></svg>'
 });
-const ICONS={seller:icon("#164d41"),buyer:icon("#98590c")};
+const ICONS={seller:icon("#164d41"),buyer:icon("#98590c"),hub:icon("#8a5a14")};
 
 const VIETNAM_MAX_BOUNDS: L.LatLngBoundsExpression = [
   [8.0, 102.0],

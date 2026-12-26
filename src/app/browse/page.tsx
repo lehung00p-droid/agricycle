@@ -5,6 +5,7 @@ import {Grid2X2, Map as MapIcon, Expand, Columns2} from "lucide-react";
 
 import Link from "next/link";
 import { getCategories, getListingCoords, searchListings, PAGE_SIZE } from "@/lib/queries";
+import { createClient } from "@/lib/supabase/server";
 import { locateListing } from "@/lib/geo";
 
 import { DynamicMap } from "@/components/map/dynamic-map";
@@ -53,21 +54,37 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
     searchListings({ q, category: category || undefined, region, min, max, maxMoisture, minQty, verifiedOnly, sort, page, pageSize: isMap ? MAP_LIMIT : undefined }),
   ]);
 
-  const coords = isMap ? await getListingCoords(items.map((i) => i.id)) : new Map();
+  const [coords, hubRows] = isMap
+    ? await Promise.all([
+        getListingCoords(items.map((i) => i.id)),
+        (await createClient()).from("collection_hubs").select("id, name, region, area_lat, area_lng, capacity_tons").eq("verified", true).limit(50),
+      ])
+    : [new Map(), { data: [] as { id: string; name: string; region: string; area_lat: number; area_lng: number; capacity_tons: number | null }[] }];
   const points = isMap
-    ? items.flatMap((it) => {
-        const loc = locateListing(coords?.get(it.id));
-        if (!loc) return [];
-        return {
-          id: it.id,
-          kind: "seller" as const,
-          lat: loc.lat,
-          lng: loc.lng,
-          title: it.title + tr("· Khu vực gần đúng"),
-          subtitle: `${formatVND(it.price)} / ${it.unit}${it.region ? ` · ${it.region}` : ""}`,
-          href: `/browse/${it.id}`,
-        };
-      })
+    ? [
+        ...items.flatMap((it) => {
+          const loc = locateListing(coords?.get(it.id));
+          if (!loc) return [];
+          return [{
+            id: it.id,
+            kind: "seller" as const,
+            lat: loc.lat,
+            lng: loc.lng,
+            title: it.title + tr("· Khu vực gần đúng"),
+            subtitle: `${formatVND(it.price)} / ${it.unit}${it.region ? ` · ${it.region}` : ""}`,
+            href: `/browse/${it.id}`,
+          }];
+        }),
+        ...((hubRows.data ?? []).map((h) => ({
+          id: `hub-${h.id}`,
+          kind: "hub" as const,
+          lat: Number(h.area_lat),
+          lng: Number(h.area_lng),
+          title: String(h.name),
+          subtitle: `${h.region}${h.capacity_tons ? ` · ${h.capacity_tons} t` : ""}`,
+          href: "/logistics",
+        }))),
+      ]
     : [];
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));

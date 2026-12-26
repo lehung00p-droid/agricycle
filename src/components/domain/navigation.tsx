@@ -27,8 +27,8 @@ export function Navigation({links,role,dark}:{links:NavItem[];role:string;dark:b
  const lang=()=>{write("agri-locale",locale==="vi"?"en":"vi");window.location.reload()};
  const navItems=(items:NavItem[])=>items.map(([href,name])=><Link href={href} key={href} onClick={close}
    aria-current={pathname===href?"page":undefined}>{t(name)}</Link>);
- const account:NavItem[]=role?[["/dashboard","Tổng quan"],["/organizations","Tổ chức & Hợp tác xã"],["/demands","Bảng nhu cầu thu mua"],["/rfq","Yêu cầu báo giá (RFQ)"],["/messages","Tin nhắn"],["/profile","Hồ sơ"],["/profile/orders","Đơn mua"],["/notifications","Thông báo"]]:[["/organizations","Tổ chức & Hợp tác xã"],["/demands","Bảng nhu cầu thu mua"],["/login","Đăng nhập"],["/register","Đăng ký"]];
- if(role==="farmer"||role==="admin") account.push(["/farmer/listings","Tin của tôi"],["/farmer/orders","Đơn cần xử lý"],["/farmer/create","Đăng tin"]);
+ const account:NavItem[]=role?[["/dashboard","Tổng quan"],["/organizations","Tổ chức & Hợp tác xã"],["/demands","Bảng nhu cầu thu mua"],["/rfq","Yêu cầu báo giá (RFQ)"],["/messages","Tin nhắn"],["/logistics","Hạ tầng thu gom & Logistics"],["/profile","Hồ sơ"],["/profile/orders","Đơn mua"],["/notifications","Thông báo"]]:[["/organizations","Tổ chức & Hợp tác xã"],["/demands","Bảng nhu cầu thu mua"],["/logistics","Hạ tầng thu gom & Logistics"],["/login","Đăng nhập"],["/register","Đăng ký"]];
+ if(role==="farmer"||role==="admin") account.push(["/farmer/listings","Tin của tôi"],["/farmer/orders","Đơn cần xử lý"],["/farmer/create","Đăng tin"],["/farmer/batches","Lô nguyên liệu & QR Passport"]);
  if(role==="admin")account.push(["/admin","Quản trị"],["/admin/reconciliation","Đối soát"]);
  const all=[...links,...account];
  return <>

@@ -7,7 +7,7 @@ import {ChartNoAxesCombined,Users,Package,Scale,Flag,Layers,UserRound,ReceiptTex
 type Entry=[string,Message,typeof Scale];
 const areas:Record<string,[Message,Entry[]]>={
  admin:["Quản trị",[["/admin","Tổng quan",ChartNoAxesCombined],["/admin/reconciliation","Đối soát",Scale],["/admin/users","Người dùng",Users],["/admin/listings","Tin đăng",Package],["/admin/reports","Báo cáo",Flag],["/admin/categories","Danh mục",Layers]]],
- farmer:["Nông trại",[["/farmer/listings","Tin của tôi",Store],["/farmer/create","Đăng tin",Plus],["/farmer/orders","Đơn cần xử lý",Truck]]],
+ farmer:["Nông trại",[["/farmer/listings","Tin của tôi",Store],["/farmer/create","Đăng tin",Plus],["/farmer/orders","Đơn cần xử lý",Truck],["/farmer/batches","Lô nguyên liệu & QR Passport",Package]]],
  profile:["Tài khoản",[["/profile","Hồ sơ",UserRound],["/profile/orders","Đơn mua",ReceiptText],["/dashboard","Tổng quan",ChartNoAxesCombined]]],
 };
 export function Workspace({children}:{children:React.ReactNode}){

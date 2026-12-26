@@ -13,14 +13,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/form";
 import { buttonVariants } from "@/components/ui/button";
 import { ReplacementLink, ConfirmReceivedButton, OrderActions, ReviewForm } from "./order-actions";
+import { VEHICLE_RATES, type VehicleClass } from "@/modules/logistics/estimator";
 import type { OrderStatus } from "@/lib/types";
+
+const SHIPMENT_STATUS_LABEL = {
+  scheduled: "Đã lên lịch",
+  picked_up: "Đã lấy hàng",
+  in_transit: "Đang vận chuyển",
+  delivered: "Đã giao hàng",
+  exception: "Sự cố vận chuyển",
+} as const;
 
 export async function generateMetadata(){
   const {t:tr}=await i18n();
 return { title: tr("Chi tiết đơn hàng") };}
 
 export default async function OrderDetailPage({ params: paramsPromise, searchParams: searchParamsPromise }: { params: Promise<{ id: string }>; searchParams: Promise<{ placed?: string }> }) {
-  const {t:tr,formatDateTime,formatVND,formatKg,label}=await i18n();
+  const {locale,t:tr,formatDateTime,formatVND,formatKg,label}=await i18n();
 
   const params = await paramsPromise;
   const searchParams = await searchParamsPromise;
@@ -42,14 +51,18 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
   const items = itemRows ?? [];
   const itemIds = items.map((i) => i.id as string);
 
-  const [{ data: history }, { data: reviews }, farmers] = await Promise.all([
+  const [{ data: history }, { data: reviews }, { data: shipmentRows }, farmers] = await Promise.all([
     itemIds.length
       ? supabase.from("order_status_history").select("order_item_id, to_status, created_at").in("order_item_id", itemIds).order("created_at")
       : Promise.resolve({ data: [] as { order_item_id: string; to_status: string; created_at: string }[] }),
     itemIds.length ? supabase.from("reviews").select("order_item_id, rating, comment").in("order_item_id", itemIds) : Promise.resolve({ data: [] as { order_item_id: string; rating: number; comment: string | null }[] }),
+    itemIds.length
+      ? supabase.from("shipments").select("order_item_id, carrier_name, tracking_code, vehicle_class, estimated_distance_km, distance_method, estimated_cost_vnd, status").in("order_item_id", itemIds)
+      : Promise.resolve({ data: [] as { order_item_id: string; carrier_name: string | null; tracking_code: string | null; vehicle_class: string; estimated_distance_km: number | null; distance_method: string; estimated_cost_vnd: number | null; status: string }[] }),
     getProfilesByIds(items.map((i) => i.farmer_id as string)),
   ]);
   const reviewed = new Map((reviews ?? []).map((r) => [r.order_item_id as string, r]));
+  const shipments = new Map((shipmentRows ?? []).map((s) => [s.order_item_id as string, s]));
   const canCancel = items.some((i) => i.status === "pending");
   const co2Total = items.filter((i) => i.status === "completed" && i.carbon_counted).reduce((s, i) => s + Number(i.co2e_kg), 0);
   const needsPayment = order.payment_method !== "cod" && order.payment_status === "unpaid" && order.status !== "cancelled";
@@ -98,6 +111,9 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
             const hist = (history ?? []).filter((h) => h.order_item_id === it.id);
             const done = new Set(hist.map((h) => h.to_status as string));
             const review = reviewed.get(it.id as string);
+            const shipment = shipments.get(it.id as string);
+            const vehicleMeta = shipment ? VEHICLE_RATES[shipment.vehicle_class as VehicleClass] : undefined;
+            const shipmentStatusKey = shipment ? SHIPMENT_STATUS_LABEL[shipment.status as keyof typeof SHIPMENT_STATUS_LABEL] : undefined;
             return (
               <div key={it.id as string} className="space-y-2 border-b pb-4 last:border-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -123,6 +139,36 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
                   </ol>
                 ) : (
                   <p className="text-xs text-destructive">{tr("Sản phẩm này đã bị hủy.")}</p>
+                )}
+
+                {shipment && (
+                  <div className="rounded-lg border bg-muted/40 px-3 py-2 text-xs space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium">
+                        {tr("Vận đơn")}
+                        {shipment.carrier_name ? ` · ${shipment.carrier_name}` : ""}
+                      </span>
+                      <span className="rounded-full border bg-background px-2 py-0.5 font-medium">
+                        {shipmentStatusKey ? tr(shipmentStatusKey) : shipment.status}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground tabular-nums">
+                      {shipment.tracking_code && (
+                        <span>{tr("Mã vận đơn")}: <span className="font-mono text-foreground">{shipment.tracking_code}</span></span>
+                      )}
+                      {vehicleMeta && (
+                        <span>{tr("Loại xe")}: {locale === "en" ? vehicleMeta.labelEn : vehicleMeta.labelVi}</span>
+                      )}
+                      {shipment.estimated_distance_km != null && (
+                        <span>
+                          {tr("Cự ly ước tính")}: {formatKg(Number(shipment.estimated_distance_km), 1)} km ({shipment.distance_method === "road_route" ? tr("Đường bộ") : tr("Đường chim bay (ước tính)")})
+                        </span>
+                      )}
+                      {shipment.estimated_cost_vnd != null && (
+                        <span>{tr("Cước tham khảo")}: {formatVND(Number(shipment.estimated_cost_vnd))}</span>
+                      )}
+                    </div>
+                  </div>
                 )}
 
                 {st === "completed" && Number(it.co2e_kg) > 0 && (
