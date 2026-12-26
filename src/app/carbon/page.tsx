@@ -96,11 +96,11 @@ export default async function CarbonPage({
           </p>
           <p className="text-muted-foreground">
             {analytics?.methodology?.version_code ? `${analytics.methodology.version_code} · ` : ""}
-            {t("Số liệu được tính từ hệ số danh mục tham khảo và chỉ cộng 1 chiều (người bán) ở phạm vi toàn nền tảng.")}{" "}
-            <Link href="/phuong-phap-tinh" className="font-medium text-primary underline">
-              {t("Xem phương pháp tính")}
-            </Link>
+            {t("Số liệu được tính từ hệ số danh mục tham khảo và chỉ cộng 1 chiều (người bán) ở phạm vi toàn nền tảng.")}
           </p>
+          <Link href="/phuong-phap-tinh" className="inline-flex min-h-[44px] items-center font-medium text-primary underline">
+            {t("Xem phương pháp tính")}
+          </Link>
         </div>
       </div>
 
@@ -111,19 +111,19 @@ export default async function CarbonPage({
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="surface space-y-1">
               <p className="text-xs text-muted-foreground">{t("CO₂e ước tính giảm")}</p>
-              <p className="text-2xl font-bold text-primary tabular-nums">{formatKg(Number(analytics.summary.total_co2e_kg), 1)} kg</p>
+              <p className="whitespace-nowrap text-xl font-bold text-primary tabular-nums sm:text-2xl">{formatKg(Number(analytics.summary.total_co2e_kg), 1)} kg</p>
             </div>
             <div className="surface space-y-1">
               <p className="text-xs text-muted-foreground">{t("Khối lượng phụ phẩm thu hồi")}</p>
-              <p className="text-2xl font-bold tabular-nums">{formatKg(Number(analytics.summary.recovered_mass_kg), 0)} kg</p>
+              <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{formatKg(Number(analytics.summary.recovered_mass_kg), 0)} kg</p>
             </div>
             <div className="surface space-y-1">
               <p className="text-xs text-muted-foreground">{t("Hạng mục giao dịch hoàn thành")}</p>
-              <p className="text-2xl font-bold tabular-nums">{analytics.summary.completed_items}</p>
+              <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{analytics.summary.completed_items}</p>
             </div>
             <div className="surface space-y-1">
               <p className="text-xs text-muted-foreground">{t("Lô nguyên liệu đang truy xuất")}</p>
-              <p className="text-2xl font-bold tabular-nums">{analytics.summary.active_batches}</p>
+              <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{analytics.summary.active_batches}</p>
             </div>
           </div>
 

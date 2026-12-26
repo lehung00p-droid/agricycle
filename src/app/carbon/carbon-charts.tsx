@@ -15,10 +15,10 @@ export function MonthlyCarbonChart({ series }: { series: CarbonMonthlyPoint[] })
 
   const maxVal = Math.max(1, ...series.map((s) => Math.max(0, Number(s.co2e_kg))));
   const width = 680;
-  const height = 210;
+  const height = 224;
   const padL = 44;
   const padR = 16;
-  const padT = 18;
+  const padT = 30;
   const padB = 34;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
@@ -50,7 +50,7 @@ export function MonthlyCarbonChart({ series }: { series: CarbonMonthlyPoint[] })
             return (
               <g key={pt.month}>
                 <rect x={x} y={y} width={barW} height={Math.max(2, h)} rx={6} fill="#164d41" />
-                <text x={x + barW / 2} y={Math.max(padT + 10, y - 4)} textAnchor="middle" fontSize="10" fill="currentColor" fillOpacity="0.8">
+                <text x={x + barW / 2} y={y - 6} textAnchor="middle" fontSize="10" fill="currentColor" fillOpacity="0.85">
                   {formatKg(val, 0)}
                 </text>
                 <text x={x + barW / 2} y={height - 12} textAnchor="middle" fontSize="10" fill="currentColor" fillOpacity="0.65">
