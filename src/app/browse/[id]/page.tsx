@@ -3,9 +3,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MapPin, Star } from "lucide-react";
 import { getSession } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { getListing, getListingCoords, getProfilesByIds, getRatingSummary, getReviews, publicImageUrl } from "@/lib/queries";
 import { locateListing } from "@/lib/geo";
 import { ListingLocationMap } from "@/components/map/listing-location";
+import { FavoriteSupplierButton } from "@/components/domain/supplier-actions";
+import type { SupplierTrustScore } from "@/modules/organizations/types";
+import Link from "next/link";
 
 import { ImageGallery } from "@/components/image-gallery";
 import { AddToCart } from "@/components/add-to-cart";
@@ -38,14 +42,32 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
   const listing = await getListing(params.id);
   if (!listing) notFound();
 
-  const [coords, session, farmers, farmerRating, listingRating, reviews] = await Promise.all([
+  const supabase = await createClient();
+  const [coords, session, farmers, farmerRating, listingRating, reviews, trustRes] = await Promise.all([
     getListingCoords([listing.id]),
     getSession(),
     getProfilesByIds([listing.farmer_id]),
     getRatingSummary({ farmerId: listing.farmer_id }),
     getRatingSummary({ listingId: listing.id }),
     getReviews(listing.id),
+    supabase.rpc("get_supplier_trust_score", {
+      p_farmer_id: listing.organization_id ? null : listing.farmer_id,
+      p_org_id: listing.organization_id ?? null,
+    }),
   ]);
+  const trust = (trustRes.data ?? null) as SupplierTrustScore | null;
+  let isFavorited = false;
+  if (session && session.user.id !== listing.farmer_id) {
+    const col = listing.organization_id ? "organization_id" : "farmer_id";
+    const val = listing.organization_id ?? listing.farmer_id;
+    const { data: fav } = await supabase
+      .from("favorite_suppliers")
+      .select("id")
+      .eq("buyer_id", session.user.id)
+      .eq(col, val)
+      .maybeSingle();
+    isFavorited = Boolean(fav);
+  }
 
   const farmer = farmers.get(listing.farmer_id);
   const location = locateListing(coords?.get(listing.id));
@@ -124,10 +146,62 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
 
         <Card>
           <CardHeader>
+            <CardTitle className="text-base">{tr("Thông số B2B")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">{tr("Số lượng tối thiểu (MOQ)")}</span>
+              <span className="font-medium">{listing.min_order_qty ?? 1} {label(String(listing.unit ?? ""))}</span>
+            </div>
+            {listing.moisture_pct != null && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{tr("Độ ẩm")}</span>
+                <span className="font-medium">{listing.moisture_pct}%</span>
+              </div>
+            )}
+            {listing.packaging_type && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{tr("Quy cách đóng gói")}</span>
+                <span className="font-medium">{listing.packaging_type}</span>
+              </div>
+            )}
+            {listing.harvest_window && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{tr("Mùa thu hoạch")}</span>
+                <span className="font-medium">{listing.harvest_window}</span>
+              </div>
+            )}
+            {Array.isArray(listing.bulk_tiers) && listing.bulk_tiers.length > 0 && (
+              <div className="space-y-1 border-t pt-2">
+                <p className="font-medium">{tr("Bảng giá sỉ theo bậc")}</p>
+                {listing.bulk_tiers.map((tier, idx) => (
+                  <div key={idx} className="flex justify-between text-xs">
+                    <span>{tr("Từ số lượng")}: {tier.min_qty} {label(String(listing.unit ?? ""))}</span>
+                    <span className="font-semibold text-primary">{formatVND(tier.unit_price)} / {label(String(listing.unit ?? ""))}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle className="text-base">{tr("Người bán")}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <p className="font-medium">{farmer?.full_name ?? tr("Nông dân")}</p>
+          <CardContent className="space-y-2 text-sm">
+            <p className="font-medium">
+              {listing.organizations ? (
+                <Link href={`/organizations/${listing.organizations.slug}`} className="text-primary hover:underline">
+                  {listing.organizations.name}
+                </Link>
+              ) : (
+                farmer?.full_name ?? tr("Nông dân")
+              )}
+              {listing.organizations?.verification_status === "verified" && (
+                <span className="ml-2"><Badge>{tr("Đã xác minh")}</Badge></span>
+              )}
+            </p>
             {farmerRating.count > 0 ? (
               <p className="flex items-center gap-1 text-muted-foreground">
                 <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
@@ -136,7 +210,26 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
             ) : (
               <p className="text-muted-foreground">{tr("Chưa có đánh giá")}</p>
             )}
+            {trust && (
+              <p className="text-xs text-muted-foreground">
+                {tr("Điểm tin cậy minh bạch")}:{" "}
+                {trust.sufficient_data && trust.score !== null ? (
+                  <strong className="text-primary">{trust.score}/100 ({trust.completed_orders} {tr("Đơn hoàn thành")})</strong>
+                ) : (
+                  <span>{tr("Chưa đủ dữ liệu")} ({trust.completed_orders}/3)</span>
+                )}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">{tr("Đăng ngày")} {formatDate(listing.created_at)}</p>
+            {session && !isOwner && (
+              <div className="pt-1">
+                <FavoriteSupplierButton
+                  farmerId={listing.organization_id ? undefined : listing.farmer_id}
+                  organizationId={listing.organization_id ?? undefined}
+                  initialFavorited={isFavorited}
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
 

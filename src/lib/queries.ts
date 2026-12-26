@@ -20,6 +20,9 @@ export interface BrowseParams {
   min?: number;
   max?: number;
   region?: string;
+  maxMoisture?: number;
+  minQty?: number;
+  verifiedOnly?: boolean;
   sort?: "new" | "price_asc" | "price_desc";
   page?: number;
   pageSize?: number;
@@ -65,7 +68,7 @@ export async function searchListings(p: BrowseParams): Promise<{ items: ListingC
     let q = supabase
       .from("listings")
       .select(
-        "id, title, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, categories(name)",
+        "id, title, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, organization_id, min_order_qty, moisture_pct, packaging_type, harvest_window, bulk_tiers, categories(name, weight_per_unit_kg), organizations(name, slug, verification_status)",
         { count: "exact" }
       )
       .eq("status", "active");
@@ -75,8 +78,19 @@ export async function searchListings(p: BrowseParams): Promise<{ items: ListingC
     if (p.category) q = q.eq("category_id", p.category);
     if (p.min !== undefined && Number.isFinite(p.min)) q = q.gte("price", p.min);
     if (p.max !== undefined && Number.isFinite(p.max)) q = q.lte("price", p.max);
+    if (p.maxMoisture !== undefined && Number.isFinite(p.maxMoisture)) q = q.lte("moisture_pct", p.maxMoisture);
+    if (p.minQty !== undefined && Number.isFinite(p.minQty)) q = q.gte("stock", p.minQty);
     const region = normalizeSearch(p.region ?? "");
     if (region) q = q.ilike("search_text", `%${escapeLike(region)}%`);
+    if (p.verifiedOnly) {
+      const { data: vOrgs } = await supabase
+        .from("organizations")
+        .select("id")
+        .eq("verification_status", "verified");
+      const ids = (vOrgs ?? []).map((o) => o.id as string);
+      if (ids.length === 0) return { items: [], total: 0, error: false };
+      q = q.in("organization_id", ids);
+    }
 
     if (p.sort === "price_asc") q = q.order("price", { ascending: true });
     else if (p.sort === "price_desc") q = q.order("price", { ascending: false });
@@ -100,7 +114,7 @@ export async function getListing(id: string): Promise<ListingDetail | null> {
     const { data, error } = await supabase
       .from("listings")
       .select(
-        "id, title, description, updated_at, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, categories(name, co2e_factor_kg_per_kg, weight_per_unit_kg), listing_images(id, path, position)"
+        "id, title, description, updated_at, price, unit, stock, region, image_url, created_at, farmer_id, category_id, status, organization_id, min_order_qty, moisture_pct, packaging_type, harvest_window, bulk_tiers, categories(name, co2e_factor_kg_per_kg, weight_per_unit_kg), organizations(name, slug, verification_status), listing_images(id, path, position)"
       )
       .eq("id", id)
       .maybeSingle();

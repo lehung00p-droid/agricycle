@@ -39,6 +39,9 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
   const region = one(searchParams.region)?.slice(0, 60) ?? "";
   const min = num(one(searchParams.min));
   const max = num(one(searchParams.max));
+  const maxMoisture = num(one(searchParams.maxMoisture));
+  const minQty = num(one(searchParams.minQty));
+  const verifiedOnly = one(searchParams.verified) === "1";
   const sortRaw = one(searchParams.sort);
   const sort = sortRaw === "price_asc" || sortRaw === "price_desc" ? sortRaw : "new";
   const isMap = one(searchParams.view) === "map";
@@ -47,7 +50,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
 
   const [categories, { items, total, error }] = await Promise.all([
     getCategories(),
-    searchListings({ q, category: category || undefined, region, min, max, sort, page, pageSize: isMap ? MAP_LIMIT : undefined }),
+    searchListings({ q, category: category || undefined, region, min, max, maxMoisture, minQty, verifiedOnly, sort, page, pageSize: isMap ? MAP_LIMIT : undefined }),
   ]);
 
   const coords = isMap ? await getListingCoords(items.map((i) => i.id)) : new Map();
@@ -75,6 +78,9 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
     if (region) u.set("region", region);
     if (min !== undefined) u.set("min", String(min));
     if (max !== undefined) u.set("max", String(max));
+    if (maxMoisture !== undefined) u.set("maxMoisture", String(maxMoisture));
+    if (minQty !== undefined) u.set("minQty", String(minQty));
+    if (verifiedOnly) u.set("verified", "1");
     if (sort !== "new") u.set("sort", sort);
     if (map) u.set("view", "map");
     else if (p > 1) u.set("page", String(p));
@@ -96,6 +102,14 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
           <Input name="min" type="number" min={0} defaultValue={min} placeholder={tr("Giá từ")} aria-label={tr("Giá thấp nhất")} />
           <Input name="max" type="number" min={0} defaultValue={max} placeholder={tr("Giá đến")} aria-label={tr("Giá cao nhất")} />
         </div>
+        <div className="flex gap-2">
+          <Input name="maxMoisture" type="number" min={0} max={100} defaultValue={maxMoisture} placeholder={tr("Độ ẩm tối đa (%)")} aria-label={tr("Độ ẩm tối đa (%)")} />
+          <Input name="minQty" type="number" min={1} defaultValue={minQty} placeholder="MOQ" aria-label={tr("Số lượng tối thiểu (MOQ)")} />
+        </div>
+        <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" name="verified" value="1" defaultChecked={verifiedOnly} />
+          {tr("Chỉ nhà cung cấp xác minh")}
+        </label>
         <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
           <Select name="sort" defaultValue={sort} aria-label={tr("Sắp xếp")}>
             <option value="new">{tr("Mới nhất")}</option>

@@ -24,7 +24,14 @@ export interface ListingCard {
   farmer_id: string;
   category_id: string | null;
   status: ListingStatus;
-  categories: { name: string } | null;
+  categories: { name: string; weight_per_unit_kg?: Record<string, number> } | null;
+  organization_id?: string | null;
+  min_order_qty?: number;
+  moisture_pct?: number | null;
+  packaging_type?: string | null;
+  harvest_window?: string | null;
+  bulk_tiers?: { min_qty: number; unit_price: number }[];
+  organizations?: { name: string; slug: string; verification_status: string } | null;
 }
 
 export interface ListingDetail extends ListingCard {

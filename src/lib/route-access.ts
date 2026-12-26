@@ -1,7 +1,7 @@
 export type Role = "buyer" | "farmer" | "admin";
 
 /** Các tiền tố đường dẫn cần đăng nhập. */
-export const PROTECTED_PREFIXES = ["/dashboard", "/checkout", "/profile", "/farmer", "/admin", "/notifications"];
+export const PROTECTED_PREFIXES = ["/dashboard", "/checkout", "/profile", "/farmer", "/admin", "/notifications", "/organizations/new", "/rfq", "/messages"];
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));

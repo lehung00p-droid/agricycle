@@ -151,13 +151,69 @@ export default async function DashboardPage() {
     );
   }
 
+  const [{ data: myOrgs }, { data: favs }] = await Promise.all([
+    supabase
+      .from("organization_members")
+      .select("role, organizations(id, slug, name, verification_status)")
+      .eq("user_id", uid)
+      .eq("status", "active"),
+    supabase
+      .from("favorite_suppliers")
+      .select("id, farmer_id, organization_id, organizations(name, slug)")
+      .eq("buyer_id", uid)
+      .limit(10),
+  ]);
+
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold"><Leaf className="size-6 text-primary" aria-hidden /> {tr("Xin chào,")} {full_name || tr("bạn")}</h1>
         <p className="text-sm text-muted-foreground">{tr("Tổng quan tài khoản của bạn.")}</p>
       </div>
       {body}
+
+      <section className="surface space-y-3">
+        <div className="split-row">
+          <h2 className="text-lg font-semibold">{tr("Tổ chức của tôi")}</h2>
+          <Link href="/organizations/new" className="ac-btn quiet">{tr("Tạo tổ chức")}</Link>
+        </div>
+        {(myOrgs ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">{tr("Chưa có tổ chức nào")}</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(myOrgs ?? []).map((m) => {
+              const o = m.organizations as unknown as { id: string; slug: string; name: string; verification_status: string } | null;
+              if (!o) return null;
+              return (
+                <Link key={o.id} href={`/organizations/${o.slug}`} className="rounded-xl border p-3 hover:border-primary">
+                  <p className="font-semibold">{o.name}</p>
+                  <p className="text-xs text-muted-foreground">{String(m.role)} · {tr(o.verification_status === "verified" ? "Đã xác minh" : "Chưa xác minh")}</p>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {(favs ?? []).length > 0 && (
+        <section className="surface space-y-2">
+          <h2 className="text-lg font-semibold">{tr("Nhà cung cấp yêu thích")}</h2>
+          <ul className="space-y-1 text-sm">
+            {(favs ?? []).map((f) => {
+              const org = f.organizations as unknown as { name: string; slug: string } | null;
+              return (
+                <li key={f.id as string}>
+                  {org ? (
+                    <Link href={`/organizations/${org.slug}`} className="text-primary hover:underline">{org.name}</Link>
+                  ) : (
+                    <span>{(f.farmer_id as string)?.slice(0, 8)}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

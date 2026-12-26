@@ -40,8 +40,22 @@ export async function ListingCardView({ item, priority = false }: { item: Listin
         <p className="text-base font-bold text-primary sm:text-lg">
           {formatVND(item.price)} <span className="text-xs font-normal text-muted-foreground sm:text-sm">/ {label(String(item.unit ?? ""))}</span>
         </p>
+        {(() => {
+          const w = item.categories?.weight_per_unit_kg?.[item.unit];
+          if (w && w > 0 && item.unit !== "kg") {
+            return (
+              <p className="text-xs text-muted-foreground">
+                ≈ {formatVND(Math.round(item.price / w))} / kg
+              </p>
+            );
+          }
+          return null;
+        })()}
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
           {item.categories?.name && <Badge>{item.categories.name}</Badge>}
+          {item.organizations?.verification_status === "verified" && <Badge>{tr("Đã xác minh")}</Badge>}
+          {(item.min_order_qty ?? 1) > 1 && <span>MOQ {item.min_order_qty}</span>}
+          {item.moisture_pct != null && <span>{tr("Độ ẩm")} {item.moisture_pct}%</span>}
           {item.region && (
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3" aria-hidden />
