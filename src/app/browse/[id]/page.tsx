@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getListing, getListingCoords, getProfilesByIds, getRatingSummary, getReviews, publicImageUrl } from "@/lib/queries";
 import { locateListing } from "@/lib/geo";
 import { ListingLocationMap } from "@/components/map/listing-location";
-import { FavoriteSupplierButton } from "@/components/domain/supplier-actions";
+import { FavoriteSupplierButton, ListingB2BButtons } from "@/components/domain/supplier-actions";
 import type { SupplierTrustScore } from "@/modules/organizations/types";
 import Link from "next/link";
 
@@ -222,11 +222,17 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
             )}
             <p className="text-xs text-muted-foreground">{tr("Đăng ngày")} {formatDate(listing.created_at)}</p>
             {session && !isOwner && (
-              <div className="pt-1">
+              <div className="space-y-2 pt-1">
                 <FavoriteSupplierButton
                   farmerId={listing.organization_id ? undefined : listing.farmer_id}
                   organizationId={listing.organization_id ?? undefined}
                   initialFavorited={isFavorited}
+                />
+                <ListingB2BButtons
+                  listingId={listing.id}
+                  sellerId={listing.farmer_id}
+                  defaultPrice={listing.price}
+                  defaultQty={Math.max(1, listing.min_order_qty ?? 1)}
                 />
               </div>
             )}

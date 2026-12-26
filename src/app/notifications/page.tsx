@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { EmptyState } from "@/components/ui/form";
+import { Tabs } from "@/components/ui/data";
 import { cn } from "@/lib/utils";
 import { MarkAllRead } from "./mark-read";
 
@@ -12,17 +13,23 @@ export async function generateMetadata(){
   const {t:tr}=await i18n();
 return { title: tr("Thông báo") };}
 
-export default async function NotificationsPage() {
-  const {t:tr,formatDateTime}=await i18n();
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+  const [{t:tr,formatDateTime}, sp] = await Promise.all([i18n(), searchParams]);
+  const filter = sp.type && ["order", "rfq", "message", "reconciliation"].includes(sp.type) ? sp.type : "all";
 
   const session = await requireSession(undefined, "/notifications");
   const supabase = await createClient();
-  const { data } = await supabase
+  let query = supabase
     .from("notifications")
-    .select("id, title, body, link, read_at, created_at")
+    .select("id, type, title, body, link, read_at, created_at")
     .eq("user_id", session.user.id)
     .order("created_at", { ascending: false })
     .limit(50);
+  if (filter === "order") query = query.in("type", ["order_new", "order_status"]);
+  else if (filter === "rfq") query = query.eq("type", "rfq");
+  else if (filter === "message") query = query.eq("type", "message");
+  else if (filter === "reconciliation") query = query.eq("type", "reconciliation");
+  const { data } = await query;
   const items = data ?? [];
   const unread = items.filter((n) => !n.read_at).length;
 
@@ -32,6 +39,16 @@ export default async function NotificationsPage() {
         <h1 className="text-2xl font-bold">{tr("Thông báo")}</h1>
         {unread > 0 && <MarkAllRead />}
       </div>
+      <Tabs
+        label={tr("Lọc theo trạng thái")}
+        tabs={[
+          { href: "/notifications", active: filter === "all", title: tr("Tất cả") },
+          { href: "/notifications?type=order", active: filter === "order", title: tr("Đơn hàng") },
+          { href: "/notifications?type=rfq", active: filter === "rfq", title: "RFQ" },
+          { href: "/notifications?type=message", active: filter === "message", title: tr("Tin nhắn") },
+          { href: "/notifications?type=reconciliation", active: filter === "reconciliation", title: tr("Đối soát") },
+        ]}
+      />
       {items.length === 0 ? (
         <EmptyState title={tr("Chưa có thông báo nào")} />
       ) : (
