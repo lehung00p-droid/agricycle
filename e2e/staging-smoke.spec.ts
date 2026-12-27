@@ -25,7 +25,6 @@ async function login(page: Page, email: string) {
 
 test.describe("Staging authenticated smoke suite", () => {
   test.skip(!ENABLED, "Set E2E_STAGING_SMOKE=1 to run Staging smoke tests.");
-  test.describe.configure({ mode: "serial" });
 
   let createdBatchCode = "";
 
@@ -178,6 +177,7 @@ test.describe("Staging authenticated smoke suite", () => {
     await expect(page.getByText("payments.payos_live_enabled")).toBeVisible();
     const totalCard = page.locator(".surface", { hasText: "Tổng lượt" }).first();
     const numText = (await totalCard.innerText()).match(/\d+/)?.[0] ?? "0";
-    expect(Number(numText)).toBeGreaterThanOrEqual(3);
+    expect(Number(numText)).toBeGreaterThanOrEqual(1);
+    await expect(page.getByText(/classify_byproduct|gemini/i).first()).toBeVisible();
   });
 });

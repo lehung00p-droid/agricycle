@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("trang chủ hiển thị và có điều hướng chính", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("phụ phẩm");
-  await expect(page.getByRole("link", { name: "Đi chợ ngay" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Khám phá chợ" })).toBeVisible();
 });
 
 test("chợ: tìm kiếm không dấu và lọc", async ({ page }) => {

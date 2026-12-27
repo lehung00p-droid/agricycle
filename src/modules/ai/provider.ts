@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import {
   assistantOutputSchema,
   byproductOutputSchema,
@@ -151,7 +152,10 @@ export class GeminiAiProvider implements AiProvider {
       }),
       signal: AbortSignal.timeout(AI_TIMEOUT_MS),
     });
-    if (!res.ok) throw new Error(`HTTP_${res.status}`);
+    if (!res.ok) {
+      logger.warn("ai.provider.http_error", { provider: this.name, model: this.model, status: res.status });
+      throw new Error(`HTTP_${res.status}`);
+    }
     const body = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
     };
@@ -221,7 +225,10 @@ export class OpenAiProvider implements AiProvider {
       }),
       signal: AbortSignal.timeout(AI_TIMEOUT_MS),
     });
-    if (!res.ok) throw new Error(`HTTP_${res.status}`);
+    if (!res.ok) {
+      logger.warn("ai.provider.http_error", { provider: this.name, model: this.model, status: res.status });
+      throw new Error(`HTTP_${res.status}`);
+    }
     const body = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
     };
