@@ -159,7 +159,7 @@ test.describe("Staging authenticated smoke suite", () => {
     try {
       await primeVercelShare(anonPage);
       await anonPage.goto(`/passport/${createdBatchCode}`);
-      await expect(anonPage.getByText(createdBatchCode)).toBeVisible({ timeout: 20_000 });
+      await expect(anonPage.locator("main code", { hasText: createdBatchCode })).toBeVisible({ timeout: 20_000 });
       await expect(anonPage.getByText("Chuỗi băm toàn vẹn")).toBeVisible();
       const bodyText = await anonPage.locator("main").innerText();
       expect(bodyText).not.toContain(FARMER_EMAIL);

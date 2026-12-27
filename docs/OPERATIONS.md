@@ -10,7 +10,7 @@ Cập nhật: **2026-12-27** · Nhánh phát hành hiện tại: `main` (`cff8c6
 | **Đợt A** | Design System "AgriCycle Precision Circularity" (Light/Dark, `vi`/`en`), Admin Reconciliation UI (`/admin/reconciliation`), trạng thái lỗi DB rõ ràng | LIVE trên Production & Staging |
 | **Đợt B** | Organizations/HTX RBAC (`/organizations`), B2B Marketplace (MOQ, giá bậc thang, CSV import), Demand Board (`/demands`), RFQ & thương lượng (`/rfq`), Chat Realtime (`/messages`), Collection Hubs & Logistics (`/logistics`), Digital Material Passport QR (`/farmer/batches`, `/passport/[batchCode]`) | LIVE trên Production & Staging |
 | **Đợt C** | AI Agricultural Intelligence (`/ai`, adapter Gemini/OpenAI/Unconfigured, thống kê giá thật `get_market_price_reference`), Carbon Intelligence & ESG CSV/JSON (`/carbon`, `/api/carbon/export`), Enterprise Admin (`/admin/organizations`, `/admin/system`), Knowledge Center (`/knowledge`), Open API v1 zero-PII (`/api/v1/*`, `/developers`), siết Supabase Advisors (`41/41` RLS, `0` lỗi `security_definer_view`) | LIVE trên Production & Staging |
-| **Đợt D (COD-only)** | Upstash Redis rate-limit (`KV_REST_API_*` fallback), Gemini AI LIVE (mặc định `gemini-flash-latest`, luôn gắn nhãn `verified: false`), kiểm tra mật khẩu rò rỉ HIBP k-anonymity phía server (miễn phí, fail-open), sửa vòng lặp RLS `material_batches` (`20261227000100`), bộ Playwright E2E Production (chỉ đọc) & Staging (sau đăng nhập), tài liệu vận hành này | Đang hoàn tất trên `feature/dot-d-hardening-e2e` |
+| **Đợt D (COD-only)** | Upstash Redis rate-limit (`KV_REST_API_*` fallback), Gemini AI LIVE (mặc định `gemini-flash-lite-latest`, luôn gắn nhãn `verified: false`), kiểm tra mật khẩu rò rỉ HIBP k-anonymity phía server (miễn phí, fail-open), sửa vòng lặp RLS `material_batches` (`20261227000100`), bộ Playwright E2E Production (chỉ đọc) & Staging (sau đăng nhập), tài liệu vận hành này | Đang hoàn tất trên `feature/dot-d-hardening-e2e` |
 
 ## 2. Hạ tầng đang chạy
 
@@ -30,7 +30,7 @@ Cập nhật: **2026-12-27** · Nhánh phát hành hiện tại: `main` (`cff8c6
 | `PAYMENT_PROVIDER` | `production`, `preview` | Hiện đặt **`none`** (COD-only; khóa `mock`/`vnpay`/PayOS) |
 | `AI_PROVIDER` | `production`, `preview` | Đang bật `gemini` |
 | `GEMINI_API_KEY` | `production`, `preview` (sensitive, server-only) | Khóa API gọi Gemini thật |
-| `GEMINI_MODEL` | tùy chọn | Mặc định `gemini-flash-latest` (có thể ghim ví dụ `gemini-3.8-flash`) |
+| `GEMINI_MODEL` | tùy chọn | Mặc định `gemini-flash-lite-latest` (có thể ghim ví dụ `gemini-3.8-flash`) |
 | `OPENAI_API_KEY` / `OPENAI_MODEL` | tùy chọn | Adapter dự phòng nếu đổi `AI_PROVIDER=openai` |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | tùy chọn | Ưu tiên nếu cấu hình trực tiếp Upstash |
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | `production`, `preview` (sensitive) | Biến Vercel Upstash KV — `src/lib/rate-limit.ts` tự động dùng làm fallback |

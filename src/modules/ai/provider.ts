@@ -18,7 +18,7 @@ import type {
   ListingDraft,
 } from "./types";
 
-const AI_TIMEOUT_MS = 45_000;
+const AI_TIMEOUT_MS = 30_000;
 
 function extractJsonObject(text: string): unknown {
   const trimmed = text.trim();
@@ -124,7 +124,7 @@ export class GeminiAiProvider implements AiProvider {
   readonly name = "gemini" as const;
   constructor(
     private readonly apiKey: string,
-    readonly model: string = "gemini-flash-latest"
+    readonly model: string = "gemini-flash-lite-latest"
   ) {}
 
   isConfigured(): boolean {
@@ -148,13 +148,7 @@ export class GeminiAiProvider implements AiProvider {
       },
       body: JSON.stringify({
         contents: [{ parts }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.2,
-          ...(this.model.startsWith("gemini-2.5")
-            ? { thinkingConfig: { thinkingBudget: 0 } }
-            : { thinkingConfig: { thinkingLevel: "low" } }),
-        },
+        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
       }),
       signal: AbortSignal.timeout(AI_TIMEOUT_MS),
     });
@@ -277,7 +271,7 @@ export function getAiProvider(env: Record<string, string | undefined> = process.
   const openaiKey = (env.OPENAI_API_KEY || "").trim();
 
   if (choice === "gemini" && geminiKey) {
-    return new GeminiAiProvider(geminiKey, (env.GEMINI_MODEL || "").trim() || "gemini-flash-latest");
+    return new GeminiAiProvider(geminiKey, (env.GEMINI_MODEL || "").trim() || "gemini-flash-lite-latest");
   }
   if (choice === "openai" && openaiKey) {
     return new OpenAiProvider(openaiKey, (env.OPENAI_MODEL || "").trim() || "gpt-4o-mini");
