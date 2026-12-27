@@ -107,14 +107,27 @@ export function createUpstashRateLimitStore(
 let cachedUpstashKey = "";
 let cachedUpstashStore: RateLimitStore | null = null;
 
+export function resolveUpstashEnv(
+  env: Record<string, string | undefined> = process.env
+): { url: string; token: string } | null {
+  const upstashUrl = (env.UPSTASH_REDIS_REST_URL || "").trim();
+  const upstashToken = (env.UPSTASH_REDIS_REST_TOKEN || "").trim();
+  if (upstashUrl && upstashToken) return { url: upstashUrl, token: upstashToken };
+
+  const kvUrl = (env.KV_REST_API_URL || "").trim();
+  const kvToken = (env.KV_REST_API_TOKEN || "").trim();
+  if (kvUrl && kvToken) return { url: kvUrl, token: kvToken };
+
+  return null;
+}
+
 function getDefaultStore(): RateLimitStore {
-  const url = (process.env.UPSTASH_REDIS_REST_URL || "").trim();
-  const token = (process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
-  if (!url || !token) return memoryStore;
-  const cacheKey = `${url}|${token.length}`;
+  const cfg = resolveUpstashEnv();
+  if (!cfg) return memoryStore;
+  const cacheKey = `${cfg.url}|${cfg.token.length}`;
   if (!cachedUpstashStore || cachedUpstashKey !== cacheKey) {
     cachedUpstashKey = cacheKey;
-    cachedUpstashStore = createUpstashRateLimitStore(url, token, memoryStore);
+    cachedUpstashStore = createUpstashRateLimitStore(cfg.url, cfg.token, memoryStore);
   }
   return cachedUpstashStore;
 }

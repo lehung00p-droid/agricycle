@@ -5,6 +5,7 @@ import {
   checkRateLimit,
   createUpstashRateLimitStore,
   resetRateLimits,
+  resolveUpstashEnv,
   type RateLimitStore,
 } from "@/lib/rate-limit";
 
@@ -104,5 +105,30 @@ describe("distributed rate-limit adapter", () => {
     expect(logged).toContain("rate_limit.fallback");
     expect(logged).not.toContain(secretUrl);
     expect(logged).not.toContain(secretToken);
+  });
+
+  it("prefers UPSTASH_REDIS_REST_* and falls back to Vercel KV_REST_API_* without mixing pairs", () => {
+    expect(
+      resolveUpstashEnv({
+        UPSTASH_REDIS_REST_URL: "https://upstash.example",
+        UPSTASH_REDIS_REST_TOKEN: "u-tok",
+        KV_REST_API_URL: "https://kv.example",
+        KV_REST_API_TOKEN: "kv-tok",
+      })
+    ).toEqual({ url: "https://upstash.example", token: "u-tok" });
+
+    expect(
+      resolveUpstashEnv({
+        KV_REST_API_URL: "https://kv.example",
+        KV_REST_API_TOKEN: "kv-tok",
+      })
+    ).toEqual({ url: "https://kv.example", token: "kv-tok" });
+
+    expect(
+      resolveUpstashEnv({
+        UPSTASH_REDIS_REST_URL: "https://upstash.example",
+        KV_REST_API_TOKEN: "kv-tok",
+      })
+    ).toBeNull();
   });
 });
