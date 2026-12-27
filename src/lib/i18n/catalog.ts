@@ -1014,5 +1014,6 @@ export const english = {
   "Nguồn tham khảo": "Reference source",
   "Hướng dẫn bảo quản, chuẩn hóa chất lượng và các mô hình tái sử dụng phụ phẩm nông nghiệp có trích dẫn nguồn tham khảo.": "Storage, quality standardization, and agricultural byproduct reuse guides with cited reference sources.",
   "Chưa có bài viết tri thức.": "No knowledge articles yet.",
-  "Đọc tiếp": "Read more"
+  "Đọc tiếp": "Read more",
+  "Mật khẩu này từng bị rò rỉ trong các vụ lộ dữ liệu công khai. Vui lòng chọn mật khẩu mạnh và duy nhất.": "This password has appeared in public data breaches. Please choose a strong, unique password."
 } as const;

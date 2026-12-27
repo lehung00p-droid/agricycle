@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { registerAccount } from "./actions";
 import { registerSchema, firstError } from "@/lib/validation";
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, Select } from "@/components/ui/form";
 
 export function RegisterForm() {
-  const {t:tr}=useI18n();
+  const {t:tr,label}=useI18n();
 
   const router = useRouter();
   const [role, setRole] = useState<"buyer" | "farmer">("buyer");
@@ -36,22 +36,14 @@ export function RegisterForm() {
     }
     setLoading(true);
     try {
-      const supabase = createClient();
       const v = parsed.data;
-      const { data, error: err } = await supabase.auth.signUp({
-        email: v.email,
-        password: v.password,
-        options: {
-          data: { full_name: v.fullName, phone: v.phone, role: v.role, consent: "true" },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
-        },
-      });
-      if (err) {
-        setError(tr("Không thể xác thực. Kiểm tra thông tin và thử lại."));
+      const res = await registerAccount(v);
+      if (!res.ok) {
+        setError(label(res.error));
         return;
       }
       sessionStorage.setItem("agricycle:pending-email", v.email);
-      if (data.session) {
+      if (res.data?.hasSession) {
         router.push("/dashboard");
         router.refresh();
       } else {

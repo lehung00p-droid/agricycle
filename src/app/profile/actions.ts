@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { addressSchema, passwordSchema, profileSchema, firstError } from "@/lib/validation";
+import { assertPasswordNotBreached } from "@/lib/password-breach";
 import { friendlyDbError, type ActionResult } from "@/lib/action-result";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -32,6 +33,8 @@ export async function changePassword(password: string): Promise<ActionResult> {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Mật khẩu không hợp lệ" };
   const { supabase, user } = await me();
   if (!user) return { ok: false, error: "Vui lòng đăng nhập." };
+  const breach = await assertPasswordNotBreached(parsed.data);
+  if (!breach.ok) return { ok: false, error: breach.error };
   const { error } = await supabase.auth.updateUser({ password: parsed.data });
   if (error) return { ok: false, error: "Không đổi được mật khẩu. Hãy đăng nhập lại rồi thử lần nữa." };
   return { ok: true };

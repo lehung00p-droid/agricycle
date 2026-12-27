@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { resetPassword } from "./actions";
 import { resetSchema, firstError } from "@/lib/validation";
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/form";
 
 export default function ResetPasswordPage() {
-  const {t:tr}=useI18n();
+  const {t:tr,label}=useI18n();
 
   const router = useRouter();
   const [hasSession, setHasSession] = useState<boolean | null>(null);
@@ -38,10 +39,10 @@ export default function ResetPasswordPage() {
       return;
     }
     setLoading(true);
-    const { error: err } = await createClient().auth.updateUser({ password: parsed.data.password });
+    const res = await resetPassword(parsed.data);
     setLoading(false);
-    if (err) {
-      setError(tr("Không thể đặt lại mật khẩu. Liên kết có thể đã hết hạn, hãy yêu cầu liên kết mới."));
+    if (!res.ok) {
+      setError(label(res.error));
       return;
     }
     router.push("/dashboard");
