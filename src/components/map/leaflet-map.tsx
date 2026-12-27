@@ -112,9 +112,19 @@ function VietnamIslandsOverlay() {
   );
 }
 
-function getOverviewView(width: number): { center: [number, number]; zoom: number } {
-  if (width < 540) return { center: [14.2, 109.8], zoom: 5 };
-  return { center: [15.8, 109.2], zoom: 6 };
+const VIETNAM_OVERVIEW_BOUNDS: L.LatLngBoundsExpression = [
+  [8.4, 102.2],
+  [23.3, 116.4],
+];
+
+function fitVietnamOverview(map: L.Map, animate = false) {
+  const isMobile = map.getSize().x < 540;
+  const opts: L.FitBoundsOptions = {
+    paddingTopLeft: [isMobile ? 8 : 16, isMobile ? 54 : 58],
+    paddingBottomRight: [isMobile ? 36 : 24, isMobile ? 56 : 44],
+    animate,
+  };
+  map.fitBounds(VIETNAM_OVERVIEW_BOUNDS, opts);
 }
 
 function FitBounds({ points, overview }: { points: MapPoint[]; overview: boolean }) {
@@ -122,8 +132,7 @@ function FitBounds({ points, overview }: { points: MapPoint[]; overview: boolean
   const key = points.map((p) => `${p.lat},${p.lng}`).join("|");
   useEffect(() => {
     if (overview) {
-      const v = getOverviewView(map.getSize().x);
-      map.setView(v.center, v.zoom);
+      fitVietnamOverview(map, false);
       return;
     }
     if (points.length === 1) {
@@ -263,8 +272,7 @@ function MapInteractiveControls({
   };
 
   const resetView = () => {
-    const v = getOverviewView(map.getSize().x);
-    map.flyTo(v.center, v.zoom, { duration: 0.7 });
+    fitVietnamOverview(map, true);
   };
 
   const locateMe = () => {
@@ -407,8 +415,8 @@ export default function LeafletMap({
     <div className="relative z-0 isolate h-full w-full" role="region" aria-label={label}>
       {/* Giới hạn khung nhìn trong lãnh thổ và vùng biển Việt Nam, kèm lớp phủ khẳng định chủ quyền Hoàng Sa & Trường Sa. */}
       <MapContainer
-        center={[15.8, 109.2]}
-        zoom={6}
+        center={[15.2, 109.4]}
+        zoom={5}
         minZoom={5}
         maxZoom={18}
         maxBounds={VIETNAM_MAX_BOUNDS}
