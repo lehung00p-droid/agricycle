@@ -16,7 +16,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://images.unsplash.com https://*.tile.openstreetmap.fr ${supabaseHost ? `https://${supabaseHost}` : ""}`,
+  `img-src 'self' data: blob: https://images.unsplash.com https://server.arcgisonline.com https://*.tile.openstreetmap.fr ${supabaseHost ? `https://${supabaseHost}` : ""}`,
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigins}`,
   "frame-ancestors 'none'",

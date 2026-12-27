@@ -1082,5 +1082,15 @@ export const english = {
   "Chọn tỉnh/thành (34 đơn vị sau sáp nhập), tìm xã/phường/đặc khu cụ thể hoặc dùng vị trí hiện tại để ước tính cước đường chim bay tham khảo.": "Pick a province/city (34 post-merger units), search a commune/ward/special zone, or use GPS to estimate straight-line freight cost.",
   "Không thể tìm địa chỉ lúc này. Vui lòng thử lại.": "Could not search addresses right now. Please try again.",
   "Vị trí lấy hàng": "Pickup location",
-  "VD: Xã Cam Lâm, Khánh Hòa": "e.g. Cam Lam Commune, Khanh Hoa"
+  "VD: Xã Cam Lâm, Khánh Hòa": "e.g. Cam Lam Commune, Khanh Hoa",
+  "Đường phố": "Map",
+  "Vệ tinh": "Satellite",
+  "Địa hình": "Terrain",
+  "Tìm xã, phường, tỉnh trên bản đồ...": "Search commune, ward, or province on map…",
+  "Về toàn cảnh Việt Nam": "Reset Vietnam view",
+  "Định vị vị trí của tôi": "Locate my position",
+  "Kiểu bản đồ": "Map style",
+  "Biên giới & tên địa danh": "Borders & labels",
+  "Kết quả tìm kiếm": "Search result",
+  "Tìm": "Search"
 } as const;
