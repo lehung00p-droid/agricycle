@@ -124,7 +124,7 @@ export class GeminiAiProvider implements AiProvider {
   readonly name = "gemini" as const;
   constructor(
     private readonly apiKey: string,
-    readonly model: string = "gemini-2.5-flash"
+    readonly model: string = "gemini-flash-latest"
   ) {}
 
   isConfigured(): boolean {
@@ -271,7 +271,7 @@ export function getAiProvider(env: Record<string, string | undefined> = process.
   const openaiKey = (env.OPENAI_API_KEY || "").trim();
 
   if (choice === "gemini" && geminiKey) {
-    return new GeminiAiProvider(geminiKey, (env.GEMINI_MODEL || "").trim() || "gemini-2.5-flash");
+    return new GeminiAiProvider(geminiKey, (env.GEMINI_MODEL || "").trim() || "gemini-flash-latest");
   }
   if (choice === "openai" && openaiKey) {
     return new OpenAiProvider(openaiKey, (env.OPENAI_MODEL || "").trim() || "gpt-4o-mini");

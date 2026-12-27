@@ -128,6 +128,17 @@ describe("material batch hash chain & permission-tiered passport", () => {
       expect(priv.events[1].order_item_id).toBe(orderItemId);
     }
 
+    // Direct authenticated SELECT on material_batches & batch_custody_events must not recurse (42P17)
+    expect(await asUser(db, farmer, "select batch_code from public.material_batches where id=$1", [created.id])).toEqual([
+      { batch_code: created.batch_code },
+    ]);
+    expect(await asUser(db, buyer, "select batch_code from public.material_batches where id=$1", [created.id])).toEqual([
+      { batch_code: created.batch_code },
+    ]);
+    expect(await asUser(db, outsider, "select batch_code from public.material_batches where id=$1", [created.id])).toHaveLength(0);
+    expect(await asUser(db, farmer, "select event_type from public.batch_custody_events where batch_id=$1", [created.id])).toHaveLength(2);
+    expect(await asUser(db, outsider, "select event_type from public.batch_custody_events where batch_id=$1", [created.id])).toHaveLength(0);
+
     // Immutability trigger blocks UPDATE and DELETE on custody ledger
     await expectError(
       admin(db, "update public.batch_custody_events set location_region='Tampered' where batch_id=$1", [created.id]),
