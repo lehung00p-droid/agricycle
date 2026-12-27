@@ -115,18 +115,33 @@
 .brand{display:inline-flex;align-items:center;gap:8px;letter-spacing:-1.15px;font-size:24px;font-weight:710;color:var(--primary)}
 .masthead{background:var(--background);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:45}
 .masthead .shell,.nav-tools,.desktop-nav{display:flex;align-items:center}
-.masthead .shell{height:76px;gap:5px}
-.desktop-nav{gap:clamp(10px,1.5vw,26px);margin-left:clamp(18px,2.8vw,46px)}
-.desktop-nav a{white-space:nowrap;font-size:14.5px}
+.masthead .shell{height:74px;gap:4px}
+.masthead .icon-btn,.masthead a.relative{width:40px;height:40px}
+.desktop-nav{gap:clamp(10px,1.3vw,22px);margin-left:clamp(14px,2vw,34px)}
+.desktop-nav a{white-space:nowrap;font-size:14px}
 .desktop-nav a,.account-link{color:var(--muted-foreground)}
 .desktop-nav a[aria-current],.desktop-nav a:hover,.account-link:hover,.text-link,.section-title a{color:var(--primary);text-decoration:underline;text-underline-offset:7px;text-decoration-color:var(--ochre)}
 .nav-tools{margin-left:auto}
 .lang-button{font-size:12px;padding:0 8px;color:var(--muted-foreground);border-radius:10px;white-space:nowrap;flex-shrink:0}
 .lang-button b{font-weight:440}
 .lang-button .chosen{font-weight:750;color:var(--foreground)}
-.masthead .account-link{border-left:1px solid var(--border);padding-inline:16px;margin-left:6px;height:26px;min-height:26px;white-space:nowrap}
-.masthead .register{border-radius:28px;gap:8px;white-space:nowrap}
-.menu-toggle{order:10;display:inline-flex}
+.masthead .account-link{border-left:1px solid var(--border);padding-inline:14px;margin-left:4px;height:26px;min-height:26px;white-space:nowrap}
+.masthead .register{border-radius:28px;gap:7px;padding-inline:15px;min-height:40px;font-size:14px;white-space:nowrap}
+.menu-toggle{order:10;display:none}
+.account-wrap{position:relative;margin-left:4px;flex-shrink:0}
+.account-trigger{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:24px;border:1px solid var(--border);background:var(--card);color:var(--foreground);font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.account-trigger:hover{background:var(--muted)}
+.account-trigger svg{width:17px;height:17px;stroke-width:1.9;transition:transform .15s}
+.account-trigger-name{max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.account-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:60;min-width:240px;padding:8px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--foreground);box-shadow:0 16px 40px #071e1928}
+.account-menu-head{display:flex;flex-direction:column;gap:2px;padding:8px 12px 10px;margin-bottom:4px;border-bottom:1px solid var(--border)}
+.account-menu-head strong{font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.account-menu-head span{font-size:12px;color:var(--muted-foreground)}
+.account-menu-sep{height:1px;background:var(--border);margin:6px 4px}
+.account-menu a,.account-menu button{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:520;color:var(--foreground);text-align:left;background:transparent;border:0;cursor:pointer;white-space:nowrap}
+.account-menu a:hover,.account-menu button:hover,.account-menu a:focus-visible,.account-menu button:focus-visible{background:var(--muted)}
+.account-menu a[aria-current="page"]{background:var(--secondary);color:var(--secondary-foreground);font-weight:640}
+.account-menu button svg{width:17px;height:17px;stroke-width:1.85}
 .mobile-dock{display:none}
 .menu-groups{display:flex;flex-direction:column;gap:16px}
 .menu-group-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground);padding:0 12px 6px}
@@ -224,7 +239,7 @@
  .harvest{height:100%;aspect-ratio:auto}.hero-actions a{padding-inline:15px}
  .workspace{grid-template-columns:190px minmax(0,1fr);gap:20px}
 }
-@media(max-width:1080px){
+@media(max-width:1160px){
  .desktop-nav{display:none}.menu-toggle{display:inline-flex}
  .ecosystem-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -238,8 +253,9 @@
 @media(max-width:760px){
  .shell{width:calc(100% - 36px)}
  .masthead .shell{height:64px;gap:0}.brand{font-size:20px;gap:5px}.brand svg{width:29px}
+ .masthead .icon-btn,.masthead a.relative{width:44px;height:44px}
  .lang-button{padding:0 2px;font-size:11px;min-width:46px}
- .lang-button svg,.masthead .account-link,.masthead .register,.masthead .farmer-cta,.masthead .signed~a[href="/notifications"]{display:none}
+ .lang-button svg,.masthead .account-link,.masthead .account-wrap,.masthead .header-chat,.masthead .register,.masthead .farmer-cta,.masthead .signed~a[href="/notifications"]{display:none}
  .mobile-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;position:fixed;inset:auto 0 0 0;z-index:44;background:var(--background);border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #071e1912}
  .mobile-dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;font-size:11px;font-weight:560;color:var(--muted-foreground);border-radius:12px;text-align:center;line-height:1.1;padding:4px 2px}
  .mobile-dock a svg{width:20px;height:20px;stroke-width:1.85}
