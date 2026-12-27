@@ -115,7 +115,7 @@ export function ListingForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="region">{tr("Khu vực")}</Label>
-          <Input id="region" value={f.region} onChange={(e) => { setPickedLabel(""); setPickedProvince(""); setF({...f,region:e.target.value,lat:"",lng:"",shareArea:false}); }} maxLength={100} placeholder={tr("VD: Xã Cam Lâm, huyện Cam Lâm, Khánh Hòa")} />
+          <Input id="region" value={f.region} onChange={(e) => { setPickedLabel(""); setPickedProvince(""); setF({...f,region:e.target.value,lat:"",lng:"",shareArea:false}); }} maxLength={100} placeholder={tr("VD: Xã Cam Lâm, Khánh Hòa")} />
         </div>
       </div>
       <fieldset className="space-y-3">

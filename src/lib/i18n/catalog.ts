@@ -1066,9 +1066,9 @@ export const english = {
   "Điểm đi (nơi lấy phụ phẩm)": "Origin (pickup location)",
   "Điểm đến (nơi giao / nhà máy)": "Destination (drop-off / factory)",
   "Tỉnh / Thành phố": "Province / City",
-  "— Chọn tỉnh / thành phố —": "— Select province / city —",
-  "Xã / Phường / Thị trấn / Huyện": "Commune / Ward / Town / District",
-  "VD: Xã Cam Lâm, huyện Cam Lâm...": "e.g. Cam Lam Commune, Cam Lam District…",
+  "— Chọn tỉnh / thành phố (34 đơn vị) —": "— Select province / city (34 units) —",
+  "Xã / Phường / Đặc khu": "Commune / Ward / Special zone",
+  "VD: Xã Cam Lâm, Phường Ninh Kiều...": "e.g. Cam Lam Commune, Ninh Kieu Ward…",
   "Tìm địa chỉ": "Find address",
   "Vị trí hiện tại": "Current location",
   "Đang tìm...": "Searching…",
@@ -1079,8 +1079,8 @@ export const english = {
   "Vị trí GPS nằm ngoài phạm vi Việt Nam.": "GPS location is outside Vietnam bounds.",
   "Đã chọn vị trí": "Location selected",
   "Tuyến ước tính": "Estimated route",
-  "Chọn tỉnh/thành, tìm xã/phường/thị trấn cụ thể hoặc dùng vị trí hiện tại để ước tính cước đường chim bay tham khảo.": "Pick a province, search a commune/ward/town, or use your current GPS location to estimate straight-line freight cost.",
+  "Chọn tỉnh/thành (34 đơn vị sau sáp nhập), tìm xã/phường/đặc khu cụ thể hoặc dùng vị trí hiện tại để ước tính cước đường chim bay tham khảo.": "Pick a province/city (34 post-merger units), search a commune/ward/special zone, or use GPS to estimate straight-line freight cost.",
   "Không thể tìm địa chỉ lúc này. Vui lòng thử lại.": "Could not search addresses right now. Please try again.",
   "Vị trí lấy hàng": "Pickup location",
-  "VD: Xã Cam Lâm, huyện Cam Lâm, Khánh Hòa": "e.g. Cam Lam Commune, Cam Lam District, Khanh Hoa"
+  "VD: Xã Cam Lâm, Khánh Hòa": "e.g. Cam Lam Commune, Khanh Hoa"
 } as const;

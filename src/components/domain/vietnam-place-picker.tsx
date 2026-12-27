@@ -195,7 +195,7 @@ export function VietnamPlacePicker({
             value={value.province}
             onChange={(e) => handleProvinceChange(e.target.value)}
           >
-            <option value="">{t("— Chọn tỉnh / thành phố —")}</option>
+            <option value="">{t("— Chọn tỉnh / thành phố (34 đơn vị) —")}</option>
             {VIETNAM_PROVINCES.map((p) => (
               <option key={p.code} value={p.name}>
                 {p.name}
@@ -205,7 +205,7 @@ export function VietnamPlacePicker({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`${idPrefix}-query`}>{t("Xã / Phường / Thị trấn / Huyện")}</Label>
+          <Label htmlFor={`${idPrefix}-query`}>{t("Xã / Phường / Đặc khu")}</Label>
           <div className="place-search-row">
             <Input
               id={`${idPrefix}-query`}
@@ -217,7 +217,7 @@ export function VietnamPlacePicker({
                   void runSearch();
                 }
               }}
-              placeholder={t("VD: Xã Cam Lâm, huyện Cam Lâm...")}
+              placeholder={t("VD: Xã Cam Lâm, Phường Ninh Kiều...")}
               autoComplete="off"
             />
             <button

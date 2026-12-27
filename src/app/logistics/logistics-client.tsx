@@ -52,7 +52,7 @@ export function LogisticsEstimatorCard() {
         <h2 className="text-xl font-semibold">{t("Ước tính chi phí vận chuyển")}</h2>
       </div>
       <p className="text-sm text-muted-foreground">
-        {t("Chọn tỉnh/thành, tìm xã/phường/thị trấn cụ thể hoặc dùng vị trí hiện tại để ước tính cước đường chim bay tham khảo.")}
+        {t("Chọn tỉnh/thành (34 đơn vị sau sáp nhập), tìm xã/phường/đặc khu cụ thể hoặc dùng vị trí hiện tại để ước tính cước đường chim bay tham khảo.")}
       </p>
       <div className="space-y-4">
         <VietnamPlacePicker
