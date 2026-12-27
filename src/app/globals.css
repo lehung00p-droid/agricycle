@@ -121,7 +121,7 @@
 .desktop-nav a,.account-link{color:var(--muted-foreground)}
 .desktop-nav a[aria-current],.desktop-nav a:hover,.account-link:hover,.text-link,.section-title a{color:var(--primary);text-decoration:underline;text-underline-offset:7px;text-decoration-color:var(--ochre)}
 .nav-tools{margin-left:auto}
-.lang-button{font-size:12px;padding:0 8px;color:var(--muted-foreground);border-radius:10px}
+.lang-button{font-size:12px;padding:0 8px;color:var(--muted-foreground);border-radius:10px;white-space:nowrap;flex-shrink:0}
 .lang-button b{font-weight:440}
 .lang-button .chosen{font-weight:750;color:var(--foreground)}
 .masthead .account-link{border-left:1px solid var(--border);padding-inline:16px;margin-left:6px;height:26px;min-height:26px;white-space:nowrap}
@@ -336,4 +336,31 @@
  .review-entry{grid-template-columns:1fr}
  .review-entry span{text-align:left}
  .queue-filters input,.queue-filters select,.queue-filters button{width:100%}
+}
+
+/* Farmer-friendly Vietnam place picker */
+.place-picker{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--background)}
+.place-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.place-picker-title{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:620;color:var(--foreground)}
+.place-gps-btn{min-height:40px;padding-inline:12px;font-size:13px;border-radius:10px}
+.place-picker-grid{display:grid;grid-template-columns:minmax(180px,36%) minmax(0,1fr);gap:10px;align-items:end}
+.place-search-row{display:flex;gap:8px;align-items:center}
+.place-search-row input{min-width:0;flex:1}
+.place-search-btn{flex-shrink:0;border-radius:10px;padding-inline:14px;font-size:13.5px;white-space:nowrap}
+.place-results{display:flex;flex-direction:column;gap:6px;margin:0;padding:6px;list-style:none;border:1px solid var(--border);border-radius:12px;background:var(--card);max-height:260px;overflow:auto}
+.place-result-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;text-align:left;border-radius:9px;background:transparent;border:0;color:var(--foreground);cursor:pointer}
+.place-result-item:hover,.place-result-item:focus-visible{background:var(--muted)}
+.place-result-item strong{display:block;font-size:14px;font-weight:580;line-height:1.35}
+.place-result-item small{display:block;font-size:11.5px;color:var(--muted-foreground)}
+.place-selected{display:flex;align-items:center;gap:9px;padding:8px 10px 8px 12px;border-radius:11px;background:var(--good-bg);color:var(--good);font-size:13.5px}
+.place-selected strong{font-weight:620;margin-right:6px}
+.place-selected small{font-size:11.5px;opacity:.85;white-space:nowrap}
+.place-clear-btn{width:34px!important;height:34px!important;min-width:34px!important;color:currentColor}
+.place-advanced{font-size:12.5px;color:var(--muted-foreground)}
+.place-advanced summary{cursor:pointer;padding-block:4px;user-select:none}
+@media(max-width:760px){
+ .place-picker-grid{grid-template-columns:1fr}
+ .place-search-row{flex-wrap:wrap}
+ .place-search-btn{width:100%;justify-content:center}
+ .place-gps-btn{width:100%;justify-content:center}
 }

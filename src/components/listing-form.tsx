@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, Select, Textarea } from "@/components/ui/form";
+import { VietnamPlacePicker } from "@/components/domain/vietnam-place-picker";
 import type { Category } from "@/lib/types";
 
 export interface ListingFormInitial {
@@ -54,6 +55,8 @@ export function ListingForm({
 
   const router = useRouter();
   const [f, setF] = useState(initial);
+  const [pickedProvince, setPickedProvince] = useState("");
+  const [pickedLabel, setPickedLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof ListingFormInitial>(k: K, v: ListingFormInitial[K]) => setF((s) => ({ ...s, [k]: v }));
@@ -112,18 +115,33 @@ export function ListingForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="region">{tr("Khu vực")}</Label>
-          <Input id="region" value={f.region} onChange={(e) => setF({...f,region:e.target.value,lat:"",lng:"",shareArea:false})} maxLength={100} placeholder={tr("VD: Đồng bằng sông Cửu Long")} />
+          <Input id="region" value={f.region} onChange={(e) => { setPickedLabel(""); setPickedProvince(""); setF({...f,region:e.target.value,lat:"",lng:"",shareArea:false}); }} maxLength={100} placeholder={tr("VD: Xã Cam Lâm, huyện Cam Lâm, Khánh Hòa")} />
         </div>
       </div>
-      <fieldset className="space-y-2">
+      <fieldset className="space-y-3">
         <legend>{tr("Điểm lấy hàng riêng tư (không bắt buộc)")}</legend>
-        <p className="text-sm">{tr("Chỉ tài khoản của bạn xem được tọa độ này. Đổi khu vực sẽ xóa điểm cũ khi lưu.")}</p>
-        <div className="grid grid-cols-2 gap-3">
-          {(["lat","lng"] as const).map(k => <label key={k}>{k === "lat" ? tr("Vĩ độ") : tr("Kinh độ")}
-            <Input type="number" step="any" value={f[k] ?? ""} onChange={e=>set(k,e.target.value === "" ? "" : Number(e.target.value))} />
-          </label>)}
-        </div>
-        <label><input type="checkbox" checked={f.shareArea ?? false} onChange={e=>set("shareArea",e.target.checked)} /> {tr("Công khai khu vực đã làm tròn đến 0,1° trên bản đồ")}</label>
+        <p className="text-sm text-muted-foreground">{tr("Chỉ tài khoản của bạn xem được tọa độ này. Đổi khu vực sẽ xóa điểm cũ khi lưu.")}</p>
+        <VietnamPlacePicker
+          idPrefix="listing-pickup"
+          label={tr("Vị trí lấy hàng")}
+          value={{
+            label: pickedLabel || f.region,
+            province: pickedProvince,
+            lat: f.lat === "" || f.lat === undefined ? null : Number(f.lat),
+            lng: f.lng === "" || f.lng === undefined ? null : Number(f.lng),
+          }}
+          onChange={(next) => {
+            setPickedProvince(next.province);
+            setPickedLabel(next.label);
+            setF((s) => ({
+              ...s,
+              lat: next.lat === null ? "" : next.lat,
+              lng: next.lng === null ? "" : next.lng,
+              region: next.label && (!s.region || s.region === pickedLabel) ? next.label : s.region,
+            }));
+          }}
+        />
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.shareArea ?? false} onChange={e=>set("shareArea",e.target.checked)} /> {tr("Công khai khu vực đã làm tròn đến 0,1° trên bản đồ")}</label>
       </fieldset>
       <div className="space-y-2">
         <Label htmlFor="description">{tr("Mô tả")}</Label>
