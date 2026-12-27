@@ -82,6 +82,8 @@ const VIETNAM_ISLANDS: ReadonlyArray<{
 ];
 
 function VietnamIslandsOverlay() {
+  const map = useMap();
+  const isNarrow = map.getSize().x < 540;
   return (
     <>
       {VIETNAM_ISLANDS.map((island) => (
@@ -96,7 +98,7 @@ function VietnamIslandsOverlay() {
           <Tooltip
             permanent
             direction="bottom"
-            offset={[0, 10]}
+            offset={isNarrow && island.id === "truong-sa" ? [-56, 10] : [0, 10]}
             opacity={1}
             className="vietnam-island-tooltip"
           >
