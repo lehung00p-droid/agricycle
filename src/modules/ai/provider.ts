@@ -18,7 +18,7 @@ import type {
   ListingDraft,
 } from "./types";
 
-const AI_TIMEOUT_MS = 20_000;
+const AI_TIMEOUT_MS = 45_000;
 
 function extractJsonObject(text: string): unknown {
   const trimmed = text.trim();
@@ -148,7 +148,13 @@ export class GeminiAiProvider implements AiProvider {
       },
       body: JSON.stringify({
         contents: [{ parts }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.2,
+          ...(this.model.startsWith("gemini-2.5")
+            ? { thinkingConfig: { thinkingBudget: 0 } }
+            : { thinkingConfig: { thinkingLevel: "low" } }),
+        },
       }),
       signal: AbortSignal.timeout(AI_TIMEOUT_MS),
     });

@@ -44,7 +44,7 @@ test.describe("Staging authenticated smoke suite", () => {
   });
 
   test("AI workspace calls live Gemini across all 3 tabs and tags outputs unverified", async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     await login(page, ADMIN_EMAIL);
     await page.goto("/ai");
     await expect(page.getByText(/gemini/i).first()).toBeVisible();
@@ -53,7 +53,7 @@ test.describe("Staging authenticated smoke suite", () => {
     // Tab 1: Classify byproduct
     await page.locator("#ai-desc").fill("Rơm rạ khô ép kiện màu vàng nhạt, chưa mốc, khoảng 3 tấn tại Cần Thơ.");
     await page.getByRole("button", { name: "Phân tích phụ phẩm" }).click();
-    await expect(page.getByText("Kết quả AI — cần đối chiếu thực tế")).toBeVisible({ timeout: 35_000 });
+    await expect(page.getByText("Kết quả AI — cần đối chiếu thực tế")).toBeVisible({ timeout: 50_000 });
 
     // Tab 2: Draft listing
     await page.getByRole("tab", { name: "Tạo nháp tin đăng" }).click();
@@ -62,13 +62,13 @@ test.describe("Staging authenticated smoke suite", () => {
     await page.locator("#draft-moist").fill("12%");
     await page.locator("#draft-pack").fill("Bao PP 25 kg");
     await page.getByRole("button", { name: "Tạo nháp tin đăng" }).click();
-    await expect(page.getByText("Kết quả AI — cần đối chiếu thực tế")).toBeVisible({ timeout: 35_000 });
+    await expect(page.getByText("Kết quả AI — cần đối chiếu thực tế")).toBeVisible({ timeout: 50_000 });
 
     // Tab 3: Supply-chain assistant
     await page.getByRole("tab", { name: "Trợ lý chuỗi cung ứng" }).click();
     await page.locator("#ai-q").fill("Làm sao giảm độ ẩm vỏ cà phê trước khi ép viên nén sinh khối?");
     await page.getByRole("button", { name: "Gửi câu hỏi" }).click();
-    await expect(page.getByText("Kết quả AI — cần đối chiếu thực tế")).toBeVisible({ timeout: 35_000 });
+    await expect(page.getByText("Kết quả AI — cần đối chiếu thực tế")).toBeVisible({ timeout: 50_000 });
   });
 
   test("Carbon ESG exports return valid CSV/JSON with disclaimer and no formula injection", async ({ page }) => {
