@@ -56,9 +56,17 @@ export default async function LogisticsPage() {
           <p className="eyebrow">{t("Chuỗi cung ứng & Địa không gian")}</p>
           <h1>{t("Hạ tầng thu gom & Logistics")}</h1>
         </div>
-        <Link href="/browse?view=map" className="ac-btn quiet">
-          {t("Xem bản đồ chợ")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/sourcing" className="ac-btn quiet">
+            {t("Ghép cung cầu & Gom hàng")}
+          </Link>
+          <Link href="/seasons" className="ac-btn quiet">
+            {t("Bản đồ mùa vụ")}
+          </Link>
+          <Link href="/browse?view=map" className="ac-btn quiet">
+            {t("Xem bản đồ chợ")}
+          </Link>
+        </div>
       </div>
 
       {loadError ? (

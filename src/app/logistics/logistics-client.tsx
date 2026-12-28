@@ -2,25 +2,33 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Truck } from "lucide-react";
+import { Truck, Plus, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Alert, Select } from "@/components/ui/form";
+import { DataTable, StateBadge } from "@/components/ui/data";
 import { useI18n } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/toast";
 import { VietnamPlacePicker, type PlaceValue } from "@/components/domain/vietnam-place-picker";
-import { estimateLogisticsCost, VEHICLE_RATES, type LogisticsEstimateResult, type VehicleClass } from "@/modules/logistics/estimator";
+import {
+  estimateAdvancedLogistics,
+  MATERIAL_BULK_DENSITY_KG_PER_M3,
+  type AdvancedLogisticsResult,
+} from "@/modules/logistics/estimator";
 import { createCollectionHub } from "@/modules/logistics/actions";
 
 const EMPTY_PLACE: PlaceValue = { label: "", province: "", lat: null, lng: null };
 
 export function LogisticsEstimatorCard() {
   const { t, locale, formatVND } = useI18n();
-  const [origin, setOrigin] = useState<PlaceValue>(EMPTY_PLACE);
+  const [stops, setStops] = useState<PlaceValue[]>([EMPTY_PLACE]);
   const [destination, setDestination] = useState<PlaceValue>(EMPTY_PLACE);
-  const [weightKg, setWeightKg] = useState("1000");
-  const [vehicleClass, setVehicleClass] = useState<VehicleClass>("truck_2_5t");
-  const [result, setResult] = useState<LogisticsEstimateResult | null>(null);
+  const [weightKg, setWeightKg] = useState("2000");
+  const [materialSlug, setMaterialSlug] = useState("rom-ra");
+  const [volumeOverride, setVolumeOverride] = useState("");
+  const [actualQuote, setActualQuote] = useState("");
+  const [result, setResult] = useState<AdvancedLogisticsResult | null>(null);
 
   const run = (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,11 +37,13 @@ export function LogisticsEstimatorCard() {
         ? { lat: p.lat, lng: p.lng, estimated: false }
         : null;
     setResult(
-      estimateLogisticsCost({
-        origin: toCoord(origin),
+      estimateAdvancedLogistics({
+        stops: stops.map(toCoord),
         destination: toCoord(destination),
         weightKg: Number(weightKg),
-        vehicleClass,
+        materialSlug,
+        volumeM3: volumeOverride.trim() === "" ? null : Number(volumeOverride),
+        carrierActualQuoteVnd: actualQuote.trim() === "" ? null : Number(actualQuote),
       })
     );
   };
@@ -43,24 +53,67 @@ export function LogisticsEstimatorCard() {
     ESTIMATED_COORDS_REJECTED: t("Không tính phí từ tọa độ ước lượng."),
     OUT_OF_BOUNDS: t("Tọa độ nằm ngoài phạm vi Việt Nam."),
     INVALID_WEIGHT: t("Khối lượng phải lớn hơn 0."),
+    INVALID_VOLUME: t("Thể tích phải lớn hơn 0."),
   };
+
+  const limitLabel = (factor: "weight" | "volume" | "balanced") => {
+    if (factor === "volume") return t("Giới hạn theo thể tích");
+    if (factor === "weight") return t("Giới hạn theo tải trọng");
+    return t("Cân bằng tải & thể tích");
+  };
+
+  const materialKeys = ["rom-ra", "trau", "vo-ca-phe", "ba-ca-phe", "vo-dua", "thai-mia", "vo-trai-cay", "phan-chuong", "default"];
 
   return (
     <form onSubmit={run} className="surface space-y-4">
-      <div className="flex items-center gap-2">
-        <Truck className="size-5 text-primary" aria-hidden />
-        <h2 className="text-xl font-semibold">{t("Ước tính chi phí vận chuyển")}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Truck className="size-5 text-primary" aria-hidden />
+          <h2 className="text-xl font-semibold">{t("Ước tính & so sánh phương án vận chuyển")}</h2>
+        </div>
+        <StateBadge tone="warning">{t("Ước tính đường chim bay")}</StateBadge>
       </div>
       <p className="text-sm text-muted-foreground">
-        {t("Chọn tỉnh/thành (34 đơn vị sau sáp nhập), tìm xã/phường/đặc khu cụ thể hoặc dùng vị trí hiện tại để ước tính cước đường chim bay tham khảo.")}
+        {t("Xét đồng thời tải trọng (kg), thể tích (m³) và nhiều điểm thu gom. Hệ thống đề xuất loại xe tối ưu và phân biệt rõ với báo giá vận tải thực tế.")}
       </p>
-      <div className="space-y-4">
-        <VietnamPlacePicker
-          idPrefix="est-origin"
-          label={t("Điểm đi (nơi lấy phụ phẩm)")}
-          value={origin}
-          onChange={setOrigin}
-        />
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label>{t("Các điểm thu gom")} ({stops.length})</Label>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={stops.length >= 8}
+            onClick={() => setStops((prev) => [...prev, EMPTY_PLACE])}
+          >
+            <Plus className="size-4" aria-hidden />
+            {t("Thêm điểm thu gom")}
+          </Button>
+        </div>
+        {stops.map((stop, idx) => (
+          <div key={idx} className="space-y-2 rounded-xl border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-sm">{t("Điểm thu gom")} #{idx + 1}</strong>
+              {stops.length > 1 && (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-xs text-destructive hover:underline"
+                  onClick={() => setStops((prev) => prev.filter((_, i) => i !== idx))}
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                  {t("Xóa điểm")}
+                </button>
+              )}
+            </div>
+            <VietnamPlacePicker
+              idPrefix={`est-stop-${idx}`}
+              label={t("Điểm đi (nơi lấy phụ phẩm)")}
+              value={stop}
+              onChange={(next) => setStops((prev) => prev.map((s, i) => (i === idx ? next : s)))}
+            />
+          </div>
+        ))}
         <VietnamPlacePicker
           idPrefix="est-dest"
           label={t("Điểm đến (nơi giao / nhà máy)")}
@@ -68,60 +121,108 @@ export function LogisticsEstimatorCard() {
           onChange={setDestination}
         />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1">
           <Label htmlFor="est-weight">{t("Khối lượng (kg)")}</Label>
           <Input id="est-weight" type="number" min={1} value={weightKg} onChange={(e) => setWeightKg(e.target.value)} required />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="est-veh">{t("Loại xe")}</Label>
-          <Select id="est-veh" value={vehicleClass} onChange={(e) => setVehicleClass(e.target.value as VehicleClass)}>
-            {(Object.keys(VEHICLE_RATES) as VehicleClass[]).map((k) => (
+          <Label htmlFor="est-mat">{t("Loại phụ phẩm (tính thể tích)")}</Label>
+          <Select id="est-mat" value={materialSlug} onChange={(e) => setMaterialSlug(e.target.value)}>
+            {materialKeys.map((k) => (
               <option key={k} value={k}>
-                {locale === "en" ? VEHICLE_RATES[k].labelEn : VEHICLE_RATES[k].labelVi}
+                {locale === "en" ? MATERIAL_BULK_DENSITY_KG_PER_M3[k].labelEn : MATERIAL_BULK_DENSITY_KG_PER_M3[k].labelVi}
               </option>
             ))}
           </Select>
         </div>
+        <div className="space-y-1">
+          <Label htmlFor="est-vol">{t("Thể tích thực tế (m³, tùy chọn)")}</Label>
+          <Input id="est-vol" type="number" min={0.1} step="0.1" value={volumeOverride} onChange={(e) => setVolumeOverride(e.target.value)} placeholder={t("Tự ước tính theo khối lượng")} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="est-actual">{t("Báo giá thực tế (VND, tùy chọn)")}</Label>
+          <Input id="est-actual" type="number" min={0} step={10000} value={actualQuote} onChange={(e) => setActualQuote(e.target.value)} placeholder={t("Để đối chiếu với ước tính")} />
+        </div>
       </div>
+
       <button type="submit" className="ac-btn">
-        {t("Tính ước tính")}
+        {t("Tính & so sánh phương án")}
       </button>
+
       {result && !result.ok && <Alert kind="warning">{reasonLabel[result.reason]}</Alert>}
       {result && result.ok && (
-        <div className="space-y-3 rounded-2xl border bg-muted/40 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+        <div className="space-y-4 rounded-2xl border bg-muted/40 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
             <div>
-              <p className="text-xs text-muted-foreground">{t("Tổng ước tính tham khảo")}</p>
-              <p className="text-2xl font-bold text-primary tabular-nums">{formatVND(result.totalVnd)}</p>
+              <p className="text-xs text-muted-foreground">{t("Phương án xe đề xuất (ước tính tham khảo)")}</p>
+              <p className="text-xl font-bold text-primary">
+                {locale === "en" ? result.recommended.labelEn : result.recommended.labelVi} · {result.recommended.trips} {t("chuyến")}
+              </p>
+              <p className="text-2xl font-bold tabular-nums">{formatVND(result.recommended.totalVnd)}</p>
             </div>
-            {Number(weightKg) > 0 && (
-              <div className="text-right">
-                <p className="text-xs text-muted-foreground">{t("Chi phí tham khảo / kg")}</p>
-                <p className="text-lg font-semibold tabular-nums">
-                  {formatVND(Math.round(result.totalVnd / Number(weightKg)))} / kg
-                </p>
-              </div>
-            )}
+            <div className="space-y-1 text-right">
+              <StateBadge tone={result.recommended.limitingFactor === "volume" ? "warning" : "neutral"}>
+                {limitLabel(result.recommended.limitingFactor)}
+              </StateBadge>
+              <p className="text-sm font-semibold tabular-nums">
+                {formatVND(result.recommended.costPerKgVnd)} / kg · {result.distanceKm} km · {result.stopsCount} {t("điểm lấy")}
+              </p>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {t("Thể tích ước tính")}: {result.volumeM3} m³ ({result.volumeSource === "manual" ? t("nhập tay") : `~${result.densityKgPerM3} kg/m³`})
+              </p>
+            </div>
           </div>
-          <dl className="ledger">
-            {(origin.label || destination.label) && (
-              <>
-                <dt>{t("Tuyến ước tính")}</dt>
-                <dd>{origin.label || origin.province} → {destination.label || destination.province}</dd>
-              </>
-            )}
-            <dt>{t("Khoảng cách đường chim bay (ước tính)")}</dt>
-            <dd>{result.distanceKm} km</dd>
-            <dt>{t("Số chuyến dự kiến")}</dt>
-            <dd>{result.trips}</dd>
-            <dt>{t("Cước cơ bản")}</dt>
-            <dd>{formatVND(result.baseFeeVnd)}</dd>
-            <dt>{t("Cước theo km")}</dt>
-            <dd>{formatVND(result.distanceFeeVnd)}</dd>
-            <dt>{t("Bốc xếp tham khảo")}</dt>
-            <dd>{formatVND(result.handlingFeeVnd)}</dd>
-          </dl>
+
+          {result.actualQuoteComparison && (
+            <div className="grid gap-3 rounded-xl border bg-card p-3 text-sm sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-muted-foreground">{t("Ước tính đường chim bay")}</p>
+                <strong className="tabular-nums">{formatVND(result.recommended.totalVnd)}</strong>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">{t("Báo giá vận tải thực tế")}</p>
+                <strong className="text-primary tabular-nums">{formatVND(result.actualQuoteComparison.carrierActualQuoteVnd)}</strong>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">{t("Chênh lệch")}</p>
+                <strong className="tabular-nums">
+                  {result.actualQuoteComparison.deltaVnd >= 0 ? "+" : ""}
+                  {formatVND(result.actualQuoteComparison.deltaVnd)} ({result.actualQuoteComparison.deltaPct}%)
+                </strong>
+              </div>
+            </div>
+          )}
+
+          <DataTable
+            caption={t("So sánh các phương án xe")}
+            head={[
+              t("Loại xe"),
+              t("Tải / Thể tích"),
+              t("Số chuyến"),
+              t("Yếu tố giới hạn"),
+              t("Phí điểm dừng"),
+              t("Tổng ước tính"),
+              t("đ/kg"),
+            ]}
+          >
+            {result.alternatives.map((opt, idx) => (
+              <tr key={opt.vehicleClass} className={idx === 0 ? "bg-muted/40" : undefined}>
+                <td>
+                  <strong>{locale === "en" ? opt.labelEn : opt.labelVi}</strong>
+                  {idx === 0 && <span className="ml-2"><StateBadge tone="success">{t("Tối ưu")}</StateBadge></span>}
+                </td>
+                <td className="tabular-nums">{opt.maxPayloadKg.toLocaleString("vi-VN")} kg / {opt.maxVolumeM3} m³</td>
+                <td className="tabular-nums">{opt.trips}</td>
+                <td>{limitLabel(opt.limitingFactor)}</td>
+                <td className="tabular-nums">{formatVND(opt.stopFeeVnd)}</td>
+                <td className="font-semibold text-primary tabular-nums">{formatVND(opt.totalVnd)}</td>
+                <td className="tabular-nums">{formatVND(opt.costPerKgVnd)}</td>
+              </tr>
+            ))}
+          </DataTable>
+
           <p className="text-xs text-muted-foreground">
             {t("Ước tính tham khảo theo đường chim bay — không phải báo giá vận tải chính thức")}
           </p>

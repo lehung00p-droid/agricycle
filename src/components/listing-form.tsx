@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, Select, Textarea } from "@/components/ui/form";
 import { VietnamPlacePicker } from "@/components/domain/vietnam-place-picker";
+import { VoiceListingAssistant } from "@/components/voice-listing-assistant";
 import type { Category } from "@/lib/types";
 
 export interface BulkTierDraft {
@@ -133,7 +134,29 @@ export function ListingForm({
   );
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-2xl space-y-6" noValidate>
+    <div className="space-y-6">
+      {!f.id && (
+        <VoiceListingAssistant
+          categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
+          onApplyDraft={(draft) => {
+            setF((s) => ({
+              ...s,
+              title: draft.title || s.title,
+              description: draft.description || s.description,
+              categoryId: draft.categoryId ?? s.categoryId,
+              price: draft.price !== "" ? draft.price : s.price,
+              unit: draft.unit || s.unit,
+              stock: draft.stock !== "" ? draft.stock : s.stock,
+              region: draft.region || s.region,
+              moisturePct: draft.moisturePct !== "" ? draft.moisturePct : s.moisturePct,
+              minOrderQty: draft.minOrderQty !== "" ? draft.minOrderQty : s.minOrderQty,
+              packagingType: draft.packagingType || s.packagingType,
+              harvestWindow: draft.harvestWindow || s.harvestWindow,
+            }));
+          }}
+        />
+      )}
+      <form onSubmit={submit} className="mx-auto max-w-2xl space-y-6" noValidate>
       <section className="surface space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -367,5 +390,6 @@ export function ListingForm({
         <Button type="button" variant="outline" size="lg" onClick={() => router.push("/farmer/listings")}>{tr("Hủy")}</Button>
       </div>
     </form>
+    </div>
   );
 }

@@ -93,7 +93,7 @@ export default async function HomePage(){
        <div className="role-links">
          <Link href={canList?"/farmer/create":"/register"} className="ac-btn"><Plus/>{t("Đăng bán phụ phẩm")}</Link>
          <Link href="/ai" className="ac-btn quiet"><Sparkles/>{t("Nhờ AI soạn tin & gợi ý giá")}</Link>
-         <Link href="/demands" className="ac-btn quiet"><Handshake/>{t("Xem ai đang cần mua")}</Link>
+         <Link href="/seasons" className="ac-btn quiet"><MapPinned/>{t("Bản đồ mùa vụ")}</Link>
        </div>
      </article>
      <article className="surface role-card">
@@ -101,8 +101,8 @@ export default async function HomePage(){
        <h2>{t("Dành cho doanh nghiệp & Người thu mua")}</h2>
        <p>{t("Tìm nguồn nguyên liệu theo độ ẩm, gửi yêu cầu báo giá số lượng lớn, truy xuất mã QR và xuất báo cáo ESG.")}</p>
        <div className="role-links">
-         <Link href="/demands" className="ac-btn"><Handshake/>{t("Đăng nhu cầu thu mua")}</Link>
-         <Link href="/organizations" className="ac-btn quiet"><Building2/>{t("Quản lý tổ chức / HTX")}</Link>
+         <Link href="/sourcing" className="ac-btn"><Handshake/>{t("Ghép cung cầu & Gom hàng")}</Link>
+         <Link href="/demands" className="ac-btn quiet"><Building2/>{t("Đăng nhu cầu thu mua")}</Link>
          <Link href="/carbon" className="ac-btn quiet"><Leaf/>{t("Carbon ESG")}</Link>
        </div>
      </article>

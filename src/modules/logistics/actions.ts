@@ -24,6 +24,10 @@ const shipmentSchema = z.object({
   distanceMethod: z.enum(["haversine_straight_line", "road_route"]).default("haversine_straight_line"),
   estimatedCostVnd: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().int().min(0).nullable()),
   status: z.enum(["scheduled", "picked_up", "in_transit", "delivered", "exception"]).default("scheduled"),
+  quoteType: z.enum(["estimated_straight_line", "carrier_actual_quote"]).optional().default("estimated_straight_line"),
+  actualQuoteVnd: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().int().min(0).nullable()).optional().default(null),
+  pickupStopsCount: z.coerce.number().int().min(1).max(50).optional().default(1),
+  cargoVolumeM3: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().min(0).nullable()).optional().default(null),
 });
 
 export async function createCollectionHub(input: unknown): Promise<ActionResult<{ id: string }>> {
@@ -67,6 +71,10 @@ export async function upsertShipment(input: unknown): Promise<ActionResult<{ id:
     p_distance_method: v.distanceMethod,
     p_cost_vnd: v.estimatedCostVnd,
     p_status: v.status,
+    p_quote_type: v.quoteType,
+    p_actual_quote_vnd: v.actualQuoteVnd,
+    p_pickup_stops_count: v.pickupStopsCount,
+    p_cargo_volume_m3: v.cargoVolumeM3,
   });
   if (error || !data) return { ok: false, error: friendlyDbError(error?.message) };
   revalidatePath("/farmer/orders");

@@ -36,9 +36,14 @@ export default async function DemandsPage() {
           <p className="eyebrow">{t("Hệ sinh thái B2B")}</p>
           <h1>{t("Bảng nhu cầu thu mua")}</h1>
         </div>
-        <Link href="/rfq" className="ac-btn quiet">
-          {t("Quản lý RFQ")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/sourcing" className="ac-btn">
+            {t("Ghép cung cầu & Gom hàng")}
+          </Link>
+          <Link href="/rfq" className="ac-btn quiet">
+            {t("Quản lý RFQ")}
+          </Link>
+        </div>
       </div>
 
       {session ? (
