@@ -1,0 +1,165 @@
+✓ tests/unit/i18n-ratelimit.test.ts > i18n dictionary & catalog > normalizes locales safely and defaults to Vietnamese 5ms
+✓ tests/unit/i18n-ratelimit.test.ts > i18n dictionary & catalog > provides non-empty English translations for every catalog key 36ms
+✓ tests/unit/i18n-ratelimit.test.ts > i18n dictionary & catalog > formats currency, units, numbers, and Asia/Ho_Chi_Minh dates by locale 64ms
+✓ tests/unit/i18n-ratelimit.test.ts > distributed rate-limit adapter > uses injected store in checkRateLimit 5ms
+✓ tests/unit/i18n-ratelimit.test.ts > distributed rate-limit adapter > enforces limits and initializes TTL via Upstash pipeline 74ms
+✓ tests/unit/i18n-ratelimit.test.ts > distributed rate-limit adapter > falls back to memory store on Upstash errors without leaking token or URL 3ms
+✓ tests/unit/i18n-ratelimit.test.ts > distributed rate-limit adapter > prefers UPSTASH_REDIS_REST_* and falls back to Vercel KV_REST_API_* without mixing pairs 1ms
+✓ tests/unit/auth.test.ts > route-access > khách vào trang bảo vệ -> /login?next 6ms
+✓ tests/unit/auth.test.ts > route-access > buyer không vào /farmer và /admin 1ms
+✓ tests/unit/auth.test.ts > route-access > tài khoản bị khóa luôn bị đưa tới /auth/locked 1ms
+✓ tests/unit/auth.test.ts > route-access > chưa xác minh email -> /auth/verify; đã đăng nhập thì rời /login 1ms
+✓ tests/unit/auth.test.ts > route-access > tiền tố bảo vệ không khớp nhầm đường dẫn tương tự 1ms
+✓ tests/unit/auth.test.ts > route-access > safeNext chỉ cho phép đường dẫn nội bộ 1ms
+✓ tests/unit/auth.test.ts > rate-limit > chặn khi vượt ngưỡng và mở lại sau cửa sổ 3ms
+✓ tests/unit/auth.test.ts > validation > đăng ký hợp lệ chuẩn hóa email 7ms
+✓ tests/unit/auth.test.ts > validation > từ chối role admin, SĐT sai, mật khẩu yếu, thiếu đồng ý 4ms
+✓ tests/unit/auth.test.ts > validation > login/reset 6ms
+✓ tests/unit/auth.test.ts > validation > checkout: giao hàng cần địa chỉ, nhận tại chỗ thì không; giới hạn số lượng 7ms
+✓ tests/unit/auth.test.ts > validation > tin đăng: giá/tồn kho hợp lệ, tối đa 6 ảnh, đơn vị cho phép 5ms
+✓ tests/unit/auth.test.ts > validation > đánh giá 1–5 2ms
+✓ tests/unit/payos.test.ts > PayOS webhook contract (offline) > sends only the verified receipt to the transactional RPC, acknowledges retries 113ms
+✓ tests/unit/payos.test.ts > PayOS webhook contract (offline) > rejects altered data, malformed signatures and missing fields before DB access 19ms
+✓ tests/unit/payos.test.ts > PayOS webhook contract (offline) > does not record a negative acknowledgement 2ms
+✓ tests/unit/payos.test.ts > PayOS webhook contract (offline) > does not acknowledge a failed write or conflicting receipt 4ms
+✓ tests/unit/payos.test.ts > PayOS intent I/O (offline) > continues receiving old signed webhooks when new checkout is disabled 3ms
+✓ tests/unit/payos.test.ts > PayOS intent I/O (offline) > sends the DB version code and deadline and fails closed on uncertain creation 36ms
+✓ tests/unit/payos.test.ts > PayOS intent I/O (offline) > looks up before cancel, refuses a paid link and tolerates a lost cancellation response 23ms
+✓ tests/unit/carbon-format-cart.test.ts > calcCo2e > quantity × khối lượng đơn vị × hệ số 11ms
+✓ tests/unit/carbon-format-cart.test.ts > calcCo2e > trả 0 khi thiếu hệ số / đơn vị không rõ / số lượng sai 2ms
+✓ tests/unit/carbon-format-cart.test.ts > calcCo2e > làm tròn 4 chữ số như DB 1ms
+✓ tests/unit/carbon-format-cart.test.ts > calcCo2e > unitWeightKg ưu tiên cấu hình danh mục 5ms
+✓ tests/unit/carbon-format-cart.test.ts > format > formatVND 5ms
+✓ tests/unit/carbon-format-cart.test.ts > format > normalizeSearch bỏ dấu tiếng Việt 5ms
+✓ tests/unit/carbon-format-cart.test.ts > format > escapeLike 2ms
+✓ tests/unit/carbon-format-cart.test.ts > format > shortId 1ms
+✓ tests/unit/carbon-format-cart.test.ts > cart-store > thêm, gộp cùng sản phẩm, giới hạn theo tồn kho 150ms
+✓ tests/unit/carbon-format-cart.test.ts > cart-store > tăng/giảm/xóa/đặt số lượng 4ms
+✓ tests/unit/password-breach.test.ts > HIBP k-anonymity password breach check (offline) > detects a breached password while sending only the 5-char SHA-1 prefix 62ms
+✓ tests/unit/password-breach.test.ts > HIBP k-anonymity password breach check (offline) > ignores padded :0 entries and accepts unbreached passwords 2ms
+✓ tests/unit/password-breach.test.ts > HIBP k-anonymity password breach check (offline) > fails open on timeout, network errors, and HTTP 503 without logging secrets 3ms
+✓ tests/unit/payments-ratelimit-status.test.ts > chữ ký thanh toán > HMAC ổn định và so sánh an toàn 9ms
+✓ tests/unit/payments-ratelimit-status.test.ts > chữ ký thanh toán > độ dài khác nhau không ném lỗi 1ms
+✓ tests/unit/payments-ratelimit-status.test.ts > rate limit > chặn khi vượt ngưỡng và mở lại sau cửa sổ 2ms
+✓ tests/unit/payments-ratelimit-status.test.ts > rate limit > khóa khác nhau độc lập 1ms
+✓ tests/unit/payments-ratelimit-status.test.ts > rate limit > lấy IP từ x-forwarded-for 38ms
+✓ tests/unit/payments-ratelimit-status.test.ts > chuyển trạng thái phía người bán > đi đúng thứ tự 1ms
+✓ tests/unit/payments-ratelimit-status.test.ts > chuyển trạng thái phía người bán > chỉ hủy được khi chưa kết thúc 0ms
+✓ tests/unit/payments-ratelimit-status.test.ts > schema đầu vào > từ chối trạng thái 'pending' do client gửi 3ms
+✓ tests/unit/payments-ratelimit-status.test.ts > schema đầu vào > từ chối giá âm/0 và đơn vị lạ 4ms
+✓ tests/unit/payments-ratelimit-status.test.ts > schema đầu vào > checkout không nhận giá hay tổng tiền từ client 2ms
+✓ tests/unit/ai-provider.test.ts > AI provider adapter > falls back to UnconfiguredAiProvider and never fabricates answers 10ms
+✓ tests/unit/ai-provider.test.ts > AI provider adapter > validates image upload mime types and size limits 9ms
+✓ tests/unit/ai-provider.test.ts > AI provider adapter > parses structured JSON from GeminiProvider and tags output unverified 16ms
+✓ tests/unit/ai-provider.test.ts > AI provider adapter > rejects malformed OpenAiProvider JSON and upstream HTTP failures cleanly 7ms
+✓ tests/unit/logistics-estimator.test.ts > transparent logistics cost estimator > rejects missing, estimated, out-of-bounds, and invalid weight inputs 5ms
+✓ tests/unit/logistics-estimator.test.ts > transparent logistics cost estimator > computes straight-line estimate and multi-trip scaling transparently 2ms
+✓ tests/unit/logistics-estimator.test.ts > transparent logistics cost estimator > uses explicit roadDistanceKm when provided 2ms
+✓ tests/unit/logistics-estimator.test.ts > pure-TS QR SVG generator > generates deterministic, valid SVG markup for material passport URLs 8ms
+✓ tests/unit/vietnam-places.test.ts > Vietnam 34 post-merger provinces helper > contains exactly 34 official units (6 centrally governed cities + 28 provinces) within Vietnam bounds 6ms
+✓ tests/unit/vietnam-places.test.ts > Vietnam 34 post-merger provinces helper > maps legacy pre-merger province names into the official 34 units 2ms
+✓ tests/unit/vietnam-places.test.ts > Vietnam 34 post-merger provinces helper > matches provinces and former names accent-insensitively 4ms
+✓ tests/unit/vietnam-places.test.ts > Vietnam 34 post-merger provinces helper > formats Vietnamese 2-tier addresses and normalizes former province tags 2ms
+✓ tests/unit/observability.test.ts > safe DB and auth failures > reports failed reads separately and logs no raw values 22ms
+✓ tests/unit/observability.test.ts > safe DB and auth failures > preserves legitimate empty results and measured zeros 1ms
+✓ tests/unit/observability.test.ts > safe DB and auth failures > returns 404 before starting auth or streaming 3ms
+✓ tests/unit/geo.test.ts > public map integrity > requires an explicit public area, never guesses from ID or region 5ms
+✓ tests/unit/geo.test.ts > public map integrity > rejects unpaired or nonfinite private points and invalid consent 15ms
+✓ tests/unit/geo.test.ts > public map integrity > retains Vietnam bounds and both sovereignty labels in the rendered overlay 3ms
+✓ tests/unit/geo.test.ts > public map integrity > tính khoảng cách Cần Thơ - TP.HCM khoảng 120-130 km 1ms
+✓ tests/unit/carbon-report.test.ts > ESG report builder > neutralizes spreadsheet formula injection in CSV cells 5ms
+✓ tests/unit/carbon-report.test.ts > ESG report builder > includes unverified carbon credit disclaimer in both CSV and JSON exports 2ms
+✓ tests/unit/openapi-v1.test.ts > Open API v1 specification > generates a valid OpenAPI 3.1.0 document covering all public read-only endpoints 4ms
+Test Files  13 passed (13)
+Tests  72 passed (72)
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > ngày: chỉ tính từ 00:00 VN hôm nay 22ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > ngày: 23:59:59 hôm qua không thuộc hôm nay; 00:00:00 thuộc 4ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > tuần bắt đầu thứ Hai 00:00 VN 5ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > tháng bắt đầu ngày 1 00:00 VN (loại 30/11 23:59:59) 4ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > tất cả thời gian 4ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > hai bảng tách biệt buyer / seller 5ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > kỳ không hợp lệ -> rỗng; xếp hạng đồng điểm dùng rank() 3ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > hiển thị vị trí của chính mình dù ngoài top, và ẩn danh người khác 10ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > period_start trả đúng mốc UTC 3ms
+✓ tests/sql/leaderboard.test.ts > get_leaderboard (múi giờ Asia/Ho_Chi_Minh) > tác động toàn nền tảng chỉ cộng bên bán (không đếm đôi) 7ms
+✓ tests/sql/integrity.test.ts > only the seller can commit a current stock and gallery edit 48ms
+✓ tests/sql/integrity.test.ts > rejects the stale form after a sale and preserves the decremented stock 56ms
+✓ tests/sql/integrity.test.ts > redacts closed order contacts on owner request, never a pending order 56ms
+✓ tests/sql/integrity.test.ts > does not unblock a separately moderated listing 17ms
+✓ tests/sql/integrity.test.ts > keeps exact seller points private, supports consent and withdraws public areas atomically 50ms
+✓ tests/sql/orders.test.ts > place_order > lấy giá/farmer/CO2e từ DB, trừ tồn kho, tính tổng + phí ship 52ms
+✓ tests/sql/orders.test.ts > place_order > phí ship cố định cho đơn nhỏ, nhận tại chỗ thì 0 18ms
+✓ tests/sql/orders.test.ts > place_order > không bán quá tồn kho (tuần tự) và rollback toàn bộ 28ms
+✓ tests/sql/orders.test.ts > place_order > cùng listing trong nhiều dòng được gộp để kiểm tồn kho 7ms
+✓ tests/sql/settlement.test.ts > settlement and stock invariants > releases each line once, retains quoted shipping until full cancellation 97ms
+✓ tests/sql/settlement.test.ts > settlement and stock invariants > matches a durable order code and applies a receipt only once 75ms
+✓ tests/sql/orders.test.ts > place_order > farmer không mua hàng của chính mình; từ chối số lượng sai; khách chưa đăng nhập bị chặn 13ms
+✓ tests/sql/orders.test.ts > place_order > từ chối tin ẩn/xóa, SĐT sai, tài khoản bị khóa 13ms
+✓ tests/sql/orders.test.ts > place_order > client không thể tự insert/sửa orders, order_items hay giá 11ms
+✓ tests/sql/orders.test.ts > place_order > thanh toán online phải trả tiền trước khi người bán xác nhận 46ms
+✓ tests/sql/orders.test.ts > trạng thái, hoàn kho, carbon > chuyển trạng thái đúng người, đúng thứ tự; order suy ra từ item 72ms
+✓ tests/sql/settlement.test.ts > settlement and stock invariants > holds a 150000 transfer against a repriced 50000 order 32ms
+✓ tests/sql/settlement.test.ts > settlement and stock invariants > ignores COD and paid orders, expires only overdue holds and reviews late transfers 65ms
+✓ tests/sql/settlement.test.ts > settlement and stock invariants > a late notification before the sweep also releases the hold 34ms
+✓ tests/sql/orders.test.ts > trạng thái, hoàn kho, carbon > hủy đơn hoàn tồn kho; không ghi carbon 31ms
+✓ tests/sql/orders.test.ts > trạng thái, hoàn kho, carbon > buyer không hủy được khi đã xác nhận; admin hủy mục đã hoàn thành -> đảo carbon + nhập kho có xác nhận 83ms
+✓ tests/sql/settlement.test.ts > settlement and stock invariants > protects receipt and expiry operations from browsers 33ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > records underpayments, second transfers and unmatched references without crediting retries 42ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > the repriced amount on an obsolete link is still held 28ms
+✓ tests/sql/orders.test.ts > trạng thái, hoàn kho, carbon > chống gian lận: giới hạn số đơn cùng cặp mỗi ngày 116ms
+✓ tests/sql/orders.test.ts > trạng thái, hoàn kho, carbon > đánh giá: chỉ buyer, chỉ sau khi hoàn thành, mỗi item một lần 44ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > does not claim v2 before confirmed cancellation, accepts a single exact v2 transfer 55ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > requires evidence and independent approval before releasing a hold, replays are inert 77ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > holds after paid cancellation from confirmed 41ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > holds after paid cancellation from shipping 41ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > prevents stale approval after another transfer and denies access to privileged RPCs 73ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > blocks anonymization for either party on a closed order with an open case 31ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > denies unsupported providers by default, including direct authenticated RPCs 10ms
+✓ tests/sql/settlement.test.ts > review, evidence and link lifecycle > quarantines expired wrong amounts, unknown link IDs and legacy missing evidence 52ms
+✓ tests/sql/settlement.test.ts > network and transaction boundaries > rolls back receipt, case and inbox on abort, then handles a lost ACK 35ms
+✓ tests/sql/settlement.test.ts > network and transaction boundaries > never exposes a link from a creation that lost a race with cancellation 18ms
+✓ tests/sql/settlement.test.ts > network and transaction boundaries > leaves stock unchanged for a cancelled shipment pending return 31ms
+✓ tests/sql/logistics-passport.test.ts > collection hubs & shipments > allows farmers to create unverified hubs and blocks buyers from creating hubs 12ms
+✓ tests/sql/logistics-passport.test.ts > collection hubs & shipments > tracks shipment milestones with RLS restricting reads to order parties 18ms
+✓ tests/sql/logistics-passport.test.ts > material batch hash chain & permission-tiered passport > builds immutable SHA-256 chain and separates public vs privileged passport fields 72ms
+✓ tests/sql/admin-queue.test.ts > admin_queue & request_current_allocation RPCs > denies access to anon, buyer, farmer, and locked admin 23ms
+✓ tests/sql/admin-queue.test.ts > admin_queue & request_current_allocation RPCs > supports search, filters, stale-revision protection, and dual-control approval 103ms
+✓ tests/sql/admin-queue.test.ts > admin_queue & request_current_allocation RPCs > lists shipping cancellations in the stock return queue and restores stock once 34ms
+✓ tests/sql/rfq-messaging.test.ts > RFQ negotiation and order conversion > runs multi-round negotiation, blocks self-accept, enforces PAYMENT_METHOD_DISABLED, and converts once 73ms
+✓ tests/sql/rfq-messaging.test.ts > RFQ negotiation and order conversion > rejects expired RFQ conversion and keeps stock untouched 13ms
+✓ tests/sql/rfq-messaging.test.ts > contextual messaging RLS isolation > allows only participants to read and send messages 29ms
+✓ tests/sql/carbon-esg.test.ts > Carbon Intelligence & ESG analytics > avoids double counting on platform scope and reflects reversals after admin cancel 54ms
+✓ tests/sql/carbon-esg.test.ts > Carbon Intelligence & ESG analytics > isolates esg_report_exports via RLS 16ms
+✓ tests/sql/rls.test.ts > users > handle_new_user: mặc định buyer, không cho tự đặt admin 8ms
+✓ tests/sql/rls.test.ts > users > A không đọc được hồ sơ của B; anon không đọc được users 9ms
+✓ tests/sql/rls.test.ts > users > không tự nâng quyền / mở khóa / sửa hồ sơ người khác 12ms
+✓ tests/sql/rls.test.ts > users > public_profiles không lộ SĐT 14ms
+✓ tests/sql/rls.test.ts > orders / order_items > buyer chỉ đọc đơn của mình 13ms
+✓ tests/sql/rls.test.ts > orders / order_items > farmer chỉ thấy item/đơn của mình 9ms
+✓ tests/sql/rls.test.ts > orders / order_items > admin thấy tất cả 3ms
+✓ tests/sql/rls.test.ts > orders / order_items > người ngoài cuộc không đổi được trạng thái item của người khác (IDOR) 9ms
+✓ tests/sql/rls.test.ts > orders / order_items > service_role-only: client không gọi được mark_order_paid 2ms
+✓ tests/sql/rls.test.ts > listings > public chỉ thấy tin active; chủ thấy cả tin ẩn 8ms
+✓ tests/sql/rls.test.ts > listings > farmer không sửa/xóa tin của farmer khác; buyer không đăng tin 11ms
+✓ tests/sql/organizations-b2b.test.ts > organizations RBAC & verification > invites via SHA-256 token hash, enforces roles and prevents self-verification 72ms
+✓ tests/sql/organizations-b2b.test.ts > organizations RBAC & verification > supports finance_viewer read-only audit access and blocks outsider audit reads 16ms
+✓ tests/sql/organizations-b2b.test.ts > B2B bulk CSV import, MOQ, tiered pricing & trust score > imports valid rows atomically and enforces MOQ and bulk tier pricing in place_order 47ms
+✓ tests/sql/rls.test.ts > listings > farmer không tự bỏ chặn tin bị admin blocked 8ms
+✓ tests/sql/rls.test.ts > listings > farmer không tự đặt status = blocked, nhưng xóa mềm được 13ms
+✓ tests/sql/rls.test.ts > listings > tìm kiếm không dấu tiếng Việt 5ms
+✓ tests/sql/rls.test.ts > bảng riêng tư > địa chỉ, thông báo, sổ carbon chỉ chủ sở hữu thấy 14ms
+✓ tests/sql/rls.test.ts > bảng riêng tư > báo cáo: chỉ người báo và admin đọc; chỉ admin sửa 10ms
+✓ tests/sql/rls.test.ts > bảng riêng tư > categories/settings: chỉ admin ghi; settings riêng tư ẩn với người thường 7ms
+✓ tests/sql/rls.test.ts > bảng riêng tư > khóa người dùng chỉ admin, tin của họ bị chặn 8ms
+✓ tests/sql/rls.test.ts > bảng riêng tư > storage: chỉ ghi vào thư mục có uid của mình 7ms
+✓ tests/sql/rls.test.ts > bảng riêng tư > mọi bảng public đều bật RLS 4ms
+✓ tests/sql/organizations-b2b.test.ts > B2B bulk CSV import, MOQ, tiered pricing & trust score > computes transparent trust score from real orders only 94ms
+✓ tests/sql/enterprise-advisors.test.ts > Supabase Advisors hardening & Enterprise Admin > keeps public_profiles safe with security_invoker=true and blocks direct trigger RPC calls 18ms
+✓ tests/sql/enterprise-advisors.test.ts > Supabase Advisors hardening & Enterprise Admin > enforces admin-only feature flags and immutable admin audit logs 19ms
+✓ tests/sql/enterprise-advisors.test.ts > Supabase Advisors hardening & Enterprise Admin > exposes only published knowledge articles publicly 6ms
+✓ tests/sql/seed-demo.test.ts > seed_demo.sql > tạo 3 nông dân, 10 tin, 5 đơn đủ trạng thái, sổ carbon; idempotent; dọn được 3627ms
+✓ tests/sql/seed.test.ts > seed.sql > chạy được và idempotent 3496ms
+✓ tests/sql/ai-intelligence.test.ts > AI audit logs & real market benchmarks > isolates ai_runs per user while allowing admin inspection 23ms
+✓ tests/sql/ai-intelligence.test.ts > AI audit logs & real market benchmarks > returns sufficient_data=false below 2 listings and exact normalized stats at >= 2 26ms
+Test Files  14 passed (14)
+Tests  89 passed (89)

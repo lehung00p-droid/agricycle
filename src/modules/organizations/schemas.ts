@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UNITS } from "@/lib/validation";
+import { MAX_ORDER_QTY, UNITS } from "@/lib/validation";
 import { INVITE_ROLES, ORG_ROLES, ORG_TYPES } from "./types";
 
 export const createOrgSchema = z.object({
@@ -34,25 +34,43 @@ export const updateMemberRoleSchema = z.object({
 });
 
 export const bulkTierSchema = z.object({
-  min_qty: z.coerce.number().int().min(2).max(10_000_000),
+  min_qty: z.coerce.number().int().min(2).max(MAX_ORDER_QTY),
   unit_price: z.coerce.number().int().min(1).max(1_000_000_000),
 });
 
-export const csvListingRowSchema = z.object({
-  title: z.string().trim().min(3, "Tên tối thiểu 3 ký tự").max(150, "Tên tối đa 150 ký tự"),
-  description: z.string().trim().max(5000).optional().default(""),
-  price: z.coerce.number().int().min(1, "Giá phải lớn hơn 0").max(1_000_000_000),
-  unit: z.enum(UNITS),
-  stock: z.coerce.number().int().min(0, "Tồn kho không âm").max(10_000_000),
-  region: z.string().trim().max(100).optional().default(""),
-  min_order_qty: z.coerce.number().int().min(1).max(1_000_000).default(1),
-  moisture_pct: z.preprocess(
-    (v) => (v === "" || v === undefined || v === null ? null : v),
-    z.coerce.number().min(0).max(100).nullable()
-  ),
-  packaging_type: z.string().trim().max(80).optional().default(""),
-  harvest_window: z.string().trim().max(100).optional().default(""),
-  status: z.enum(["active", "hidden"]).default("active"),
-});
+export const csvListingRowSchema = z
+  .object({
+    title: z.string().trim().min(3, "Tên tối thiểu 3 ký tự").max(150, "Tên tối đa 150 ký tự"),
+    description: z.string().trim().max(5000).optional().default(""),
+    price: z.coerce.number().int().min(1, "Giá phải lớn hơn 0").max(1_000_000_000),
+    unit: z.enum(UNITS),
+    stock: z.coerce.number().int().min(0, "Tồn kho không âm").max(10_000_000),
+    region: z.string().trim().max(100).optional().default(""),
+    min_order_qty: z.coerce
+      .number()
+      .int("MOQ phải là số nguyên")
+      .min(1, "MOQ tối thiểu 1")
+      .max(MAX_ORDER_QTY, `MOQ tối đa ${MAX_ORDER_QTY.toLocaleString("vi-VN")} đơn vị`)
+      .default(1),
+    moisture_pct: z.preprocess(
+      (v) => (v === "" || v === undefined || v === null ? null : v),
+      z.coerce.number().min(0).max(100).nullable()
+    ),
+    packaging_type: z.string().trim().max(80).optional().default(""),
+    harvest_window: z.string().trim().max(100).optional().default(""),
+    status: z.enum(["active", "hidden"]).default("active"),
+    bulk_tiers: z.array(bulkTierSchema).max(10, "Tối đa 10 bậc giá sỉ").default([]),
+  })
+  .refine(
+    (v) => {
+      const seen = new Set<number>();
+      for (const tier of v.bulk_tiers) {
+        if (tier.unit_price > v.price || seen.has(tier.min_qty)) return false;
+        seen.add(tier.min_qty);
+      }
+      return true;
+    },
+    { message: "Cấu hình giá sỉ bậc thang (bulk_tiers) không hợp lệ." }
+  );
 
 export type CsvListingRow = z.infer<typeof csvListingRowSchema>;

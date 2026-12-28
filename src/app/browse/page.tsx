@@ -13,6 +13,7 @@ import { ListingCardView } from "@/components/listing-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState, Select, Alert } from "@/components/ui/form";
+import { UNITS } from "@/lib/validation";
 
 export async function generateMetadata(){
   const {t:tr}=await i18n();
@@ -41,7 +42,10 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
   const min = num(one(searchParams.min));
   const max = num(one(searchParams.max));
   const maxMoisture = num(one(searchParams.maxMoisture));
-  const minQty = num(one(searchParams.minQty));
+  const desiredQty = num(one(searchParams.desiredQty) ?? one(searchParams.minQty));
+  const minStock = num(one(searchParams.minStock));
+  const maxMoq = num(one(searchParams.maxMoq));
+  const unitFilter = one(searchParams.unit) ?? "";
   const verifiedOnly = one(searchParams.verified) === "1";
   const sortRaw = one(searchParams.sort);
   const sort = sortRaw === "price_asc" || sortRaw === "price_desc" ? sortRaw : "new";
@@ -51,7 +55,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
 
   const [categories, { items, total, error }] = await Promise.all([
     getCategories(),
-    searchListings({ q, category: category || undefined, region, min, max, maxMoisture, minQty, verifiedOnly, sort, page, pageSize: isMap ? MAP_LIMIT : undefined }),
+    searchListings({ q, category: category || undefined, region, min, max, maxMoisture, desiredQty, minStock, maxMoq, unit: unitFilter || undefined, verifiedOnly, sort, page, pageSize: isMap ? MAP_LIMIT : undefined }),
   ]);
 
   const [coords, hubRows] = isMap
@@ -96,7 +100,10 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
     if (min !== undefined) u.set("min", String(min));
     if (max !== undefined) u.set("max", String(max));
     if (maxMoisture !== undefined) u.set("maxMoisture", String(maxMoisture));
-    if (minQty !== undefined) u.set("minQty", String(minQty));
+    if (desiredQty !== undefined) u.set("desiredQty", String(desiredQty));
+    if (minStock !== undefined) u.set("minStock", String(minStock));
+    if (maxMoq !== undefined) u.set("maxMoq", String(maxMoq));
+    if (unitFilter) u.set("unit", unitFilter);
     if (verifiedOnly) u.set("verified", "1");
     if (sort !== "new") u.set("sort", sort);
     if (map) u.set("view", "map");
@@ -121,8 +128,18 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
         </div>
         <div className="flex gap-2">
           <Input name="maxMoisture" type="number" min={0} max={100} defaultValue={maxMoisture} placeholder={tr("Độ ẩm %")} aria-label={tr("Độ ẩm tối đa (%)")} />
-          <Input name="minQty" type="number" min={1} defaultValue={minQty} placeholder="MOQ" aria-label={tr("Số lượng tối thiểu (MOQ)")} />
+          <Input name="desiredQty" type="number" min={1} defaultValue={desiredQty} placeholder={tr("Cần mua")} aria-label={tr("Số lượng cần mua")} />
         </div>
+        <div className="flex gap-2">
+          <Input name="minStock" type="number" min={1} defaultValue={minStock} placeholder={tr("Tồn tối thiểu")} aria-label={tr("Tồn kho tối thiểu")} />
+          <Input name="maxMoq" type="number" min={1} defaultValue={maxMoq} placeholder={tr("MOQ tối đa")} aria-label={tr("MOQ tối đa")} />
+        </div>
+        <Select name="unit" defaultValue={unitFilter} aria-label={tr("Đơn vị")}>
+          <option value="">{tr("Mọi đơn vị")}</option>
+          {UNITS.map((u) => (
+            <option key={u} value={u}>{u}</option>
+          ))}
+        </Select>
         <label className="flex items-center gap-2 text-xs">
           <input type="checkbox" name="verified" value="1" defaultChecked={verifiedOnly} />
           {tr("Chỉ nhà cung cấp xác minh")}

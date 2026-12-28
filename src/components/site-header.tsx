@@ -2,6 +2,7 @@ import Link from "next/link";
 import {ArrowUpRight,MessageSquare,Plus} from "lucide-react";
 import {getSession} from "@/lib/auth";
 import {CartLink} from "./cart-link";
+import {CartSessionSync} from "./cart-session-sync";
 import {NotificationBell} from "./notification-bell";
 import {Brand} from "./domain/brand";
 import {Navigation} from "./domain/navigation";
@@ -12,6 +13,7 @@ export async function SiteHeader({dark}:{dark:boolean}){
  const canSell=s&&(s.profile.role==="farmer"||s.profile.role==="admin");
  return <header className="masthead"><div className="shell">
   <Link className="home" href="/"><Brand/></Link>
+  <CartSessionSync userId={s?.user.id??null}/>
   <Navigation dark={dark} role={s?.profile.role??""} links={[["/browse","Chợ phụ phẩm"],["/demands","Nhu cầu thu mua"],["/logistics","Vận chuyển"],["/ai","Trợ lý AI"],["/carbon","Carbon ESG"]]}/>
   <CartLink/>
   {s?<><Link className="icon-btn header-chat" href="/messages" aria-label={t("Tin nhắn")} title={t("Tin nhắn")}><MessageSquare/></Link>

@@ -11,36 +11,152 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { issuePayOSLink } from "@/lib/payments/intents";
 import { getSiteUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { normalizeBulkTiers, quoteCartLines, type BulkTier } from "@/lib/pricing";
 
 export interface CartCheck {
   id: string;
   title: string;
   price: number;
+  effectivePrice: number;
+  lineTotal: number;
+  discountPerUnit: number;
   stock: number;
+  minOrderQty: number;
+  bulkTiers: BulkTier[];
   unit: string;
   available: boolean;
+  belowMoq: boolean;
+  overStock: boolean;
 }
 
-/** Đọc lại giá/tồn kho hiện tại của các sản phẩm trong giỏ (chỉ để hiển thị; DB tính lại khi đặt). */
-export async function validateCart(listingIds: string[]): Promise<CartCheck[]> {
-  const ids = listingIds.filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
-  if (ids.length === 0) return [];
+export interface CheckoutQuote {
+  checks: CartCheck[];
+  subtotal: number;
+  shippingFee: number;
+  total: number;
+  blocked: boolean;
+}
+
+async function readShippingSettings(supabase: Awaited<ReturnType<typeof createClient>>): Promise<{ flatFee: number; freeOver: number }> {
+  const { data } = await supabase
+    .from("settings")
+    .select("key, value")
+    .in("key", ["shipping.flat_fee", "shipping.free_over"]);
+  let flatFee = 0;
+  let freeOver = 0;
+  for (const row of data ?? []) {
+    const val = Number(row.value);
+    if (!Number.isFinite(val)) continue;
+    if (row.key === "shipping.flat_fee") flatFee = val;
+    if (row.key === "shipping.free_over") freeOver = val;
+  }
+  return { flatFee, freeOver };
+}
+
+/**
+ * Shared server-side quote matching SQL effective_unit_price and place_order shipping logic.
+ * Never trusts client-submitted prices or fees.
+ */
+export async function quoteCheckout(
+  rawItems: { listingId: string; quantity: number }[],
+  deliveryMethod: "ship" | "pickup" = "ship"
+): Promise<CheckoutQuote> {
+  const items = rawItems
+    .filter((i) => /^[0-9a-f-]{36}$/i.test(i.listingId))
+    .slice(0, 50)
+    .map((i) => ({
+      listingId: i.listingId,
+      quantity: Math.max(1, Math.floor(Number(i.quantity) || 1)),
+    }));
+  if (items.length === 0) {
+    return { checks: [], subtotal: 0, shippingFee: 0, total: 0, blocked: false };
+  }
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("listings").select("id, title, price, stock, unit, status").in("id", ids);
+    const ids = items.map((i) => i.listingId);
+    const [{ data }, shipping] = await Promise.all([
+      supabase
+        .from("listings")
+        .select("id, title, price, stock, unit, status, min_order_qty, bulk_tiers")
+        .in("id", ids),
+      readShippingSettings(supabase),
+    ]);
     const map = new Map((data ?? []).map((l) => [l.id as string, l]));
-    return ids.map((id) => {
-      const l = map.get(id);
-      return l
-        ? { id, title: l.title as string, price: Number(l.price), stock: Number(l.stock), unit: l.unit as string, available: l.status === "active" && Number(l.stock) > 0 }
-        : { id, title: "", price: 0, stock: 0, unit: "", available: false };
+
+    const quote = quoteCartLines(
+      items.map((i) => {
+        const l = map.get(i.listingId);
+        if (!l) {
+          return {
+            listingId: i.listingId,
+            basePrice: 0,
+            bulkTiers: [],
+            quantity: i.quantity,
+            stock: 0,
+            minOrderQty: 1,
+            available: false,
+          };
+        }
+        return {
+          listingId: i.listingId,
+          basePrice: Number(l.price),
+          bulkTiers: normalizeBulkTiers(l.bulk_tiers),
+          quantity: i.quantity,
+          stock: Number(l.stock),
+          minOrderQty: Number(l.min_order_qty ?? 1),
+          available: l.status === "active" && Number(l.stock) > 0,
+        };
+      }),
+      { deliveryMethod, flatFee: shipping.flatFee, freeOver: shipping.freeOver }
+    );
+
+    const checks: CartCheck[] = items.map((i, idx) => {
+      const l = map.get(i.listingId);
+      const q = quote.lines[idx];
+      return {
+        id: i.listingId,
+        title: (l?.title as string) ?? "",
+        price: q.basePrice,
+        effectivePrice: q.unitPrice,
+        lineTotal: q.lineTotal,
+        discountPerUnit: q.discountPerUnit,
+        stock: l ? Number(l.stock) : 0,
+        minOrderQty: q.minOrderQty,
+        bulkTiers: normalizeBulkTiers(l?.bulk_tiers),
+        unit: (l?.unit as string) ?? "",
+        available: !q.unavailable,
+        belowMoq: q.belowMoq,
+        overStock: q.overStock,
+      };
     });
+
+    return {
+      checks,
+      subtotal: quote.subtotal,
+      shippingFee: quote.shippingFee,
+      total: quote.total,
+      blocked: quote.blocked,
+    };
   } catch {
-    return [];
+    return { checks: [], subtotal: 0, shippingFee: 0, total: 0, blocked: false };
   }
 }
 
-export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId: string; redirectUrl?: string }>> {
+/** Backward-compatible helper returning per-listing cart validation + effective prices. */
+export async function validateCart(
+  input: string[] | { listingId: string; quantity: number }[],
+  deliveryMethod: "ship" | "pickup" = "ship"
+): Promise<CartCheck[]> {
+  const normalized = input.map((item) =>
+    typeof item === "string" ? { listingId: item, quantity: 1 } : item
+  );
+  const q = await quoteCheckout(normalized, deliveryMethod);
+  return q.checks;
+}
+
+export async function placeOrder(
+  input: unknown
+): Promise<ActionResult<{ orderId: string; redirectUrl?: string }>> {
   const parsed = checkoutSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const v = parsed.data;
@@ -56,13 +172,26 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
     return { ok: false, error: "Phương thức thanh toán này hiện chưa khả dụng." };
   }
 
-  // Chỉ gửi id + số lượng. Giá, người bán, tổng tiền, CO2e do DB (place_order) quyết định.
+  // On non-idempotent callers, reject if live server total drifted from user-confirmed total (A02).
+  // For idempotent retries, let place_order check the idempotency registry first so lost-response retries return the original order.
+  if (v.expectedTotal !== undefined && !v.idempotencyKey) {
+    const live = await quoteCheckout(v.items, v.deliveryMethod);
+    if (!live.blocked && live.total !== v.expectedTotal) {
+      return {
+        ok: false,
+        error: `Giá hoặc phí vận chuyển vừa thay đổi (${formatVND(live.total)}). Vui lòng kiểm tra và xác nhận lại.`,
+      };
+    }
+  }
+
+  // Chỉ gửi id + số lượng (+ idempotency key). Giá, người bán, tổng tiền, CO2e do DB (place_order) quyết định.
   const { data: orderId, error } = await supabase.rpc("place_order", {
     p_items: v.items.map((i) => ({ listing_id: i.listingId, quantity: i.quantity })),
     p_address: { full_name: v.fullName, phone: v.phone, address: v.address },
     p_payment_method: v.paymentMethod,
     p_delivery_method: v.deliveryMethod,
     p_note: v.note || null,
+    p_idempotency_key: v.idempotencyKey ?? null,
   });
   if (error || !orderId) {
     logger.warn("order.place_failed", { code: error?.code });
@@ -76,7 +205,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
 
   // Email (không làm hỏng đơn nếu lỗi)
   try {
-    if (!Number.isSafeInteger(total) || total <= 0) throw new Error('Missing order quote');
+    if (!Number.isSafeInteger(total) || total <= 0) throw new Error("Missing order quote");
     const t = templates.orderPlacedBuyer(shortId(id), formatVND(total));
     await emailUser(auth.user.id, t);
     const farmers = [...new Set((items ?? []).map((i) => i.farmer_id as string))];
@@ -91,17 +220,19 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ orderId
     if (provider && Number.isSafeInteger(total) && total > 0) {
       try {
         const site = getSiteUrl();
-        const pay = v.paymentMethod === "payos" ? await issuePayOSLink(id) : await provider.createPayment({
-          id,
-          amount: total,
-          description: `AgriCycle ${shortId(id)}`,
-          returnUrl: `${site}/profile/orders/${id}`,
-          cancelUrl: `${site}/profile/orders/${id}`,
-        });
+        const pay =
+          v.paymentMethod === "payos"
+            ? await issuePayOSLink(id)
+            : await provider.createPayment({
+                id,
+                amount: total,
+                description: `AgriCycle ${shortId(id)}`,
+                returnUrl: `${site}/profile/orders/${id}`,
+                cancelUrl: `${site}/profile/orders/${id}`,
+              });
         redirectUrl = pay?.checkoutUrl;
       } catch (e) {
         logger.error("order.payment_create", e);
-        // Đơn vẫn tồn tại ở trạng thái chưa thanh toán; tự hết hạn khi tác vụ giải phóng kho chạy.
       }
     }
   }

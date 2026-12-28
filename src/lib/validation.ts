@@ -2,9 +2,15 @@ import { z } from "zod";
 
 export const PHONE_RE = /^(0|\+84)\d{9,10}$/;
 export const UNITS = ["kg", "tấn", "bó", "trái", "bao", "thùng"] as const;
+export const MAX_ORDER_QTY = 100_000;
 export const MAX_IMAGES = 6;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export const bulkTierInputSchema = z.object({
+  min_qty: z.coerce.number({ error: "Số lượng bậc giá không hợp lệ" }).int("Số lượng bậc giá phải là số nguyên").min(2, "Bậc giá sỉ áp dụng từ 2 đơn vị trở lên").max(MAX_ORDER_QTY, `Bậc giá sỉ tối đa ${MAX_ORDER_QTY.toLocaleString("vi-VN")} đơn vị`),
+  unit_price: z.coerce.number({ error: "Đơn giá sỉ không hợp lệ" }).int("Đơn giá sỉ phải là số nguyên").min(1, "Đơn giá sỉ phải lớn hơn 0").max(1_000_000_000),
+});
 
 const phone = z.string().trim().regex(PHONE_RE, "Số điện thoại không hợp lệ (VD: 0901234567)");
 const fullName = z.string().trim().min(2, "Họ tên tối thiểu 2 ký tự").max(100, "Họ tên tối đa 100 ký tự");
@@ -64,9 +70,25 @@ export const listingSchema = z.object({
   stock: z.coerce.number({ error: "Tồn kho không hợp lệ" }).int("Tồn kho phải là số nguyên").min(0, "Tồn kho không âm").max(10_000_000),
   region: z.string().trim().max(100).optional().default(""),
   status: z.enum(["active", "hidden"]).default("active"),
+  minOrderQty: z.coerce.number({ error: "MOQ không hợp lệ" }).int("MOQ phải là số nguyên").min(1, "MOQ tối thiểu 1").max(MAX_ORDER_QTY, `MOQ tối đa ${MAX_ORDER_QTY.toLocaleString("vi-VN")} đơn vị`).default(1),
+  moisturePct: z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? null : v),
+    z.coerce.number({ error: "Độ ẩm không hợp lệ" }).min(0, "Độ ẩm từ 0 đến 100%").max(100, "Độ ẩm từ 0 đến 100%").nullable()
+  ).default(null),
+  packagingType: z.string().trim().max(80, "Quy cách đóng gói tối đa 80 ký tự").optional().default(""),
+  harvestWindow: z.string().trim().max(100, "Thời gian thu hoạch tối đa 100 ký tự").optional().default(""),
+  bulkTiers: z.array(bulkTierInputSchema).max(10, "Tối đa 10 bậc giá sỉ").default([]),
   imagePaths: z.array(z.string().min(3).max(300)).max(MAX_IMAGES, `Tối đa ${MAX_IMAGES} ảnh`).default([]),
 }).refine(v => (v.lat == null) === (v.lng == null) && (!v.shareArea || v.lat != null),
-  { message: "Nhập đủ vĩ độ và kinh độ hoặc bỏ cả hai và tắt chia sẻ khu vực." });
+  { message: "Nhập đủ vĩ độ và kinh độ hoặc bỏ cả hai và tắt chia sẻ khu vực." })
+  .refine(v => {
+    const seen = new Set<number>();
+    for (const t of v.bulkTiers) {
+      if (t.unit_price > v.price || seen.has(t.min_qty)) return false;
+      seen.add(t.min_qty);
+    }
+    return true;
+  }, { message: "Bậc giá sỉ phải có số lượng không trùng và đơn giá không cao hơn giá niêm yết." });
 
 export const checkoutSchema = z.object({
   fullName,
@@ -75,8 +97,10 @@ export const checkoutSchema = z.object({
   note: z.string().trim().max(500).optional().default(""),
   deliveryMethod: z.enum(["ship", "pickup"]),
   paymentMethod: z.enum(["cod", "mock", "payos", "vnpay"]),
+  idempotencyKey: z.string().trim().min(8).max(128).optional(),
+  expectedTotal: z.coerce.number().int().min(0).optional(),
   items: z
-    .array(z.object({ listingId: z.string().uuid(), quantity: z.coerce.number().int().min(1).max(100000) }))
+    .array(z.object({ listingId: z.string().uuid(), quantity: z.coerce.number().int().min(1).max(MAX_ORDER_QTY) }))
     .min(1, "Giỏ hàng trống")
     .max(50),
 }).refine((v) => v.deliveryMethod === "pickup" || v.address.length >= 5, {

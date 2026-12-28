@@ -16,11 +16,74 @@ import {
   previewCsvListings,
   removeOrgMember,
   requestOrgVerification,
+  updateOrganization,
 } from "@/modules/organizations/actions";
 import { INVITE_ROLES, ORG_ROLES, type OrgRole } from "@/modules/organizations/types";
 import type { CsvPreviewResult } from "@/modules/organizations/csv";
 
-const CSV_TEMPLATE = "title,price,unit,stock,region,min_order_qty,moisture_pct,packaging_type,harvest_window\nRơm cuộn khô,1800,kg,1000,Cần Thơ,50,12.5,Ép kiện 20kg,Đông Xuân";
+const CSV_TEMPLATE = "title,price,unit,stock,region,min_order_qty,moisture_pct,packaging_type,harvest_window,status,bulk_tiers\nRơm cuộn khô,2000,kg,1000,Cần Thơ,50,12.5,Ép kiện 20kg,Đông Xuân,active,100:1500";
+
+export function OrgEditForm({
+  orgId,
+  slug,
+  initial,
+}: {
+  orgId: string;
+  slug: string;
+  initial: { name: string; taxCode: string; region: string; description: string };
+}) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const router = useRouter();
+  const [name, setName] = useState(initial.name);
+  const [taxCode, setTaxCode] = useState(initial.taxCode);
+  const [region, setRegion] = useState(initial.region);
+  const [description, setDescription] = useState(initial.description);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError("");
+        start(async () => {
+          const res = await updateOrganization({ orgId, name, taxCode, region, description }, slug);
+          if (!res.ok) {
+            setError(res.error);
+            return;
+          }
+          toast(t("Đã cập nhật hồ sơ tổ chức."));
+          router.refresh();
+        });
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor="org-edit-name">{t("Tên tổ chức")}</Label>
+          <Input id="org-edit-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="org-edit-tax">{t("Mã số thuế")}</Label>
+          <Input id="org-edit-tax" value={taxCode} onChange={(e) => setTaxCode(e.target.value)} maxLength={40} />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="org-edit-region">{t("Khu vực")}</Label>
+        <Input id="org-edit-region" value={region} onChange={(e) => setRegion(e.target.value)} maxLength={100} />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="org-edit-desc">{t("Mô tả")}</Label>
+        <Textarea id="org-edit-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
+      </div>
+      {error && <Alert kind="error">{error}</Alert>}
+      <button type="submit" className="ac-btn" disabled={pending}>
+        {pending ? t("Đang lưu...") : t("Lưu thay đổi")}
+      </button>
+    </form>
+  );
+}
 
 export function OrgVerificationButton({ orgId, slug }: { orgId: string; slug: string }) {
   const { t } = useI18n();
@@ -244,6 +307,14 @@ export function BulkCsvImporter({ orgId, slug }: { orgId: string; slug: string }
           <p className="font-semibold">
             {preview.validRows.length}/{preview.totalRows} {t("dòng hợp lệ")}
           </p>
+          <p className="text-xs text-muted-foreground">
+            {t("Sẽ công khai")} {preview.activeCount} {t("tin")} · {t("Lưu ẩn")} {preview.hiddenCount} {t("tin")}
+          </p>
+          {preview.unsupportedColumns.length > 0 && (
+            <Alert kind="error">
+              {t("Cột không được hỗ trợ")}: {preview.unsupportedColumns.join(", ")}
+            </Alert>
+          )}
           {preview.errors.length > 0 && (
             <ul className="list-disc space-y-1 pl-5 text-destructive">
               {preview.errors.map((err, i) => (

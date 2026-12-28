@@ -1,0 +1,2 @@
+# Trước khi triển khai
+Dùng DB thử có cấu hình riêng, áp 17 migration theo thứ tự, tạo hai người dùng và hai tổ chức thử. Xem e2e/README.md và docs/OPERATIONS.md trong repo. Tắt gửi thật và giữ PAYMENT_PROVIDER=none. Chạy e2e/public.spec.ts và flows.spec.ts cùng kiểm tra đồng thời trên PostgreSQL riêng. Đối chiếu số đơn, lượng tồn, sổ tiền và CO₂e. Kiểm tra sao lưu, phục hồi và quay lui trước khi cân nhắc thay đổi production. Không dùng tài khoản thật trong test.

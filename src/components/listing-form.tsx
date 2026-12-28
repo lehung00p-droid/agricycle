@@ -4,7 +4,8 @@ import {useI18n} from "@/lib/i18n/client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createListing, updateListing } from "@/app/farmer/actions";
-import { listingSchema, firstError, UNITS } from "@/lib/validation";
+import { Plus, Trash2 } from "lucide-react";
+import { listingSchema, firstError, MAX_ORDER_QTY, UNITS } from "@/lib/validation";
 import { ImageUploader, type UploadedImage } from "@/components/image-uploader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,11 @@ import { Label } from "@/components/ui/label";
 import { Alert, Select, Textarea } from "@/components/ui/form";
 import { VietnamPlacePicker } from "@/components/domain/vietnam-place-picker";
 import type { Category } from "@/lib/types";
+
+export interface BulkTierDraft {
+  min_qty: number | "";
+  unit_price: number | "";
+}
 
 export interface ListingFormInitial {
   updatedAt?: string;
@@ -26,6 +32,11 @@ export interface ListingFormInitial {
   lat?: number | "";
   lng?: number | "";
   shareArea?: boolean;
+  minOrderQty?: number | "";
+  moisturePct?: number | "";
+  packagingType?: string;
+  harvestWindow?: string;
+  bulkTiers?: BulkTierDraft[];
   status: "active" | "hidden";
   images: UploadedImage[];
 }
@@ -38,6 +49,11 @@ const EMPTY: ListingFormInitial = {
   unit: "kg",
   stock: "",
   region: "",
+  minOrderQty: 1,
+  moisturePct: "",
+  packagingType: "",
+  harvestWindow: "",
+  bulkTiers: [],
   status: "active",
   images: [],
 };
@@ -75,6 +91,16 @@ export function ListingForm({
       lat: f.lat === "" ? null : f.lat ?? null,
       lng: f.lng === "" ? null : f.lng ?? null,
       shareArea: f.shareArea ?? false,
+      minOrderQty: f.minOrderQty === "" || f.minOrderQty === undefined ? 1 : f.minOrderQty,
+      moisturePct: f.moisturePct === "" || f.moisturePct === undefined ? null : f.moisturePct,
+      packagingType: f.packagingType ?? "",
+      harvestWindow: f.harvestWindow ?? "",
+      bulkTiers: (f.bulkTiers ?? [])
+        .filter((tier) => tier.min_qty !== "" || tier.unit_price !== "")
+        .map((tier) => ({
+          min_qty: tier.min_qty === "" ? 0 : tier.min_qty,
+          unit_price: tier.unit_price === "" ? 0 : tier.unit_price,
+        })),
       status: f.status,
       imagePaths: f.images.map((i) => i.path),
     };
@@ -165,6 +191,126 @@ export function ListingForm({
           <Input id="stock" type="number" min={0} step={1} value={f.stock} onChange={(e) => set("stock", e.target.value === "" ? "" : Number(e.target.value))} required />
         </div>
       </div>
+      <fieldset className="space-y-4 rounded-xl border p-4">
+        <legend className="px-1 text-sm font-semibold">{tr("Thông số B2B & Giá sỉ (tùy chọn)")}</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="minOrderQty">{tr("Số lượng mua tối thiểu (MOQ)")}</Label>
+            <Input
+              id="minOrderQty"
+              type="number"
+              min={1}
+              max={MAX_ORDER_QTY}
+              step={1}
+              value={f.minOrderQty ?? 1}
+              onChange={(e) => set("minOrderQty", e.target.value === "" ? "" : Number(e.target.value))}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="moisturePct">{tr("Độ ẩm tự khai (%)")}</Label>
+            <Input
+              id="moisturePct"
+              type="number"
+              min={0}
+              max={100}
+              step="0.1"
+              value={f.moisturePct ?? ""}
+              onChange={(e) => set("moisturePct", e.target.value === "" ? "" : Number(e.target.value))}
+              placeholder={tr("VD: 12.5")}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="packagingType">{tr("Quy cách đóng gói")}</Label>
+            <Input
+              id="packagingType"
+              maxLength={80}
+              value={f.packagingType ?? ""}
+              onChange={(e) => set("packagingType", e.target.value)}
+              placeholder={tr("VD: Ép kiện 20kg, đóng bao Jumbo")}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="harvestWindow">{tr("Thời gian thu hoạch")}</Label>
+            <Input
+              id="harvestWindow"
+              maxLength={100}
+              value={f.harvestWindow ?? ""}
+              onChange={(e) => set("harvestWindow", e.target.value)}
+              placeholder={tr("VD: Vụ Đông Xuân, tháng 3–4")}
+            />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label>{tr("Giá sỉ theo số lượng")}</Label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={(f.bulkTiers?.length ?? 0) >= 10}
+              onClick={() =>
+                set("bulkTiers", [...(f.bulkTiers ?? []), { min_qty: "", unit_price: "" }])
+              }
+            >
+              <Plus className="size-4" aria-hidden />
+              {tr("Thêm bậc giá")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {tr("Đơn giá sỉ áp dụng khi người mua đạt từ mức số lượng tương ứng và không được cao hơn giá niêm yết.")}
+          </p>
+          {(f.bulkTiers ?? []).length > 0 && (
+            <div className="space-y-2">
+              {(f.bulkTiers ?? []).map((tier, idx) => (
+                <div key={idx} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                  <div className="space-y-1">
+                    <Label htmlFor={`tier-qty-${idx}`} className="text-xs">{tr("Từ số lượng")}</Label>
+                    <Input
+                      id={`tier-qty-${idx}`}
+                      type="number"
+                      min={2}
+                      max={MAX_ORDER_QTY}
+                      step={1}
+                      value={tier.min_qty}
+                      onChange={(e) => {
+                        const next = [...(f.bulkTiers ?? [])];
+                        next[idx] = { ...next[idx], min_qty: e.target.value === "" ? "" : Number(e.target.value) };
+                        set("bulkTiers", next);
+                      }}
+                      placeholder="100"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor={`tier-price-${idx}`} className="text-xs">{tr("Đơn giá sỉ (VND)")}</Label>
+                    <Input
+                      id={`tier-price-${idx}`}
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={tier.unit_price}
+                      onChange={(e) => {
+                        const next = [...(f.bulkTiers ?? [])];
+                        next[idx] = { ...next[idx], unit_price: e.target.value === "" ? "" : Number(e.target.value) };
+                        set("bulkTiers", next);
+                      }}
+                      placeholder="1500"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={tr("Xóa bậc giá")}
+                    onClick={() => set("bulkTiers", (f.bulkTiers ?? []).filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </fieldset>
       <div className="space-y-2">
         <Label>{tr("Ảnh sản phẩm")}</Label>
         <ImageUploader userId={userId} value={f.images} onChange={(v) => set("images", v)} />

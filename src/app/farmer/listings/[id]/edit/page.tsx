@@ -39,6 +39,11 @@ export default async function EditListingPage({ params: paramsPromise }: { param
           stock: listing.stock,
           lat: pickup?.lat ?? "", lng: pickup?.lng ?? "", shareArea: pickup?.share_area ?? false,
           region: listing.region ?? "",
+          minOrderQty: listing.min_order_qty ?? 1,
+          moisturePct: listing.moisture_pct ?? "",
+          packagingType: listing.packaging_type ?? "",
+          harvestWindow: listing.harvest_window ?? "",
+          bulkTiers: listing.bulk_tiers ?? [],
           status: listing.status === "hidden" ? "hidden" : "active",
           images: listing.listing_images.map((i) => ({ path: i.path, url: publicImageUrl(i.path) ?? "" })),
         }}

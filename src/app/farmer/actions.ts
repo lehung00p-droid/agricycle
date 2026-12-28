@@ -42,6 +42,11 @@ export async function createListing(input: unknown): Promise<ActionResult<{ id: 
       lat: v.lat ?? null, lng: v.lng ?? null, share_area: v.shareArea,
       region: v.region || null,
       status: v.status,
+      min_order_qty: v.minOrderQty,
+      moisture_pct: v.moisturePct,
+      packaging_type: v.packagingType || null,
+      harvest_window: v.harvestWindow || null,
+      bulk_tiers: v.bulkTiers,
     },
     p_images: v.imagePaths,
   });
@@ -78,6 +83,11 @@ export async function updateListing(id: string, input: unknown, expected?: strin
       lat: v.lat ?? null, lng: v.lng ?? null, share_area: v.shareArea,
       region: v.region || null,
       status: v.status,
+      min_order_qty: v.minOrderQty,
+      moisture_pct: v.moisturePct,
+      packaging_type: v.packagingType || null,
+      harvest_window: v.harvestWindow || null,
+      bulk_tiers: v.bulkTiers,
     },
     p_images: v.imagePaths,
   });

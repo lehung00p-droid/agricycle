@@ -145,10 +145,42 @@ describe("organizations RBAC & verification", () => {
 });
 
 describe("B2B bulk CSV import, MOQ, tiered pricing & trust score", () => {
-  it("imports valid rows atomically and enforces MOQ and bulk tier pricing in place_order", async () => {
+  let b2bOrgId: string;
+  let b2bSales: string;
+  let b2bListingId: string;
+
+  async function ensureVerifiedB2bOrg() {
+    if (b2bOrgId) return;
+    b2bSales = await createUser(db, "farmer", "B2B Sales Isolated");
+    b2bOrgId = (
+      await asUser<{ id: string }>(
+        db,
+        owner,
+        "select public.create_organization($1,$2,$3,$4,$5,$6) id",
+        ["HTX B2B Độc Lập", "htx-b2b-doc-lap", "cooperative", "1800999777", "Cần Thơ", "Tổ chức thử nghiệm độc lập"]
+      )
+    )[0].id;
+
+    const rawToken = crypto.randomBytes(24).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    await asUser(db, owner, "select public.invite_org_member($1,$2,$3,$4,$5)", [
+      b2bOrgId,
+      "b2b-sales@htx.local",
+      "sales_manager",
+      tokenHash,
+      new Date(Date.now() + 86400_000).toISOString(),
+    ]);
+    await asUser(db, b2bSales, "select public.accept_org_invitation($1)", [rawToken]);
+    await asUser(db, owner, "select public.request_org_verification($1)", [b2bOrgId]);
+    await asUser(db, sysAdmin, "select public.admin_verify_organization($1,'verified')", [b2bOrgId]);
+  }
+
+  async function ensurePrimaryB2bListing(): Promise<string> {
+    await ensureVerifiedB2bOrg();
+    if (b2bListingId) return b2bListingId;
     const ids = (
-      await asUser<{ ids: string[] }>(db, sales, "select public.bulk_create_listings($1,$2::jsonb) ids", [
-        orgId,
+      await asUser<{ ids: string[] }>(db, b2bSales, "select public.bulk_create_listings($1,$2::jsonb) ids", [
+        b2bOrgId,
         JSON.stringify([
           {
             title: "Rơm cuộn chuẩn B2B",
@@ -175,13 +207,20 @@ describe("B2B bulk CSV import, MOQ, tiered pricing & trust score", () => {
         ]),
       ])
     )[0].ids;
-    expect(ids).toHaveLength(2);
+    b2bListingId = ids[0];
     listingId = ids[0];
+    return b2bListingId;
+  }
+
+  it("imports valid rows atomically and enforces MOQ and bulk tier pricing in place_order", async () => {
+    const id = await ensurePrimaryB2bListing();
+    const totalBefore = await admin<{ c: string }>(db, "select count(*)::text c from public.listings where organization_id=$1", [b2bOrgId]);
+    expect(totalBefore[0].c).toBe("2");
 
     // Below MOQ rejected
     await expectError(
       asUser(db, buyer, "select public.place_order($1,$2,'cod','pickup')", [
-        JSON.stringify([{ listing_id: listingId, quantity: 5 }]),
+        JSON.stringify([{ listing_id: id, quantity: 5 }]),
         JSON.stringify(ADDRESS),
       ]),
       /MIN_ORDER_QTY/
@@ -190,7 +229,7 @@ describe("B2B bulk CSV import, MOQ, tiered pricing & trust score", () => {
     // Qty 100 applies lowest matching bulk tier (1500 VND instead of 2000 VND)
     const orderId = (
       await asUser<{ id: string }>(db, buyer, "select public.place_order($1,$2,'cod','pickup') id", [
-        JSON.stringify([{ listing_id: listingId, quantity: 100 }]),
+        JSON.stringify([{ listing_id: id, quantity: 100 }]),
         JSON.stringify(ADDRESS),
       ])
     )[0].id;
@@ -206,8 +245,8 @@ describe("B2B bulk CSV import, MOQ, tiered pricing & trust score", () => {
 
     // Atomic rollback if any row invalid
     await expectError(
-      asUser(db, sales, "select public.bulk_create_listings($1,$2::jsonb)", [
-        orgId,
+      asUser(db, b2bSales, "select public.bulk_create_listings($1,$2::jsonb)", [
+        b2bOrgId,
         JSON.stringify([
           { title: "Valid row", price: 1000, unit: "kg", stock: 10 },
           { title: "x", price: 0, unit: "kg", stock: -1 },
@@ -215,17 +254,18 @@ describe("B2B bulk CSV import, MOQ, tiered pricing & trust score", () => {
       ]),
       /INVALID_LISTING/
     );
-    const totalListings = await admin<{ c: string }>(db, "select count(*)::text c from public.listings where organization_id=$1", [orgId]);
+    const totalListings = await admin<{ c: string }>(db, "select count(*)::text c from public.listings where organization_id=$1", [b2bOrgId]);
     expect(totalListings[0].c).toBe("2");
   });
 
   it("computes transparent trust score from real orders only", async () => {
+    const id = await ensurePrimaryB2bListing();
     const before = (
       await asUser<{ t: { sufficient_data: boolean; score: number | null; completed_orders: number } }>(
         db,
         null,
         "select public.get_supplier_trust_score(null, $1) t",
-        [orgId]
+        [b2bOrgId]
       )
     )[0].t;
     expect(before.sufficient_data).toBe(false);
@@ -235,13 +275,13 @@ describe("B2B bulk CSV import, MOQ, tiered pricing & trust score", () => {
     for (let i = 0; i < 3; i++) {
       const oid = (
         await asUser<{ id: string }>(db, buyer, "select public.place_order($1,$2,'cod','pickup') id", [
-          JSON.stringify([{ listing_id: listingId, quantity: 10 }]),
+          JSON.stringify([{ listing_id: id, quantity: 10 }]),
           JSON.stringify(ADDRESS),
         ])
       )[0].id;
       const itemId = (await admin<{ id: string }>(db, "select id from public.order_items where order_id=$1", [oid]))[0].id;
       for (const st of ["confirmed", "shipping", "completed"]) {
-        await asUser(db, sales, "select public.update_order_item_status($1,$2)", [itemId, st]);
+        await asUser(db, b2bSales, "select public.update_order_item_status($1,$2)", [itemId, st]);
       }
       await asUser(db, buyer, "select public.submit_review($1,5,'Đúng độ ẩm')", [itemId]);
     }
@@ -251,7 +291,7 @@ describe("B2B bulk CSV import, MOQ, tiered pricing & trust score", () => {
         db,
         null,
         "select public.get_supplier_trust_score(null, $1) t",
-        [orgId]
+        [b2bOrgId]
       )
     )[0].t;
     expect(after.sufficient_data).toBe(true);

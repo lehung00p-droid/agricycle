@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const MAX_IMAGE_DATA_URL_BYTES = 5_600_000; // ~4 MB binary base64-encoded
+export const MAX_IMAGE_DATA_URL_BYTES = 2_400_000; // ~1.8 MB binary max after base64 (safely under 3mb action bodySizeLimit)
 const ALLOWED_IMAGE_URI = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export const imageDataUrlSchema = z

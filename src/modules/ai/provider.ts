@@ -38,7 +38,7 @@ function buildByproductPrompt(input: AnalyzeByproductInput): string {
   const lang = input.locale === "en" ? "English" : "Vietnamese";
   return [
     `You are an agricultural circular-economy analyst for AgriCycle Vietnam. Respond strictly in JSON in ${lang}.`,
-    "Analyze the agricultural byproduct description (and attached photo if provided). Never invent verified lab measurements or exact market prices.",
+    "Analyze the agricultural byproduct description (and attached photo if provided). Never invent verified lab measurements, moisture percentages, or exact market prices. Set estimatedMoistureRangePct to null unless the user explicitly provides moisture information in the description.",
     "Return JSON keys: materialName (string), suggestedCategorySlug (string|null; one of rom-ra, tran, ba-ca-phe, vo-ca-phe, vo-trai-cay, phan-chuong, vo-dua, thai-mia, or null), confidenceNote ('low'|'medium'|'high'), estimatedMoistureRangePct (string|null), qualityObservations (string[]), reusePathways (string[]), handlingTips (string[]), estimatedYieldNote (string|null).",
     `Description: ${input.description}`,
     input.region ? `Region: ${input.region}` : "",

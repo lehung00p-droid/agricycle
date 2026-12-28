@@ -21,7 +21,15 @@ export interface BrowseParams {
   max?: number;
   region?: string;
   maxMoisture?: number;
+  /** Legacy alias for desiredQty. */
   minQty?: number;
+  /** Buyer's desired purchase quantity: matches stock >= desiredQty AND min_order_qty <= desiredQty. */
+  desiredQty?: number;
+  /** Minimum available stock (stock >= minStock). */
+  minStock?: number;
+  /** Maximum acceptable seller MOQ (min_order_qty <= maxMoq). */
+  maxMoq?: number;
+  unit?: string;
   verifiedOnly?: boolean;
   sort?: "new" | "price_asc" | "price_desc";
   page?: number;
@@ -79,7 +87,19 @@ export async function searchListings(p: BrowseParams): Promise<{ items: ListingC
     if (p.min !== undefined && Number.isFinite(p.min)) q = q.gte("price", p.min);
     if (p.max !== undefined && Number.isFinite(p.max)) q = q.lte("price", p.max);
     if (p.maxMoisture !== undefined && Number.isFinite(p.maxMoisture)) q = q.lte("moisture_pct", p.maxMoisture);
-    if (p.minQty !== undefined && Number.isFinite(p.minQty)) q = q.gte("stock", p.minQty);
+    const desired = p.desiredQty ?? p.minQty;
+    if (desired !== undefined && Number.isFinite(desired) && desired > 0) {
+      q = q.gte("stock", desired).lte("min_order_qty", desired);
+    }
+    if (p.minStock !== undefined && Number.isFinite(p.minStock) && p.minStock > 0) {
+      q = q.gte("stock", p.minStock);
+    }
+    if (p.maxMoq !== undefined && Number.isFinite(p.maxMoq) && p.maxMoq > 0) {
+      q = q.lte("min_order_qty", p.maxMoq);
+    }
+    if (p.unit && ["kg", "tấn", "bó", "trái", "bao", "thùng"].includes(p.unit)) {
+      q = q.eq("unit", p.unit);
+    }
     const region = normalizeSearch(p.region ?? "");
     if (region) q = q.ilike("search_text", `%${escapeLike(region)}%`);
     if (p.verifiedOnly) {

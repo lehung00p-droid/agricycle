@@ -130,6 +130,8 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
             price={listing.price}
             unit={listing.unit}
             stock={listing.stock}
+            minOrderQty={listing.min_order_qty ?? 1}
+            bulkTiers={listing.bulk_tiers ?? []}
             imageUrl={images[0] ?? null}
             isOwner={isOwner}
             co2eFactor={listing.categories?.co2e_factor_kg_per_kg ?? null}

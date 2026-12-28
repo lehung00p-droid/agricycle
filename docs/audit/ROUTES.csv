@@ -1,0 +1,62 @@
+﻿Đường dẫn,Tệp,Import trực tiếp qua @/,Bảng hoặc RPC gọi trực tiếp,Hàm phiên hoặc API trực tiếp
+/admin/categories,src/app/admin/categories/page.tsx,"@/lib/i18n/server, @/lib/supabase/server",categories,
+/admin/listings,src/app/admin/listings/page.tsx,"@/lib/i18n/server, @/lib/supabase/server",listings,
+/admin/organizations,src/app/admin/organizations/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/i18n/server, @/lib/supabase/server",organizations,
+/admin,src/app/admin/page.tsx,"@/components/ui/card, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server",orders,
+/admin/reconciliation,src/app/admin/reconciliation/page.tsx,"@/components/ui/data, @/components/ui/form, @/components/ui/input, @/lib/auth, @/lib/i18n/server, @/lib/logger, @/lib/supabase/server",admin_queue,requireSession
+/admin/reports,src/app/admin/reports/page.tsx,"@/components/ui/form, @/lib/i18n/server, @/lib/supabase/server",reports,
+/admin/system,src/app/admin/system/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/i18n/server, @/lib/supabase/server","admin_audit_logs, ai_runs, feature_flags",
+/admin/users,src/app/admin/users/page.tsx,"@/lib/i18n/server, @/lib/supabase/server",users,
+/ai,src/app/ai/page.tsx,"@/lib/auth, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server, @/modules/ai/provider, @/modules/ai/types","ai_runs, get_market_price_reference",getSession
+/api/carbon/export,src/app/api/carbon/export/route.ts,"@/lib/rate-limit, @/lib/supabase/server, @/modules/carbon/report","get_carbon_analytics, record_esg_export",getUser
+/api/geo/reverse,src/app/api/geo/reverse/route.ts,"@/lib/geo, @/lib/logger, @/lib/rate-limit, @/lib/vietnam-places",,
+/api/geo/search,src/app/api/geo/search/route.ts,"@/lib/logger, @/lib/rate-limit, @/lib/vietnam-places",,
+/api/payments/webhook/[provider],src/app/api/payments/webhook/[provider]/route.ts,@/lib/payments/process,,
+/api/v1/categories,src/app/api/v1/categories/route.ts,"@/lib/supabase/server, @/modules/openapi/envelope",categories,guardPublicApi
+/api/v1/impact,src/app/api/v1/impact/route.ts,"@/lib/supabase/server, @/modules/openapi/envelope",get_platform_impact,guardPublicApi
+/api/v1/listings,src/app/api/v1/listings/route.ts,"@/lib/supabase/server, @/modules/openapi/envelope",listings,guardPublicApi
+/api/v1/openapi.json,src/app/api/v1/openapi.json/route.ts,"@/lib/env, @/modules/openapi/envelope",,
+/api/v1/passport/[batchCode],src/app/api/v1/passport/[batchCode]/route.ts,"@/lib/supabase/server, @/modules/openapi/envelope",get_material_passport,guardPublicApi
+/auth/callback,src/app/auth/callback/route.ts,"@/lib/route-access, @/lib/supabase/server",,
+/auth/locked,src/app/auth/locked/page.tsx,"@/components/auth-shell, @/components/ui/button, @/components/ui/form, @/lib/i18n/server",,
+/auth/signout,src/app/auth/signout/route.ts,@/lib/supabase/server,,
+/auth/verify,src/app/auth/verify/page.tsx,"@/components/auth-shell, @/components/ui/button, @/components/ui/form, @/lib/i18n/client, @/lib/supabase/client",,getUser
+/browse/[id],src/app/browse/[id]/page.tsx,"@/components/add-to-cart, @/components/domain/supplier-actions, @/components/image-gallery, @/components/map/listing-location, @/components/report-button, @/components/ui/card, @/components/ui/form, @/lib/auth, @/lib/geo, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server, @/modules/organizations/types","favorite_suppliers, get_supplier_trust_score",getSession
+/browse,src/app/browse/page.tsx,"@/components/listing-card, @/components/map/dynamic-map, @/components/ui/button, @/components/ui/data, @/components/ui/dialog, @/components/ui/form, @/components/ui/input, @/lib/geo, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server",collection_hubs,
+/carbon,src/app/carbon/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/auth, @/lib/i18n/server, @/lib/supabase/server, @/modules/carbon/report","get_carbon_analytics, organization_members",getSession
+/cart,src/app/cart/page.tsx,"@/components/ui/button, @/components/ui/card, @/lib/cart-store, @/lib/i18n/client",,
+/checkout,src/app/checkout/page.tsx,"@/lib/auth, @/lib/i18n/server, @/lib/payments, @/lib/supabase/admin, @/lib/supabase/server","addresses, settings",requireSession
+/dashboard,src/app/dashboard/page.tsx,"@/components/ui/button, @/components/ui/card, @/lib/auth, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server","carbon_ledger, favorite_suppliers, listings, order_items, orders, organization_members",requireSession
+/demands,src/app/demands/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/auth, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server, @/modules/rfq/types",buyer_demands,getSession
+/developers,src/app/developers/page.tsx,"@/components/ui/data, @/lib/env, @/lib/i18n/server",,
+/farmer/batches,src/app/farmer/batches/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/auth, @/lib/env, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server, @/modules/passport/qr",material_batches,requireSession
+/farmer/create,src/app/farmer/create/page.tsx,"@/components/listing-form, @/lib/auth, @/lib/i18n/server, @/lib/queries",,requireSession
+/farmer/listings/[id]/edit,src/app/farmer/listings/[id]/edit/page.tsx,"@/components/listing-form, @/lib/auth, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server",pickup_locations,requireSession
+/farmer/listings,src/app/farmer/listings/page.tsx,"@/components/listing-actions, @/components/ui/button, @/components/ui/form, @/lib/auth, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server",listings,requireSession
+/farmer/orders,src/app/farmer/orders/page.tsx,"@/components/status-badge, @/components/ui/form, @/lib/auth, @/lib/format, @/lib/i18n/server, @/lib/order-status, @/lib/supabase/server, @/lib/types, @/lib/utils",order_items,requireSession
+/forgot-password,src/app/forgot-password/page.tsx,"@/components/auth-shell, @/components/ui/button, @/components/ui/form, @/components/ui/input, @/components/ui/label, @/lib/i18n/client, @/lib/supabase/client, @/lib/validation",,
+/healthz,src/app/healthz/route.ts,"@/lib/env, @/lib/logger, @/lib/supabase/server",categories,
+/knowledge/[slug],src/app/knowledge/[slug]/page.tsx,"@/components/ui/data, @/lib/i18n/server, @/lib/supabase/server",knowledge_articles,
+/knowledge,src/app/knowledge/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/i18n/server, @/lib/supabase/server",knowledge_articles,
+/leaderboard,src/app/leaderboard/page.tsx,"@/lib/i18n/server, @/lib/queries, @/lib/types, @/lib/utils",,
+/login,src/app/login/page.tsx,@/lib/i18n/server,,
+/logistics,src/app/logistics/page.tsx,"@/components/map/dynamic-map, @/components/ui/data, @/components/ui/form, @/lib/auth, @/lib/i18n/server, @/lib/supabase/server","collection_hubs, listings",getSession
+/messages/[id],src/app/messages/[id]/page.tsx,"@/lib/auth, @/lib/i18n/server, @/lib/supabase/server, @/modules/messaging/types","conversations, messages",requireSession
+/messages,src/app/messages/page.tsx,"@/components/ui/form, @/lib/auth, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server, @/modules/messaging/types",conversations,requireSession
+/notifications,src/app/notifications/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/auth, @/lib/i18n/server, @/lib/supabase/server, @/lib/utils",notifications,requireSession
+/organizations/[slug],src/app/organizations/[slug]/page.tsx,"@/components/ui/data, @/lib/auth, @/lib/i18n/server, @/lib/queries, @/lib/supabase/server, @/modules/organizations/types","get_supplier_trust_score, listings, organization_audit_logs, organization_members, organizations",getSession
+/organizations/new,src/app/organizations/new/page.tsx,"@/lib/auth, @/lib/i18n/server",,requireSession
+/organizations,src/app/organizations/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/auth, @/lib/i18n/server, @/lib/supabase/server, @/modules/organizations/types","organization_members, organizations",getSession
+/,src/app/page.tsx,"@/components/listing-card, @/components/ui/data, @/lib/auth, @/lib/i18n/server, @/lib/queries",,getSession
+/passport/[batchCode],src/app/passport/[batchCode]/page.tsx,"@/components/ui/data, @/lib/env, @/lib/i18n/server, @/lib/supabase/server, @/modules/passport/qr",get_material_passport,
+/payment/mock,src/app/payment/mock/page.tsx,"@/components/auth-shell, @/lib/auth, @/lib/format, @/lib/i18n/server, @/lib/payments, @/lib/supabase/server",orders,requireSession
+/phuong-phap-tinh,src/app/phuong-phap-tinh/page.tsx,"@/lib/i18n/server, @/lib/queries",,
+/privacy,src/app/privacy/page.tsx,"@/components/legal-page, @/lib/i18n/server, @/lib/site",,
+/profile/orders/[id],src/app/profile/orders/[id]/page.tsx,"@/components/status-badge, @/components/ui/button, @/components/ui/card, @/components/ui/form, @/lib/auth, @/lib/format, @/lib/i18n/server, @/lib/order-status, @/lib/queries, @/lib/supabase/server, @/lib/types, @/modules/logistics/estimator","order_items, order_status_history, orders, reviews, shipments",requireSession
+/profile/orders,src/app/profile/orders/page.tsx,"@/components/status-badge, @/components/ui/button, @/components/ui/form, @/lib/auth, @/lib/format, @/lib/i18n/server, @/lib/supabase/server",orders,requireSession
+/profile,src/app/profile/page.tsx,"@/components/ui/button, @/components/ui/card, @/lib/auth, @/lib/i18n/server, @/lib/supabase/server","addresses, users",requireSession
+/register,src/app/register/page.tsx,@/lib/i18n/server,,
+/reset-password,src/app/reset-password/page.tsx,"@/components/auth-shell, @/components/ui/button, @/components/ui/form, @/components/ui/input, @/components/ui/label, @/lib/i18n/client, @/lib/supabase/client, @/lib/validation",,getUser
+/rfq/[id],src/app/rfq/[id]/page.tsx,"@/components/ui/data, @/lib/auth, @/lib/i18n/server, @/lib/payments, @/lib/supabase/server, @/modules/rfq/types","rfq_offers, rfq_requests",requireSession
+/rfq,src/app/rfq/page.tsx,"@/components/ui/data, @/components/ui/form, @/lib/auth, @/lib/i18n/server, @/lib/supabase/server, @/modules/rfq/types",rfq_requests,requireSession
+/terms,src/app/terms/page.tsx,"@/components/legal-page, @/lib/i18n/server, @/lib/site",,

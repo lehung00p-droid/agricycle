@@ -8,7 +8,7 @@ import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, STATUS_LABEL } from "@/lib/order-s
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
-import { ItemActions } from "./item-actions";
+import { ItemActions, type ShipmentSummary } from "./item-actions";
 import type { OrderStatus } from "@/lib/types";
 
 export async function generateMetadata(){
@@ -48,6 +48,24 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
   if (filter !== "all") q = q.eq("status", filter);
   const { data, count } = await q;
   const rows = (data ?? []) as unknown as Row[];
+  const itemIds = rows.map((r) => r.id);
+  const shipmentByItem = new Map<string, ShipmentSummary>();
+  if (itemIds.length > 0) {
+    const { data: shipRows } = await supabase
+      .from("shipments")
+      .select("order_item_id, carrier_name, tracking_code, vehicle_class, estimated_distance_km, estimated_cost_vnd, status")
+      .in("order_item_id", itemIds);
+    for (const s of (shipRows ?? []) as (ShipmentSummary & { order_item_id: string })[]) {
+      shipmentByItem.set(s.order_item_id, {
+        carrier_name: s.carrier_name,
+        tracking_code: s.tracking_code,
+        vehicle_class: s.vehicle_class,
+        estimated_distance_km: s.estimated_distance_km,
+        estimated_cost_vnd: s.estimated_cost_vnd,
+        status: s.status,
+      });
+    }
+  }
   const pages = Math.max(1, Math.ceil((count ?? 0) / size));
   const href = (s: string, p = 1) => `/farmer/orders?status=${s}&page=${p}`;
 
@@ -93,7 +111,12 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
                     {PAYMENT_LABEL[o.payment_method] ?? o.payment_method} · {label(String(PAYMENT_STATUS_LABEL[o.payment_status] ?? ""))}
                   </p>
                 </div>
-                <ItemActions itemId={r.id} status={r.status} blockedByPayment={online && (o.reconciliation_hold || o.payment_status !== "paid")} />
+                <ItemActions
+                  itemId={r.id}
+                  status={r.status}
+                  blockedByPayment={online && (o.reconciliation_hold || o.payment_status !== "paid")}
+                  shipment={shipmentByItem.get(r.id) ?? null}
+                />
               </li>
             );
           })}

@@ -7,7 +7,7 @@ import { getProfilesByIds } from "@/lib/queries";
 import { i18n } from "@/lib/i18n/server";
 import { DataTable, StateBadge } from "@/components/ui/data";
 import type { Organization, OrganizationAuditLog, OrganizationMember, SupplierTrustScore } from "@/modules/organizations/types";
-import { AcceptInviteForm, BulkCsvImporter, MemberRoleControls, OrgInviteForm, OrgVerificationButton } from "./org-controls";
+import { AcceptInviteForm, BulkCsvImporter, MemberRoleControls, OrgEditForm, OrgInviteForm, OrgVerificationButton } from "./org-controls";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -94,6 +94,24 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
       </div>
 
       {org.description && <p className="surface text-sm leading-relaxed">{org.description}</p>}
+
+      {canManage && (
+        <details className="surface">
+          <summary className="cursor-pointer font-semibold">{t("Chỉnh sửa hồ sơ tổ chức")}</summary>
+          <div className="mt-4">
+            <OrgEditForm
+              orgId={org.id}
+              slug={org.slug}
+              initial={{
+                name: org.name,
+                taxCode: org.tax_code ?? "",
+                region: org.region ?? "",
+                description: org.description ?? "",
+              }}
+            />
+          </div>
+        </details>
+      )}
 
       {trust && (
         <section className="surface space-y-2">

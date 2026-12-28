@@ -15,6 +15,7 @@ import {
   runListingDraft,
   runSupplyAssistant,
 } from "@/modules/ai/actions";
+import { compressImageFileToDataUrl } from "@/lib/image-compress";
 import type {
   AiProviderName,
   AssistantAnswer,
@@ -67,6 +68,8 @@ export function AiWorkspace({
   const [description, setDescription] = useState("");
   const [imageDataUrl, setImageDataUrl] = useState("");
   const [imageName, setImageName] = useState("");
+  const [imageInfo, setImageInfo] = useState("");
+  const [compressing, setCompressing] = useState(false);
   const [analysis, setAnalysis] = useState<ByproductAnalysis | null>(null);
   const [demands, setDemands] = useState<{ id: string; title: string; quantity_kg: number; delivery_region: string | null }[]>([]);
 
@@ -81,38 +84,55 @@ export function AiWorkspace({
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
 
-  function handleFile(file: File | undefined) {
+  function formatSize(bytes: number) {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  async function handleFile(file: File | undefined) {
     if (!file) {
       setImageDataUrl("");
       setImageName("");
+      setImageInfo("");
       return;
     }
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError(t("Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP."));
-      return;
+    setCompressing(true);
+    setError(null);
+    try {
+      const result = await compressImageFileToDataUrl(file);
+      setImageDataUrl(result.dataUrl);
+      setImageName(file.name);
+      setImageInfo(
+        result.compressedBytes < result.originalBytes
+          ? `${formatSize(result.originalBytes)} → ${formatSize(result.compressedBytes)}`
+          : formatSize(result.compressedBytes)
+      );
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      if (code === "UNSUPPORTED_IMAGE_TYPE") setError(t("Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP."));
+      else if (code === "IMAGE_TOO_LARGE") setError(t("Ảnh vượt quá giới hạn 10 MB trước khi nén."));
+      else if (code === "IMAGE_COMPRESS_LIMIT") setError(t("Không nén được ảnh xuống dưới giới hạn tải lên. Hãy chọn ảnh nhỏ hơn."));
+      else setError(t("Không đọc được tệp ảnh. Vui lòng chọn ảnh khác."));
+      setImageDataUrl("");
+      setImageName("");
+      setImageInfo("");
+    } finally {
+      setCompressing(false);
     }
-    if (file.size > 4 * 1024 * 1024) {
-      setError(t("Ảnh vượt quá giới hạn 4 MB."));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setImageDataUrl(reader.result);
-        setImageName(file.name);
-        setError(null);
-      }
-    };
-    reader.readAsDataURL(file);
   }
 
   async function refreshBenchmark() {
     setBusy(true);
     setError(null);
-    const res = await fetchMarketReference(categoryId, region);
-    setBusy(false);
-    if (res.ok && res.data) setMarket(res.data);
-    else if (!res.ok) setError(res.error);
+    try {
+      const res = await fetchMarketReference(categoryId, region);
+      if (res.ok && res.data) setMarket(res.data);
+      else if (!res.ok) setError(res.error);
+    } catch {
+      setError(t("Mất kết nối khi cập nhật thống kê. Vui lòng thử lại."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitAnalyze(e: React.FormEvent) {
@@ -120,17 +140,22 @@ export function AiWorkspace({
     setBusy(true);
     setError(null);
     setNotice(null);
-    const res = await runByproductAnalysis({ description, region, categoryId, imageDataUrl, locale });
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
-    }
-    if (res.data) {
-      setAnalysis(res.data.analysis);
-      setMarket(res.data.market);
-      setDemands(res.data.matchingDemands);
-      setNotice(res.data.aiNotice);
+    try {
+      const res = await runByproductAnalysis({ description, region, categoryId, imageDataUrl, locale });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      if (res.data) {
+        setAnalysis(res.data.analysis);
+        setMarket(res.data.market);
+        setDemands(res.data.matchingDemands);
+        setNotice(res.data.aiNotice);
+      }
+    } catch {
+      setError(t("Không nhận được phản hồi từ dịch vụ AI. Vui lòng thử lại hoặc bỏ ảnh kèm theo."));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -139,17 +164,22 @@ export function AiWorkspace({
     setBusy(true);
     setError(null);
     setDraft(null);
-    const res = await runListingDraft({
-      material,
-      region,
-      quantity: draftQty,
-      moisturePct: draftMoisture,
-      packaging: draftPackaging,
-      locale,
-    });
-    setBusy(false);
-    if (!res.ok) setError(res.error);
-    else if (res.data) setDraft(res.data);
+    try {
+      const res = await runListingDraft({
+        material,
+        region,
+        quantity: draftQty,
+        moisturePct: draftMoisture,
+        packaging: draftPackaging,
+        locale,
+      });
+      if (!res.ok) setError(res.error);
+      else if (res.data) setDraft(res.data);
+    } catch {
+      setError(t("Không nhận được phản hồi từ dịch vụ AI. Vui lòng thử lại."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitAssistant(e: React.FormEvent) {
@@ -157,10 +187,15 @@ export function AiWorkspace({
     setBusy(true);
     setError(null);
     setAnswer(null);
-    const res = await runSupplyAssistant({ question, locale });
-    setBusy(false);
-    if (!res.ok) setError(res.error);
-    else if (res.data) setAnswer(res.data);
+    try {
+      const res = await runSupplyAssistant({ question, locale });
+      if (!res.ok) setError(res.error);
+      else if (res.data) setAnswer(res.data);
+    } catch {
+      setError(t("Không nhận được phản hồi từ dịch vụ AI. Vui lòng thử lại."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -279,21 +314,22 @@ export function AiWorkspace({
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="ai-photo">{t("Ảnh mẫu (tùy chọn, JPEG/PNG/WebP ≤ 4 MB)")}</Label>
+            <Label htmlFor="ai-photo">{t("Ảnh mẫu (tùy chọn, tự động nén nhẹ trước khi gửi AI)")}</Label>
             <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="ai-photo" className="ac-btn quiet cursor-pointer">
-                <Upload className="size-4" aria-hidden />
-                {imageName || t("Chọn ảnh")}
+                {compressing ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
+                {compressing ? t("Đang nén ảnh...") : imageName || t("Chọn ảnh")}
               </label>
-              <input id="ai-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => handleFile(e.target.files?.[0])} />
+              <input id="ai-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={compressing} onChange={(e) => void handleFile(e.target.files?.[0])} />
+              {imageInfo && <span className="text-xs text-muted-foreground tabular-nums">{imageInfo}</span>}
               {imageDataUrl && (
-                <button type="button" className="text-xs text-destructive underline" onClick={() => handleFile(undefined)}>
+                <button type="button" className="text-xs text-destructive underline" onClick={() => void handleFile(undefined)}>
                   {t("Xóa ảnh")}
                 </button>
               )}
             </div>
           </div>
-          <Button type="submit" disabled={busy || !loggedIn}>
+          <Button type="submit" disabled={busy || compressing || !loggedIn}>
             {busy && <Loader2 className="animate-spin" />}
             {t("Phân tích phụ phẩm")}
           </Button>
