@@ -136,7 +136,11 @@ export default async function HomePage(){
     <section className="surface"><h2>{t("Nông dân xanh tháng này")}</h2>{top.length===0?<p className="my-4 text-sm text-muted-foreground">{t("Chưa có giao dịch hoàn thành trong tháng này.")}</p>:<ol>{top.map(r=><li key={r.rnk} className="flex justify-between border-b py-3 tabular-nums"><span>{r.rnk}. {r.display_name}</span><span>{formatKg(r.co2e_kg)} kg CO₂e</span></li>)}</ol>}
     <Link href="/leaderboard" className="text-link">{t("Xem bảng xếp hạng")} <MoveUpRight/></Link></section>
     <section className="surface"><h2>{t("Giá trị của phụ phẩm")}</h2><p className="my-4 text-muted-foreground">{t("Số liệu CO₂e là ước tính dựa trên khối lượng giao thành công và hệ số của từng danh mục.")}</p>
-     <Link href="/phuong-phap-tinh" className="text-link">{t("Cách tính CO₂e")} <MoveUpRight/></Link></section>
+     <div className="flex flex-wrap gap-4">
+       <Link href="/phuong-phap-tinh" className="text-link">{t("Cách tính CO₂e")} <MoveUpRight/></Link>
+       <Link href="/prices" className="text-link">{t("Bảng giá phụ phẩm")} <MoveUpRight/></Link>
+       <Link href="/economics" className="text-link">{t("Phân tích hiệu quả kinh tế")} <MoveUpRight/></Link>
+     </div></section>
    </div>
  </div>
 }

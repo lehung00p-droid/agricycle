@@ -1,7 +1,7 @@
 import {i18n} from "@/lib/i18n/server";
 
 import Link from "next/link";
-import { Leaf, Plus, PackageCheck, QrCode, Sparkles, Handshake, FileSpreadsheet, Truck, ShieldCheck, ClipboardList, BarChart3, Store, Scale, Layers, CalendarDays } from "lucide-react";
+import { Leaf, Plus, PackageCheck, QrCode, Sparkles, Handshake, FileSpreadsheet, Truck, ShieldCheck, ClipboardList, BarChart3, Store, Scale, Layers, CalendarDays, TrendingUp, Calculator } from "lucide-react";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaderboard } from "@/lib/queries";
@@ -128,6 +128,8 @@ export default async function DashboardPage() {
             { href: "/farmer/batches", icon: QrCode, label: tr("Lô hàng & QR"), desc: tr("Tạo hộ chiếu nguyên liệu truy xuất nguồn gốc.") },
             { href: "/ai", icon: Sparkles, label: tr("Trợ lý AI nông nghiệp"), desc: tr("Phân loại phụ phẩm và tạo nháp tin bán.") },
             { href: "/seasons", icon: CalendarDays, label: tr("Bản đồ mùa vụ"), desc: tr("Khai báo sản lượng dự kiến theo tháng thu hoạch.") },
+            { href: "/prices", icon: TrendingUp, label: tr("Bảng giá phụ phẩm"), desc: tr("Tham khảo giá chào bán và giá giao dịch thật.") },
+            { href: "/economics", icon: Calculator, label: tr("Phân tích hiệu quả kinh tế"), desc: tr("Tính lợi nhuận ròng khi thu gom & bán phụ phẩm.") },
             { href: "/demands", icon: Handshake, label: tr("Xem ai đang cần mua"), desc: tr("Theo dõi nhu cầu thu mua số lượng lớn.") },
             { href: "/carbon", icon: BarChart3, label: tr("Carbon ESG"), desc: tr("Theo dõi CO₂e ước tính và xuất báo cáo.") },
           ]}
@@ -190,6 +192,8 @@ export default async function DashboardPage() {
             { href: "/browse", icon: Store, label: tr("Chợ phụ phẩm"), desc: tr("Lọc theo độ ẩm, MOQ và giá sỉ bậc thang.") },
             { href: "/sourcing", icon: Layers, label: tr("Ghép cung cầu & Gom hàng"), desc: tr("Phân bổ nhiều nông hộ và so sánh TCO.") },
             { href: "/seasons", icon: CalendarDays, label: tr("Bản đồ mùa vụ"), desc: tr("Xem nguồn cung hiện có và dự báo mùa vụ.") },
+            { href: "/prices", icon: TrendingUp, label: tr("Bảng giá phụ phẩm"), desc: tr("Xem trung vị giá chào bán và giao dịch thật.") },
+            { href: "/economics", icon: Calculator, label: tr("Phân tích hiệu quả kinh tế"), desc: tr("Tính mức tiết kiệm so với giá tham chiếu của bạn.") },
             { href: "/demands", icon: Handshake, label: tr("Đăng nhu cầu thu mua"), desc: tr("Tìm nguồn nguyên liệu theo yêu cầu riêng.") },
             { href: "/rfq", icon: FileSpreadsheet, label: tr("Yêu cầu báo giá (RFQ)"), desc: tr("Thương lượng giá sỉ nhiều vòng với nhà cung cấp.") },
             { href: "/logistics", icon: Truck, label: tr("Bản đồ & Logistics"), desc: tr("Tìm điểm tập kết và ước tính cước đường chim bay.") },

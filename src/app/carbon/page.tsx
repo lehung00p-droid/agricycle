@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { Download, AlertTriangle, Leaf, Wind, PackageCheck, QrCode, Scale } from "lucide-react";
-import { PrintReportButton } from "./print-button";
+import { Download, AlertTriangle, Leaf, Wind, PackageCheck, QrCode, Scale, FileSpreadsheet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import { i18n } from "@/lib/i18n/server";
@@ -8,6 +7,7 @@ import { DataTable, StateBadge, Tabs } from "@/components/ui/data";
 import { EmptyState } from "@/components/ui/form";
 import type { CarbonAnalyticsPayload } from "@/modules/carbon/report";
 import { MonthlyCarbonChart } from "./carbon-charts";
+import { PrintReportButton } from "./print-button";
 
 export async function generateMetadata() {
   const { t } = await i18n();
@@ -19,7 +19,7 @@ export default async function CarbonPage({
 }: {
   searchParams: Promise<{ scope?: string; orgId?: string }>;
 }) {
-  const [{ t, formatKg }, session, sp, supabase] = await Promise.all([
+  const [{ t, formatKg, formatDateTime }, session, sp, supabase] = await Promise.all([
     i18n(),
     getSession(),
     searchParams,
@@ -77,6 +77,10 @@ export default async function CarbonPage({
           <PrintReportButton />
           {session && analytics && (
             <>
+              <a href={`${exportBase}&format=xls`} className="ac-btn quiet">
+                <FileSpreadsheet className="size-4" aria-hidden />
+                {t("Xuất Excel ESG")}
+              </a>
               <a href={`${exportBase}&format=csv`} className="ac-btn quiet">
                 <Download className="size-4" aria-hidden />
                 {t("Xuất CSV ESG")}
@@ -90,19 +94,25 @@ export default async function CarbonPage({
         </div>
       </div>
 
-      <Tabs label={t("Phạm vi báo cáo")} tabs={tabs} />
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <Tabs label={t("Phạm vi báo cáo")} tabs={tabs} />
+        <div className="flex flex-wrap gap-2">
+          <Link href="/prices" className="text-link text-sm">{t("Bảng giá phụ phẩm")}</Link>
+          <Link href="/economics" className="text-link text-sm">{t("Phân tích hiệu quả kinh tế")}</Link>
+        </div>
+      </div>
 
       <div className="surface flex flex-wrap items-start gap-3 border-amber-500/40 bg-amber-500/5 text-sm">
         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
         <div className="space-y-1">
           <p className="font-semibold">
-            {t("Ước tính nội bộ tham khảo — không phải tín chỉ carbon đã kiểm định")}
+            {t("CO₂e giảm phát thải ước tính — không phải tín chỉ carbon đã kiểm định")}
           </p>
           <p className="text-muted-foreground">
             {analytics?.methodology?.version_code ? `${analytics.methodology.version_code} · ` : ""}
-            {t("Số liệu được tính từ hệ số danh mục tham khảo và chỉ cộng 1 chiều (người bán) ở phạm vi toàn nền tảng.")}
+            {analytics?.methodology?.source_reference ?? t("Số liệu được tính từ hệ số danh mục tham khảo và chỉ cộng 1 chiều (người bán) ở phạm vi toàn nền tảng.")}
           </p>
-          <Link href="/phuong-phap-tinh" className="inline-flex min-h-[44px] items-center font-medium text-primary underline">
+          <Link href="/phuong-phap-tinh" className="no-print inline-flex min-h-[44px] items-center font-medium text-primary underline">
             {t("Xem phương pháp tính")}
           </Link>
         </div>
@@ -110,74 +120,133 @@ export default async function CarbonPage({
 
       {!analytics ? (
         <EmptyState title={t("Chưa tải được dữ liệu Carbon.")} />
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="surface space-y-1">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Wind className="size-4 text-primary" aria-hidden />{t("CO₂e ước tính giảm")}</p>
-              <p className="whitespace-nowrap text-xl font-bold text-primary tabular-nums sm:text-2xl">{formatKg(Number(analytics.summary.total_co2e_kg), 1)} kg</p>
-            </div>
-            <div className="surface space-y-1">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Scale className="size-4 text-primary" aria-hidden />{t("Khối lượng phụ phẩm thu hồi")}</p>
-              <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{formatKg(Number(analytics.summary.recovered_mass_kg), 0)} kg</p>
-            </div>
-            <div className="surface space-y-1">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><PackageCheck className="size-4 text-primary" aria-hidden />{t("Hạng mục giao dịch hoàn thành")}</p>
-              <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{analytics.summary.completed_items}</p>
-            </div>
-            <div className="surface space-y-1">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><QrCode className="size-4 text-primary" aria-hidden />{t("Lô nguyên liệu đang truy xuất")}</p>
-              <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{analytics.summary.active_batches}</p>
-            </div>
-          </div>
+      ) : (() => {
+        const gross = Number(analytics.summary.gross_co2e_kg ?? analytics.summary.total_co2e_kg);
+        const transport = Number(analytics.summary.transport_emissions_kg ?? 0);
+        const processing = Number(analytics.summary.processing_emissions_kg ?? 0);
+        const adjustment = Number(analytics.summary.adjustment_co2e_kg ?? 0);
+        const net = Number(analytics.summary.net_co2e_kg ?? gross + adjustment - transport - processing);
+        const eligibleMass = Number(analytics.summary.eligible_mass_kg ?? analytics.summary.recovered_mass_kg);
+        const coveredItems = Number(analytics.summary.transport_covered_items ?? 0);
+        const evidenceItems = Number(analytics.summary.evidence_items_count ?? 0);
 
-          <section className="surface space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <Leaf className="size-4 text-primary" aria-hidden />
-                {t("Chuỗi thời gian 12 tháng")}
-              </h2>
-              <StateBadge tone="neutral">{analytics.period_start} → {analytics.period_end}</StateBadge>
+        return (
+          <>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="surface space-y-1">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Wind className="size-4 text-primary" aria-hidden />{t("CO₂e giảm phát thải ước tính (ròng)")}</p>
+                <p className="whitespace-nowrap text-xl font-bold text-primary tabular-nums sm:text-2xl">{formatKg(net, 1)} kg</p>
+              </div>
+              <div className="surface space-y-1">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Scale className="size-4 text-primary" aria-hidden />{t("Khối lượng đủ điều kiện")}</p>
+                <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{formatKg(eligibleMass, 0)} kg</p>
+              </div>
+              <div className="surface space-y-1">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><PackageCheck className="size-4 text-primary" aria-hidden />{t("Bằng chứng giao nhận")}</p>
+                <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{evidenceItems}/{analytics.summary.completed_items}</p>
+              </div>
+              <div className="surface space-y-1">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><QrCode className="size-4 text-primary" aria-hidden />{t("Lô nguyên liệu đang truy xuất")}</p>
+                <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{analytics.summary.active_batches}</p>
+              </div>
             </div>
-            <MonthlyCarbonChart series={analytics.monthly_series} />
-          </section>
 
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">{t("Phân bổ theo danh mục phụ phẩm")}</h2>
-            {analytics.by_category.length === 0 ? (
-              <EmptyState title={t("Chưa có dữ liệu theo danh mục trong kỳ này.")} />
-            ) : (() => {
-              const totalCategoryCo2e = analytics.by_category.reduce((s, row) => s + Number(row.co2e_kg || 0), 0);
-              return (
-                <DataTable
-                  caption={t("Phân bổ Carbon theo danh mục")}
-                  head={[t("Danh mục"), t("Hệ số (kg CO₂e/kg)"), t("Khối lượng (kg)"), t("CO₂e ước tính (kg)"), t("Tỷ trọng")]}
-                >
-                  {analytics.by_category.map((c) => {
-                    const share = totalCategoryCo2e > 0 ? Math.round((Number(c.co2e_kg || 0) / totalCategoryCo2e) * 100) : 0;
-                    return (
-                      <tr key={c.category_name}>
-                        <td><strong>{c.category_name}</strong></td>
-                        <td className="tabular-nums">{Number(c.factor_kg_per_kg).toFixed(2)}</td>
-                        <td className="tabular-nums">{formatKg(Number(c.mass_kg), 0)}</td>
-                        <td className="font-medium text-primary tabular-nums">{formatKg(Number(c.co2e_kg), 2)}</td>
-                        <td className="min-w-28">
-                          <div className="flex items-center gap-2">
-                            <div className="progress-track">
-                              <div className="progress-fill" style={{ width: `${share}%` }} />
+            <section className="surface space-y-3">
+              <h2 className="text-lg font-semibold">{t("Bảng hạch toán CO₂e giảm phát thải ước tính")}</h2>
+              <dl className="ledger">
+                <dt>{t("Kỳ báo cáo")}</dt>
+                <dd>{analytics.period_start} → {analytics.period_end}</dd>
+                <dt>{t("CO₂e gộp ước tính")}</dt>
+                <dd>{formatKg(gross, 2)} kg</dd>
+                <dt>{t("Phát thải vận chuyển ước tính")}</dt>
+                <dd>
+                  -{formatKg(transport, 2)} kg
+                  {coveredItems === 0 && (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      ({t("Chưa có dữ liệu cự ly vận đơn")})
+                    </span>
+                  )}
+                </dd>
+                <dt>{t("Phát thải xử lý")}</dt>
+                <dd>-{formatKg(processing, 2)} kg</dd>
+                <dt>{t("Điều chỉnh kiểm toán")}</dt>
+                <dd>{adjustment >= 0 ? "+" : ""}{formatKg(adjustment, 2)} kg</dd>
+                <dt className="font-semibold text-foreground">{t("CO₂e ròng giảm phát thải ước tính")}</dt>
+                <dd className="text-primary">{formatKg(net, 2)} kg</dd>
+              </dl>
+              <p className="text-xs text-muted-foreground">
+                {analytics.methodology?.assumptions ?? t("Ước tính nội bộ tham khảo — không phải chứng nhận tín chỉ carbon.")}
+              </p>
+            </section>
+
+            <section className="surface space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-lg font-semibold">
+                  <Leaf className="size-4 text-primary" aria-hidden />
+                  {t("Chuỗi thời gian 12 tháng")}
+                </h2>
+                <StateBadge tone="neutral">{analytics.period_start} → {analytics.period_end}</StateBadge>
+              </div>
+              <MonthlyCarbonChart series={analytics.monthly_series} />
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">{t("Phân bổ theo danh mục phụ phẩm")}</h2>
+              {analytics.by_category.length === 0 ? (
+                <EmptyState title={t("Chưa có dữ liệu theo danh mục trong kỳ này.")} />
+              ) : (() => {
+                const totalCategoryCo2e = analytics.by_category.reduce((s, row) => s + Number(row.co2e_kg || 0), 0);
+                return (
+                  <DataTable
+                    caption={t("Phân bổ Carbon theo danh mục")}
+                    head={[t("Danh mục"), t("Hệ số (kg CO₂e/kg)"), t("Khối lượng (kg)"), t("CO₂e giảm phát thải ước tính (kg)"), t("Tỷ trọng")]}
+                  >
+                    {analytics.by_category.map((c) => {
+                      const share = totalCategoryCo2e > 0 ? Math.round((Number(c.co2e_kg || 0) / totalCategoryCo2e) * 100) : 0;
+                      return (
+                        <tr key={c.category_name}>
+                          <td><strong>{c.category_name}</strong></td>
+                          <td className="tabular-nums">{Number(c.factor_kg_per_kg).toFixed(2)}</td>
+                          <td className="tabular-nums">{formatKg(Number(c.mass_kg), 0)}</td>
+                          <td className="font-medium text-primary tabular-nums">{formatKg(Number(c.co2e_kg), 2)}</td>
+                          <td className="min-w-28">
+                            <div className="flex items-center gap-2">
+                              <div className="progress-track">
+                                <div className="progress-fill" style={{ width: `${share}%` }} />
+                              </div>
+                              <span className="text-xs font-medium tabular-nums">{share}%</span>
                             </div>
-                            <span className="text-xs font-medium tabular-nums">{share}%</span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </DataTable>
+                );
+              })()}
+            </section>
+
+            {(analytics.adjustments ?? []).length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-lg font-semibold">{t("Lịch sử điều chỉnh CO₂e")}</h2>
+                <DataTable
+                  caption={t("Lịch sử điều chỉnh CO₂e")}
+                  head={[t("Thời gian"), t("Lý do"), t("Điều chỉnh (kg)"), t("Vận chuyển / Xử lý (kg)"), t("Bằng chứng")]}
+                >
+                  {(analytics.adjustments ?? []).map((a) => (
+                    <tr key={a.id}>
+                      <td>{formatDateTime(a.created_at)}</td>
+                      <td>{a.reason}</td>
+                      <td className="tabular-nums">{Number(a.delta_co2e_kg) >= 0 ? "+" : ""}{formatKg(Number(a.delta_co2e_kg), 2)}</td>
+                      <td className="tabular-nums">{formatKg(Number(a.transport_emissions_kg), 2)} / {formatKg(Number(a.processing_emissions_kg), 2)}</td>
+                      <td>{a.evidence_ref || "—"}</td>
+                    </tr>
+                  ))}
                 </DataTable>
-              );
-            })()}
-          </section>
-        </>
-      )}
+              </section>
+            )}
+          </>
+        );
+      })()}
     </div>
   );
 }

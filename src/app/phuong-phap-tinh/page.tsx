@@ -36,6 +36,13 @@ export default async function MethodologyPage() {
           ))}
         </tbody>
       </table>}
+      <h2 className="text-lg font-semibold">{tr("Phát thải vận chuyển, điều chỉnh & chống ghi nhận trùng")}</h2>
+      <ul className="list-disc space-y-1 pl-5 text-sm">
+        <li>{tr("Chỉ số trên toàn nền tảng dùng tên gọi thống nhất: CO₂e giảm phát thải ước tính (trừ phần hoàn hủy, chỉ đếm 1 chiều người bán).")}</li>
+        <li>{tr("Phát thải vận chuyển ước tính = (khối lượng / 1.000) × cự ly vận đơn (km) × 0,12 kg CO₂e/tấn-km (chỉ tính khi hạng mục hoàn thành có cự ly vận đơn thực tế được lưu).")}</li>
+        <li>{tr("Cơ sở dữ liệu khóa duy nhất theo (order_item_id, party, kind) để chống ghi nhận trùng lặp.")}</li>
+        <li>{tr("Mọi điều chỉnh thủ công do quản trị viên ghi nhận đều lưu trong sổ chỉ-thêm (append-only) kèm lý do và mã bằng chứng giao nhận.")}</li>
+      </ul>
       <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
         <strong>{tr("Lưu ý:")}</strong> {tr("các hệ số trên là giá trị tham khảo, chưa phải kết quả kiểm định khoa học. Con số chỉ mang tính ước tính để khuyến khích hành vi xanh, không dùng làm chứng nhận tín chỉ carbon.")}
       </p>

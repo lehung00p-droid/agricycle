@@ -27,6 +27,23 @@ interface PassportPayload {
     hash_short: string;
     details: Record<string, unknown>;
   }[];
+  mass_balance?: {
+    input_kg: number;
+    dispatched_kg: number;
+    delivered_kg: number;
+    remaining_kg: number;
+    over_allocated_kg: number;
+    balance_ok: boolean;
+  };
+  shipments?: {
+    carrier_name: string | null;
+    tracking_code: string | null;
+    vehicle_class: string;
+    estimated_distance_km: number | null;
+    status: string;
+    quote_type: string;
+    actual_quote_vnd: number | null;
+  }[];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ batchCode: string }> }) {
@@ -74,6 +91,12 @@ export default async function MaterialPassportPage({ params }: { params: Promise
                 <dd>{p.moisture_pct}%</dd>
               </>
             )}
+            {p.quality_grade && (
+              <>
+                <dt>{t("Phân loại chất lượng")}</dt>
+                <dd>{p.quality_grade}</dd>
+              </>
+            )}
             {p.reuse_pathway && (
               <>
                 <dt>{t("Hướng tái sử dụng")}</dt>
@@ -82,13 +105,74 @@ export default async function MaterialPassportPage({ params }: { params: Promise
             )}
             {Number(p.estimated_co2e_kg) > 0 && (
               <>
-                <dt>{t("CO₂e ước tính giảm")}</dt>
+                <dt>{t("CO₂e giảm phát thải ước tính")}</dt>
                 <dd>{formatKg(Number(p.estimated_co2e_kg), 2)} kg</dd>
               </>
             )}
           </dl>
         </div>
       </div>
+
+      {p.mass_balance && (
+        <section className="surface space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-semibold">{t("Cân bằng khối lượng lô nguyên liệu")}</h2>
+            <StateBadge tone={p.mass_balance.balance_ok ? "success" : "danger"}>
+              {p.mass_balance.balance_ok ? t("Cân bằng hợp lệ") : t("Cảnh báo vượt khối lượng lô gốc")}
+            </StateBadge>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 tabular-nums">
+            <div className="rounded-xl border p-3">
+              <p className="text-xs text-muted-foreground">{t("Đầu vào lô gốc")}</p>
+              <strong className="mt-1 block text-lg">{formatKg(Number(p.mass_balance.input_kg), 0)} kg</strong>
+            </div>
+            <div className="rounded-xl border p-3">
+              <p className="text-xs text-muted-foreground">{t("Đã điều phối")}</p>
+              <strong className="mt-1 block text-lg">{formatKg(Number(p.mass_balance.dispatched_kg), 0)} kg</strong>
+            </div>
+            <div className="rounded-xl border p-3">
+              <p className="text-xs text-muted-foreground">{t("Đã giao hoàn tất")}</p>
+              <strong className="mt-1 block text-lg text-primary">{formatKg(Number(p.mass_balance.delivered_kg), 0)} kg</strong>
+            </div>
+            <div className="rounded-xl border p-3">
+              <p className="text-xs text-muted-foreground">{t("Còn lại")}</p>
+              <strong className="mt-1 block text-lg">{formatKg(Number(p.mass_balance.remaining_kg), 0)} kg</strong>
+            </div>
+          </div>
+          <div className="progress-track" aria-hidden>
+            <div
+              className="progress-fill"
+              style={{
+                width: `${p.mass_balance.input_kg > 0 ? Math.min(100, Math.round((p.mass_balance.dispatched_kg / p.mass_balance.input_kg) * 100)) : 0}%`,
+              }}
+            />
+          </div>
+          {!p.mass_balance.balance_ok && (
+            <p className="text-xs text-destructive tabular-nums">
+              {t("Khối lượng điều phối vượt lô gốc")} {formatKg(Number(p.mass_balance.over_allocated_kg), 0)} kg.
+            </p>
+          )}
+        </section>
+      )}
+
+      {p.privileged && (p.shipments ?? []).length > 0 && (
+        <section className="surface space-y-3">
+          <h2 className="text-xl font-semibold">{t("Thông tin vận chuyển & giao nhận")}</h2>
+          <div className="space-y-2">
+            {(p.shipments ?? []).map((s, idx) => (
+              <div key={idx} className="review-entry">
+                <b>{s.carrier_name || t("Chưa rõ đơn vị vận chuyển")}{s.tracking_code ? ` · ${s.tracking_code}` : ""}</b>
+                <span className="font-mono text-xs">{s.status}</span>
+                <small>
+                  {s.vehicle_class}
+                  {s.estimated_distance_km != null ? ` · ${s.estimated_distance_km} km` : ""}
+                  {s.quote_type === "carrier_actual_quote" ? ` · ${t("Báo giá vận tải thực tế")}` : ` · ${t("Ước tính đường chim bay")}`}
+                </small>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="surface space-y-3">
         <h2 className="text-xl font-semibold">{t("Chuỗi hành trình nguyên liệu")}</h2>

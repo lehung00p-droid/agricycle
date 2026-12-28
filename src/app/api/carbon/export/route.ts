@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   buildEsgCsvReport,
+  buildEsgExcelXmlReport,
   buildEsgJsonReport,
   type CarbonAnalyticsPayload,
 } from "@/modules/carbon/report";
@@ -25,7 +26,8 @@ export async function GET(request: NextRequest) {
   }
 
   const sp = request.nextUrl.searchParams;
-  const format = sp.get("format") === "json" ? "json" : "csv";
+  const rawFormat = sp.get("format");
+  const format = rawFormat === "json" ? "json" : rawFormat === "xls" ? "xls" : "csv";
   const scopeRaw = sp.get("scope");
   const scope = scopeRaw === "organization" ? "organization" : scopeRaw === "platform" ? "platform" : "me";
   const orgId = sp.get("orgId");
@@ -64,6 +66,17 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  if (format === "xls") {
+    return new NextResponse(buildEsgExcelXmlReport(analytics), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/vnd.ms-excel; charset=utf-8",
         "Content-Disposition": `attachment; filename="${filename}"`,
         "Cache-Control": "no-store",
       },

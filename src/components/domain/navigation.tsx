@@ -13,21 +13,21 @@ type DockItem = {href:string;label:Message;icon:typeof Store;primary?:boolean};
 function buildMenuGroups(role:string):NavGroup[]{
  if(role==="farmer") return [
    {title:"Bán hàng của tôi",items:[["/farmer/create","Đăng bán phụ phẩm"],["/farmer/listings","Tin đang bán"],["/farmer/orders","Đơn cần giao"],["/messages","Tin nhắn"],["/farmer/batches","Lô hàng & Mã QR"]]},
-   {title:"Hỗ trợ & kết nối",items:[["/demands","Xem người đang cần mua"],["/sourcing","Ghép cung cầu & Gom hàng"],["/seasons","Bản đồ mùa vụ"],["/ai","Trợ lý AI viết tin & giá"],["/logistics","Điểm thu gom & cước"],["/organizations","Tổ chức & Hợp tác xã"],["/rfq","Thương lượng giá (RFQ)"]]},
+   {title:"Hỗ trợ & kết nối",items:[["/demands","Xem người đang cần mua"],["/sourcing","Ghép cung cầu & Gom hàng"],["/seasons","Bản đồ mùa vụ"],["/prices","Bảng giá phụ phẩm"],["/economics","Phân tích hiệu quả kinh tế"],["/ai","Trợ lý AI viết tin & giá"],["/logistics","Điểm thu gom & cước"],["/organizations","Tổ chức & Hợp tác xã"],["/rfq","Thương lượng giá (RFQ)"]]},
    {title:"Tài khoản",items:[["/dashboard","Tổng quan"],["/profile/orders","Đơn mua"],["/profile","Hồ sơ"],["/notifications","Thông báo"]]},
  ];
  if(role==="buyer") return [
-   {title:"Thu mua B2B",items:[["/browse","Chợ phụ phẩm"],["/sourcing","Ghép cung cầu & Gom hàng"],["/seasons","Bản đồ mùa vụ"],["/demands","Bảng nhu cầu thu mua"],["/rfq","Yêu cầu báo giá (RFQ)"],["/messages","Tin nhắn"],["/logistics","Hạ tầng thu gom & Logistics"]]},
+   {title:"Thu mua B2B",items:[["/browse","Chợ phụ phẩm"],["/sourcing","Ghép cung cầu & Gom hàng"],["/seasons","Bản đồ mùa vụ"],["/prices","Bảng giá phụ phẩm"],["/economics","Phân tích hiệu quả kinh tế"],["/demands","Bảng nhu cầu thu mua"],["/rfq","Yêu cầu báo giá (RFQ)"],["/messages","Tin nhắn"],["/logistics","Hạ tầng thu gom & Logistics"]]},
    {title:"Tổ chức & Dữ liệu",items:[["/organizations","Tổ chức & Hợp tác xã"],["/ai","Trí tuệ nông nghiệp AI"],["/carbon","Phân tích Carbon & Báo cáo ESG"],["/leaderboard","Xếp hạng"]]},
    {title:"Tài khoản",items:[["/dashboard","Tổng quan"],["/profile/orders","Đơn mua"],["/profile","Hồ sơ"],["/notifications","Thông báo"]]},
  ];
  if(role==="admin") return [
    {title:"Quản trị hệ thống",items:[["/admin","Quản trị"],["/admin/reconciliation","Đối soát"],["/admin/organizations","Quản lý tổ chức"],["/admin/system","Hệ thống & Cờ tính năng"]]},
-   {title:"Bán hàng & Chuỗi cung ứng",items:[["/farmer/create","Đăng bán phụ phẩm"],["/farmer/listings","Tin đang bán"],["/farmer/orders","Đơn cần giao"],["/farmer/batches","Lô hàng & Mã QR"],["/sourcing","Ghép cung cầu & Gom hàng"],["/seasons","Bản đồ mùa vụ"],["/demands","Bảng nhu cầu thu mua"],["/rfq","Yêu cầu báo giá (RFQ)"],["/messages","Tin nhắn"],["/logistics","Hạ tầng thu gom & Logistics"]]},
+   {title:"Bán hàng & Chuỗi cung ứng",items:[["/farmer/create","Đăng bán phụ phẩm"],["/farmer/listings","Tin đang bán"],["/farmer/orders","Đơn cần giao"],["/farmer/batches","Lô hàng & Mã QR"],["/sourcing","Ghép cung cầu & Gom hàng"],["/seasons","Bản đồ mùa vụ"],["/prices","Bảng giá phụ phẩm"],["/economics","Phân tích hiệu quả kinh tế"],["/demands","Bảng nhu cầu thu mua"],["/rfq","Yêu cầu báo giá (RFQ)"],["/messages","Tin nhắn"],["/logistics","Hạ tầng thu gom & Logistics"]]},
    {title:"Công cụ & Tài khoản",items:[["/organizations","Tổ chức & Hợp tác xã"],["/ai","Trí tuệ nông nghiệp AI"],["/carbon","Phân tích Carbon & Báo cáo ESG"],["/dashboard","Tổng quan"],["/profile","Hồ sơ"],["/notifications","Thông báo"]]},
  ];
  return [
-   {title:"Mua bán & Thu mua",items:[["/browse","Chợ phụ phẩm"],["/browse?view=map","Xem bản đồ"],["/sourcing","Ghép cung cầu & Gom hàng"],["/seasons","Bản đồ mùa vụ"],["/demands","Bảng nhu cầu thu mua"],["/organizations","Tổ chức & Hợp tác xã"]]},
+   {title:"Mua bán & Thu mua",items:[["/browse","Chợ phụ phẩm"],["/browse?view=map","Xem bản đồ"],["/sourcing","Ghép cung cầu & Gom hàng"],["/seasons","Bản đồ mùa vụ"],["/prices","Bảng giá phụ phẩm"],["/economics","Phân tích hiệu quả kinh tế"],["/demands","Bảng nhu cầu thu mua"],["/organizations","Tổ chức & Hợp tác xã"]]},
    {title:"Công cụ thông minh",items:[["/ai","Trí tuệ nông nghiệp AI"],["/logistics","Hạ tầng thu gom & Logistics"],["/carbon","Phân tích Carbon & Báo cáo ESG"],["/leaderboard","Xếp hạng"]]},
    {title:"Tài khoản",items:[["/login","Đăng nhập"],["/register","Đăng ký"]]},
  ];
@@ -60,6 +60,8 @@ function buildDockItems(role:string):DockItem[]{
 const searchExtras:NavItem[]=[
   ["/sourcing","Ghép cung cầu & Gom hàng"],
   ["/seasons","Bản đồ mùa vụ"],
+  ["/prices","Bảng giá phụ phẩm"],
+  ["/economics","Phân tích hiệu quả kinh tế"],
   ["/knowledge","Trung tâm tri thức tuần hoàn"],
   ["/developers","Tài liệu Open API v1"],
   ["/phuong-phap-tinh","Cách tính CO₂e"],
