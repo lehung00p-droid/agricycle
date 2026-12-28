@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { MapPin, PackageCheck, Warehouse } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import { i18n } from "@/lib/i18n/server";
 import { DataTable, StateBadge } from "@/components/ui/data";
-import { EmptyState } from "@/components/ui/form";
+import { Alert, EmptyState } from "@/components/ui/form";
 import { DynamicMap } from "@/components/map/dynamic-map";
 import { LogisticsEstimatorCard, NewHubForm } from "./logistics-client";
 
@@ -15,7 +16,7 @@ export async function generateMetadata() {
 export default async function LogisticsPage() {
   const [{ t }, session, supabase] = await Promise.all([i18n(), getSession(), createClient()]);
 
-  const [{ data: hubs }, { data: listings }] = await Promise.all([
+  const [{ data: hubs, error: hubsError }, { data: listings, error: listingsError }] = await Promise.all([
     supabase
       .from("collection_hubs")
       .select("id, name, region, area_lat, area_lng, capacity_tons, verified")
@@ -24,6 +25,7 @@ export default async function LogisticsPage() {
       .limit(100),
     supabase.from("listings").select("region, stock").eq("status", "active").limit(500),
   ]);
+  const loadError = Boolean(hubsError || listingsError);
 
   // Compute real regional supply density from active DB listings only
   const densityMap = new Map<string, { count: number; totalStock: number }>();
@@ -58,6 +60,34 @@ export default async function LogisticsPage() {
           {t("Xem bản đồ chợ")}
         </Link>
       </div>
+
+      {loadError ? (
+        <Alert kind="error">{t("Không tải được dữ liệu hậu cần. Vui lòng thử lại sau.")}</Alert>
+      ) : (
+        <div className="queue-metrics">
+          <div className="surface">
+            <Warehouse aria-hidden />
+            <div>
+              <strong>{(hubs ?? []).length}</strong>
+              <span>{t("Điểm tập kết")}</span>
+            </div>
+          </div>
+          <div className="surface">
+            <MapPin aria-hidden />
+            <div>
+              <strong>{densityRows.length}</strong>
+              <span>{t("Khu vực có nguồn cung")}</span>
+            </div>
+          </div>
+          <div className="surface">
+            <PackageCheck aria-hidden />
+            <div>
+              <strong>{(listings ?? []).length}</strong>
+              <span>{t("Tin đang mở bán")}</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       <LogisticsEstimatorCard />
 

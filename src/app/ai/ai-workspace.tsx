@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Sparkles, Database, Upload, Loader2, ArrowRight, AlertCircle } from "lucide-react";
+import Image from "next/image";
+import { Sparkles, Database, Upload, Loader2, ArrowRight, AlertCircle, Copy, Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { StateBadge } from "@/components/ui/data";
 import { Alert, Select } from "@/components/ui/form";
@@ -83,6 +84,27 @@ export function AiWorkspace({
   // Tab 3: Assistant
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
+  const [copiedDraft, setCopiedDraft] = useState(false);
+
+  const sampleAnalyze = [
+    t("Rơm khô ép kiện tại Cần Thơ"),
+    t("Vỏ cà phê khô tại Đắk Lắk"),
+  ];
+  const sampleAssistant = [
+    t("Cách bảo quản rơm khô chống ẩm mốc"),
+    t("Hướng tái sử dụng vỏ trấu sinh khối"),
+  ];
+
+  async function copyDraft(d: ListingDraft) {
+    const content = `${d.title}\n\n${d.description}\n\n${t("Đơn vị gợi ý")}: ${d.suggestedUnit}${d.packagingSuggestion ? ` · ${d.packagingSuggestion}` : ""}`;
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedDraft(true);
+      setTimeout(() => setCopiedDraft(false), 2000);
+    } catch {
+      setError(t("Không thể sao chép nội dung. Hãy bôi đen và sao chép thủ công."));
+    }
+  }
 
   function formatSize(bytes: number) {
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -277,6 +299,18 @@ export function AiWorkspace({
       </section>
 
       {/* Tabs */}
+      <div className="grid gap-2 text-xs sm:grid-cols-3">
+        <div className="rounded-xl border bg-card px-3 py-2 text-muted-foreground">
+          <strong className="text-foreground">1. {t("Phân loại phụ phẩm")}</strong> — {t("Gợi ý nhóm nguyên liệu & tái sử dụng.")}
+        </div>
+        <div className="rounded-xl border bg-card px-3 py-2 text-muted-foreground">
+          <strong className="text-foreground">2. {t("Tạo nháp tin đăng")}</strong> — {t("Soạn mô tả B2B rõ ràng, trung thực.")}
+        </div>
+        <div className="rounded-xl border bg-card px-3 py-2 text-muted-foreground">
+          <strong className="text-foreground">3. {t("Trợ lý chuỗi cung ứng")}</strong> — {t("Hỏi đáp thu gom, bảo quản & ESG.")}
+        </div>
+      </div>
+
       <div className="ac-tabs" role="tablist" aria-label={t("Công cụ AI")}>
         <button type="button" role="tab" aria-selected={tab === "analyze"} className={tab === "analyze" ? "active" : ""} onClick={() => { setTab("analyze"); setError(null); setNotice(null); }}>
           {t("Phân loại phụ phẩm")}
@@ -302,6 +336,18 @@ export function AiWorkspace({
         <form onSubmit={submitAnalyze} className="surface space-y-4">
           <div className="space-y-1">
             <Label htmlFor="ai-desc">{t("Mô tả phụ phẩm cần đánh giá")}</Label>
+            <div className="flex flex-wrap gap-2 pb-1">
+              {sampleAnalyze.map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  className="active-filter-chip"
+                  onClick={() => setDescription(sample)}
+                >
+                  {sample}
+                </button>
+              ))}
+            </div>
             <textarea
               id="ai-desc"
               rows={3}
@@ -321,6 +367,16 @@ export function AiWorkspace({
                 {compressing ? t("Đang nén ảnh...") : imageName || t("Chọn ảnh")}
               </label>
               <input id="ai-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={compressing} onChange={(e) => void handleFile(e.target.files?.[0])} />
+              {imageDataUrl && (
+                <Image
+                  src={imageDataUrl}
+                  alt={imageName || t("Ảnh mẫu")}
+                  width={72}
+                  height={72}
+                  unoptimized
+                  className="size-16 rounded-lg border object-cover"
+                />
+              )}
               {imageInfo && <span className="text-xs text-muted-foreground tabular-nums">{imageInfo}</span>}
               {imageDataUrl && (
                 <button type="button" className="text-xs text-destructive underline" onClick={() => void handleFile(undefined)}>
@@ -418,10 +474,16 @@ export function AiWorkspace({
                 {t("Đơn vị gợi ý")}: {draft.suggestedUnit}
                 {draft.packagingSuggestion ? ` · ${draft.packagingSuggestion}` : ""}
               </p>
-              <Link href="/farmer/create" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                {t("Chuyển sang trang đăng tin")}
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => void copyDraft(draft)}>
+                  {copiedDraft ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                  {copiedDraft ? t("Đã sao chép") : t("Sao chép nháp")}
+                </Button>
+                <Link href="/farmer/create" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  {t("Chuyển sang trang đăng tin")}
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </div>
             </div>
           )}
         </form>
@@ -431,6 +493,18 @@ export function AiWorkspace({
         <form onSubmit={submitAssistant} className="surface space-y-4">
           <div className="space-y-1">
             <Label htmlFor="ai-q">{t("Câu hỏi về thu gom, bảo quản hoặc kinh tế tuần hoàn")}</Label>
+            <div className="flex flex-wrap gap-2 pb-1">
+              {sampleAssistant.map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  className="active-filter-chip"
+                  onClick={() => setQuestion(sample)}
+                >
+                  {sample}
+                </button>
+              ))}
+            </div>
             <textarea
               id="ai-q"
               rows={3}

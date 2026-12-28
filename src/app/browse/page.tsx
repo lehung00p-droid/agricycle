@@ -1,7 +1,7 @@
 import {i18n} from "@/lib/i18n/server";
 import {Drawer} from "@/components/ui/dialog";
 import {Tabs} from "@/components/ui/data";
-import {Grid2X2, Map as MapIcon, Expand, Columns2} from "lucide-react";
+import {Grid2X2, Map as MapIcon, Expand, Columns2, SlidersHorizontal, X} from "lucide-react";
 
 import Link from "next/link";
 import { getCategories, getListingCoords, searchListings, PAGE_SIZE } from "@/lib/queries";
@@ -112,9 +112,55 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
     return `/browse${s ? `?${s}` : ""}`;
   };
 
-  const filters=(      <form method="get" action="/browse" className="filter-form" role="search">
-        {isMap && <input type="hidden" name="view" value="map" />}
-        <Input name="q" defaultValue={q} placeholder={tr("Tìm: rơm, bã cà phê...")} aria-label={tr("Từ khóa")} className="sm:col-span-2 lg:col-span-2" />
+  const hasAdvancedFilters =
+    min !== undefined ||
+    max !== undefined ||
+    maxMoisture !== undefined ||
+    desiredQty !== undefined ||
+    minStock !== undefined ||
+    maxMoq !== undefined ||
+    Boolean(unitFilter) ||
+    verifiedOnly;
+
+  const withoutKey = (dropKey: string) => {
+    const u = new URLSearchParams();
+    if (q && dropKey !== "q") u.set("q", q);
+    if (category && dropKey !== "category") u.set("category", category);
+    if (region && dropKey !== "region") u.set("region", region);
+    if (min !== undefined && dropKey !== "min") u.set("min", String(min));
+    if (max !== undefined && dropKey !== "max") u.set("max", String(max));
+    if (maxMoisture !== undefined && dropKey !== "maxMoisture") u.set("maxMoisture", String(maxMoisture));
+    if (desiredQty !== undefined && dropKey !== "desiredQty") u.set("desiredQty", String(desiredQty));
+    if (minStock !== undefined && dropKey !== "minStock") u.set("minStock", String(minStock));
+    if (maxMoq !== undefined && dropKey !== "maxMoq") u.set("maxMoq", String(maxMoq));
+    if (unitFilter && dropKey !== "unit") u.set("unit", unitFilter);
+    if (verifiedOnly && dropKey !== "verified") u.set("verified", "1");
+    if (sort !== "new") u.set("sort", sort);
+    if (isMap) u.set("view", "map");
+    const s = u.toString();
+    return `/browse${s ? `?${s}` : ""}`;
+  };
+
+  const catName = categories.find((c) => c.id === category)?.name;
+  const activeChips: { key: string; label: string }[] = [
+    ...(q ? [{ key: "q", label: `${tr("Từ khóa")}: ${q}` }] : []),
+    ...(catName ? [{ key: "category", label: catName }] : []),
+    ...(region ? [{ key: "region", label: `${tr("Khu vực")}: ${region}` }] : []),
+    ...(min !== undefined ? [{ key: "min", label: `${tr("Giá từ")}: ${formatVND(min)}` }] : []),
+    ...(max !== undefined ? [{ key: "max", label: `${tr("Giá đến")}: ${formatVND(max)}` }] : []),
+    ...(maxMoisture !== undefined ? [{ key: "maxMoisture", label: `${tr("Độ ẩm")} ≤ ${maxMoisture}%` }] : []),
+    ...(desiredQty !== undefined ? [{ key: "desiredQty", label: `${tr("Số lượng cần mua")}: ${desiredQty}` }] : []),
+    ...(minStock !== undefined ? [{ key: "minStock", label: `${tr("Tồn tối thiểu")}: ${minStock}` }] : []),
+    ...(maxMoq !== undefined ? [{ key: "maxMoq", label: `${tr("MOQ tối đa")}: ${maxMoq}` }] : []),
+    ...(unitFilter ? [{ key: "unit", label: `${tr("Đơn vị")}: ${unitFilter}` }] : []),
+    ...(verifiedOnly ? [{ key: "verified", label: tr("Đã xác minh") }] : []),
+  ];
+
+  const filters=(
+    <form method="get" action="/browse" className="filter-stack" role="search">
+      {isMap && <input type="hidden" name="view" value="map" />}
+      <div className="filter-primary-row">
+        <Input name="q" defaultValue={q} placeholder={tr("Tìm: rơm, bã cà phê...")} aria-label={tr("Từ khóa")} />
         <Select name="category" defaultValue={category} aria-label={tr("Danh mục")}>
           <option value="">{tr("Mọi danh mục")}</option>
           {categories.map((c) => (
@@ -122,38 +168,48 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
           ))}
         </Select>
         <Input name="region" defaultValue={region} placeholder={tr("Khu vực")} aria-label={tr("Khu vực")} />
-        <div className="flex gap-2">
-          <Input name="min" type="number" min={0} defaultValue={min} placeholder={tr("Giá từ")} aria-label={tr("Giá thấp nhất")} />
-          <Input name="max" type="number" min={0} defaultValue={max} placeholder={tr("Giá đến")} aria-label={tr("Giá cao nhất")} />
-        </div>
-        <div className="flex gap-2">
-          <Input name="maxMoisture" type="number" min={0} max={100} defaultValue={maxMoisture} placeholder={tr("Độ ẩm %")} aria-label={tr("Độ ẩm tối đa (%)")} />
-          <Input name="desiredQty" type="number" min={1} defaultValue={desiredQty} placeholder={tr("Cần mua")} aria-label={tr("Số lượng cần mua")} />
-        </div>
-        <div className="flex gap-2">
-          <Input name="minStock" type="number" min={1} defaultValue={minStock} placeholder={tr("Tồn tối thiểu")} aria-label={tr("Tồn kho tối thiểu")} />
-          <Input name="maxMoq" type="number" min={1} defaultValue={maxMoq} placeholder={tr("MOQ tối đa")} aria-label={tr("MOQ tối đa")} />
-        </div>
-        <Select name="unit" defaultValue={unitFilter} aria-label={tr("Đơn vị")}>
-          <option value="">{tr("Mọi đơn vị")}</option>
-          {UNITS.map((u) => (
-            <option key={u} value={u}>{u}</option>
-          ))}
+        <Select name="sort" defaultValue={sort} aria-label={tr("Sắp xếp")}>
+          <option value="new">{tr("Mới nhất")}</option>
+          <option value="price_asc">{tr("Giá tăng dần")}</option>
+          <option value="price_desc">{tr("Giá giảm dần")}</option>
         </Select>
-        <label className="flex items-center gap-2 text-xs">
-          <input type="checkbox" name="verified" value="1" defaultChecked={verifiedOnly} />
-          {tr("Chỉ nhà cung cấp xác minh")}
-        </label>
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
-          <Select name="sort" defaultValue={sort} aria-label={tr("Sắp xếp")}>
-            <option value="new">{tr("Mới nhất")}</option>
-            <option value="price_asc">{tr("Giá tăng dần")}</option>
-            <option value="price_desc">{tr("Giá giảm dần")}</option>
-          </Select>
-          <button type="submit" className={buttonVariants({ size: "lg" })}>{tr("Lọc")}</button>
+        <button type="submit" className={buttonVariants({ size: "lg" })}>{tr("Lọc")}</button>
+      </div>
+      <details className="filter-advanced" open={hasAdvancedFilters}>
+        <summary>
+          <SlidersHorizontal className="size-4" aria-hidden />
+          {tr("Bộ lọc B2B nâng cao")}
+        </summary>
+        <div className="filter-bar-advanced">
+          <div className="flex gap-2">
+            <Input name="min" type="number" min={0} defaultValue={min} placeholder={tr("Giá từ")} aria-label={tr("Giá thấp nhất")} />
+            <Input name="max" type="number" min={0} defaultValue={max} placeholder={tr("Giá đến")} aria-label={tr("Giá cao nhất")} />
+          </div>
+          <div className="flex gap-2">
+            <Input name="maxMoisture" type="number" min={0} max={100} defaultValue={maxMoisture} placeholder={tr("Độ ẩm %")} aria-label={tr("Độ ẩm tối đa (%)")} />
+            <Input name="desiredQty" type="number" min={1} defaultValue={desiredQty} placeholder={tr("Cần mua")} aria-label={tr("Số lượng cần mua")} />
+          </div>
+          <div className="flex gap-2">
+            <Input name="minStock" type="number" min={1} defaultValue={minStock} placeholder={tr("Tồn tối thiểu")} aria-label={tr("Tồn kho tối thiểu")} />
+            <Input name="maxMoq" type="number" min={1} defaultValue={maxMoq} placeholder={tr("MOQ tối đa")} aria-label={tr("MOQ tối đa")} />
+          </div>
+          <div className="flex gap-2">
+            <Select name="unit" defaultValue={unitFilter} aria-label={tr("Đơn vị")}>
+              <option value="">{tr("Mọi đơn vị")}</option>
+              {UNITS.map((u) => (
+                <option key={u} value={u}>{u}</option>
+              ))}
+            </Select>
+          </div>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" name="verified" value="1" defaultChecked={verifiedOnly} />
+            {tr("Chỉ nhà cung cấp xác minh")}
+          </label>
+          <Link href={isMap?"/browse?view=map":"/browse"} className="text-link justify-start">{tr("Xóa bộ lọc")}</Link>
         </div>
-        <Link href={isMap?"/browse?view=map":"/browse"} className="text-link">{tr("Xóa bộ lọc")}</Link>
-      </form>);
+      </details>
+    </form>
+  );
   return (
     <div className="market space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -174,6 +230,20 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
        </form>
        <Drawer title={tr("Bộ lọc")}>{filters}</Drawer>
       </div>
+
+      {activeChips.length > 0 && (
+        <div className="active-filter-chips" aria-label={tr("Bộ lọc đang áp dụng")}>
+          {activeChips.map((chip) => (
+            <Link key={chip.key} href={withoutKey(chip.key)} className="active-filter-chip">
+              <span>{chip.label}</span>
+              <X className="size-3.5 shrink-0" aria-hidden />
+            </Link>
+          ))}
+          <Link href={isMap ? "/browse?view=map" : "/browse"} className="text-link px-2 text-sm">
+            {tr("Xóa tất cả")}
+          </Link>
+        </div>
+      )}
 
       {error && <Alert kind="error">{tr("Không tải được danh sách. Vui lòng thử lại sau.")}</Alert>}
 

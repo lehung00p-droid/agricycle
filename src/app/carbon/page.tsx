@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Download, AlertTriangle, Leaf } from "lucide-react";
+import { Download, AlertTriangle, Leaf, Wind, PackageCheck, QrCode, Scale } from "lucide-react";
+import { PrintReportButton } from "./print-button";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import { i18n } from "@/lib/i18n/server";
@@ -72,18 +73,21 @@ export default async function CarbonPage({
           <p className="eyebrow">{t("Bền vững & ESG")}</p>
           <h1>{t("Phân tích Carbon & Báo cáo ESG")}</h1>
         </div>
-        {session && analytics && (
-          <div className="flex flex-wrap gap-2">
-            <a href={`${exportBase}&format=csv`} className="ac-btn quiet">
-              <Download className="size-4" aria-hidden />
-              {t("Xuất CSV ESG")}
-            </a>
-            <a href={`${exportBase}&format=json`} className="ac-btn quiet">
-              <Download className="size-4" aria-hidden />
-              {t("Xuất JSON ESG")}
-            </a>
-          </div>
-        )}
+        <div className="no-print flex flex-wrap gap-2">
+          <PrintReportButton />
+          {session && analytics && (
+            <>
+              <a href={`${exportBase}&format=csv`} className="ac-btn quiet">
+                <Download className="size-4" aria-hidden />
+                {t("Xuất CSV ESG")}
+              </a>
+              <a href={`${exportBase}&format=json`} className="ac-btn quiet">
+                <Download className="size-4" aria-hidden />
+                {t("Xuất JSON ESG")}
+              </a>
+            </>
+          )}
+        </div>
       </div>
 
       <Tabs label={t("Phạm vi báo cáo")} tabs={tabs} />
@@ -110,19 +114,19 @@ export default async function CarbonPage({
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="surface space-y-1">
-              <p className="text-xs text-muted-foreground">{t("CO₂e ước tính giảm")}</p>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Wind className="size-4 text-primary" aria-hidden />{t("CO₂e ước tính giảm")}</p>
               <p className="whitespace-nowrap text-xl font-bold text-primary tabular-nums sm:text-2xl">{formatKg(Number(analytics.summary.total_co2e_kg), 1)} kg</p>
             </div>
             <div className="surface space-y-1">
-              <p className="text-xs text-muted-foreground">{t("Khối lượng phụ phẩm thu hồi")}</p>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Scale className="size-4 text-primary" aria-hidden />{t("Khối lượng phụ phẩm thu hồi")}</p>
               <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{formatKg(Number(analytics.summary.recovered_mass_kg), 0)} kg</p>
             </div>
             <div className="surface space-y-1">
-              <p className="text-xs text-muted-foreground">{t("Hạng mục giao dịch hoàn thành")}</p>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><PackageCheck className="size-4 text-primary" aria-hidden />{t("Hạng mục giao dịch hoàn thành")}</p>
               <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{analytics.summary.completed_items}</p>
             </div>
             <div className="surface space-y-1">
-              <p className="text-xs text-muted-foreground">{t("Lô nguyên liệu đang truy xuất")}</p>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><QrCode className="size-4 text-primary" aria-hidden />{t("Lô nguyên liệu đang truy xuất")}</p>
               <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{analytics.summary.active_batches}</p>
             </div>
           </div>
@@ -142,21 +146,35 @@ export default async function CarbonPage({
             <h2 className="text-lg font-semibold">{t("Phân bổ theo danh mục phụ phẩm")}</h2>
             {analytics.by_category.length === 0 ? (
               <EmptyState title={t("Chưa có dữ liệu theo danh mục trong kỳ này.")} />
-            ) : (
-              <DataTable
-                caption={t("Phân bổ Carbon theo danh mục")}
-                head={[t("Danh mục"), t("Hệ số (kg CO₂e/kg)"), t("Khối lượng (kg)"), t("CO₂e ước tính (kg)")]}
-              >
-                {analytics.by_category.map((c) => (
-                  <tr key={c.category_name}>
-                    <td><strong>{c.category_name}</strong></td>
-                    <td className="tabular-nums">{Number(c.factor_kg_per_kg).toFixed(2)}</td>
-                    <td className="tabular-nums">{formatKg(Number(c.mass_kg), 0)}</td>
-                    <td className="font-medium text-primary tabular-nums">{formatKg(Number(c.co2e_kg), 2)}</td>
-                  </tr>
-                ))}
-              </DataTable>
-            )}
+            ) : (() => {
+              const totalCategoryCo2e = analytics.by_category.reduce((s, row) => s + Number(row.co2e_kg || 0), 0);
+              return (
+                <DataTable
+                  caption={t("Phân bổ Carbon theo danh mục")}
+                  head={[t("Danh mục"), t("Hệ số (kg CO₂e/kg)"), t("Khối lượng (kg)"), t("CO₂e ước tính (kg)"), t("Tỷ trọng")]}
+                >
+                  {analytics.by_category.map((c) => {
+                    const share = totalCategoryCo2e > 0 ? Math.round((Number(c.co2e_kg || 0) / totalCategoryCo2e) * 100) : 0;
+                    return (
+                      <tr key={c.category_name}>
+                        <td><strong>{c.category_name}</strong></td>
+                        <td className="tabular-nums">{Number(c.factor_kg_per_kg).toFixed(2)}</td>
+                        <td className="tabular-nums">{formatKg(Number(c.mass_kg), 0)}</td>
+                        <td className="font-medium text-primary tabular-nums">{formatKg(Number(c.co2e_kg), 2)}</td>
+                        <td className="min-w-28">
+                          <div className="flex items-center gap-2">
+                            <div className="progress-track">
+                              <div className="progress-fill" style={{ width: `${share}%` }} />
+                            </div>
+                            <span className="text-xs font-medium tabular-nums">{share}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </DataTable>
+              );
+            })()}
           </section>
         </>
       )}

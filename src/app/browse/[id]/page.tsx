@@ -1,7 +1,8 @@
 import {i18n} from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { MapPin, Star } from "lucide-react";
+import { MapPin, Star, Tag, ChevronRight } from "lucide-react";
+import { normalizeBulkTiers } from "@/lib/pricing";
 import { getSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getListing, getListingCoords, getProfilesByIds, getRatingSummary, getReviews, publicImageUrl } from "@/lib/queries";
@@ -77,6 +78,8 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
     .filter((x): x is string => Boolean(x));
   const isOwner = session?.user.id === listing.farmer_id;
   const unavailable = listing.status !== "active";
+  const unitText = label(String(listing.unit ?? ""));
+  const bulkTiers = normalizeBulkTiers(listing.bulk_tiers).filter((tier) => tier.unit_price < listing.price);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -98,6 +101,19 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <nav aria-label={tr("Đường dẫn")} className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground lg:col-span-2">
+        <Link href="/browse" className="hover:text-primary hover:underline">{tr("Chợ phụ phẩm")}</Link>
+        {listing.categories?.name && (
+          <>
+            <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+            <Link href={listing.category_id ? `/browse?category=${listing.category_id}` : "/browse"} className="hover:text-primary hover:underline">
+              {listing.categories.name}
+            </Link>
+          </>
+        )}
+        <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate font-medium text-foreground">{listing.title}</span>
+      </nav>
       <ImageGallery images={images} title={listing.title} />
 
       <div className="space-y-4">
@@ -110,8 +126,8 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
               {listingRating.avg.toFixed(1)} ({listingRating.count} {tr("đánh giá)")}
             </p>
           )}
-          <p className="text-3xl font-bold text-primary">
-            {formatVND(listing.price)} <span className="text-base font-normal text-muted-foreground">/ {label(String(listing.unit ?? ""))}</span>
+          <p className="text-3xl font-bold text-primary tabular-nums">
+            {formatVND(listing.price)} <span className="text-base font-normal text-muted-foreground">/ {unitText}</span>
           </p>
           {listing.region && (
             <p className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -119,6 +135,46 @@ export default async function ListingPage({ params: paramsPromise }: Props) {
             </p>
           )}
         </div>
+
+        <div className="b2b-spec-grid" aria-label={tr("Thông số chính")}>
+          <div className="b2b-spec-tile">
+            <span>{tr("Giá niêm yết")}</span>
+            <strong>{formatVND(listing.price)} / {unitText}</strong>
+          </div>
+          <div className="b2b-spec-tile">
+            <span>{tr("Tồn kho")}</span>
+            <strong>{listing.stock > 0 ? `${listing.stock} ${unitText}` : tr("Hết hàng")}</strong>
+          </div>
+          <div className="b2b-spec-tile">
+            <span>{tr("Số lượng tối thiểu (MOQ)")}</span>
+            <strong>{listing.min_order_qty ?? 1} {unitText}</strong>
+          </div>
+          <div className="b2b-spec-tile">
+            <span>{tr("Độ ẩm tự khai (%)")}</span>
+            <strong>{listing.moisture_pct != null ? `${listing.moisture_pct}%` : tr("Chưa khai báo")}</strong>
+          </div>
+        </div>
+
+        {bulkTiers.length > 0 && (
+          <div className="bulk-tier-grid space-y-1">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+              <Tag className="size-4" aria-hidden />
+              {tr("Giá sỉ theo số lượng")}
+            </p>
+            {bulkTiers.map((tier) => {
+              const pct = listing.price > 0 ? Math.round(((listing.price - tier.unit_price) / listing.price) * 100) : 0;
+              return (
+                <div key={tier.min_qty} className="bulk-tier-row tabular-nums">
+                  <span>{tr("Từ số lượng")} <strong>{tier.min_qty} {unitText}</strong></span>
+                  <div className="flex items-center gap-2">
+                    <strong className="text-primary">{formatVND(tier.unit_price)} / {unitText}</strong>
+                    {pct > 0 && <span className="bulk-tier-save">-{pct}%</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {unavailable ? (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{tr("Tin đăng này hiện không mở bán.")}</p>

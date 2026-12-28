@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import {ArrowRight,MapPinned,Wind,Store,PackageCheck,Users,MoveUpRight,Plus,Sparkles,Building2,Handshake,Truck,QrCode,Leaf} from "lucide-react";
+import {ArrowRight,MapPinned,Wind,Store,PackageCheck,Users,MoveUpRight,Plus,Sparkles,Building2,Handshake,Truck,QrCode,Leaf,Search,Sprout} from "lucide-react";
 import {readCategories,getLeaderboard,getPlatformImpact,searchListings} from "@/lib/queries";
 import {ListingCardView} from "@/components/listing-card";
 import {i18n} from "@/lib/i18n/server";
@@ -12,6 +12,18 @@ export default async function HomePage(){
  const [{t,formatKg,number},impact,featured,categories,top,session]=await Promise.all([
    i18n(),getPlatformImpact(),searchListings({sort:"new",page:1}),readCategories(),getLeaderboard("month","seller",3),getSession()]);
  const canList=session&&session.profile.role!=="buyer";
+ const quickKeywords=[
+   t("Rơm khô"),
+   t("Vỏ trấu"),
+   t("Bã cà phê"),
+   t("Vỏ dừa"),
+   t("Phân chuồng"),
+ ];
+ const circularSteps=[
+   {step:"01",href:canList?"/farmer/create":"/register",icon:Sprout,title:t("Thu gom tại ruộng & HTX"),desc:t("Đăng bán trực tiếp hoặc nhập CSV hàng loạt, ghi nhận lô nguyên liệu QR.")},
+   {step:"02",href:"/browse",icon:Handshake,title:t("Kết nối & Thu mua B2B"),desc:t("Lọc theo độ ẩm, MOQ, giá sỉ bậc thang, gửi RFQ và ước tính vận chuyển.")},
+   {step:"03",href:"/carbon",icon:Leaf,title:t("Tái sử dụng & Ghi nhận CO₂e"),desc:t("Theo dõi khối lượng thu hồi thật và xuất báo cáo ESG CSV/JSON.")},
+ ];
  const ecosystem=[
    {href:"/demands",icon:Handshake,title:t("Thu mua sỉ & Thương lượng (B2B)"),desc:t("Đăng nhu cầu mua số lượng lớn, gửi báo giá nhiều vòng và chốt đơn trực tiếp.")},
    {href:"/organizations",icon:Building2,title:t("Tổ chức & Hợp tác xã"),desc:t("Quản lý đội ngũ theo vai trò, xác minh đơn vị và nhập nhiều tin bán từ file CSV.")},
@@ -26,6 +38,16 @@ export default async function HomePage(){
      <p className="eyebrow">{t("Nông nghiệp tuần hoàn")}</p>
      <h1>{t("Một vòng đời mới")}<br/><em>{t("cho phụ phẩm.")}</em></h1>
      <p>{t("Kết nối trực tiếp với nông dân để mua bán rơm rạ, trấu và các nguyên liệu tái sử dụng tại Việt Nam.")}</p>
+     <form method="get" action="/browse" role="search" className="hero-search">
+       <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+       <input name="q" type="search" placeholder={t("Tìm nhanh: rơm khô, vỏ trấu, bã cà phê...")} aria-label={t("Tìm nhanh phụ phẩm")} />
+       <button type="submit" className="ac-btn">{t("Tìm kiếm")}</button>
+     </form>
+     <div className="hero-quick-chips" aria-label={t("Gợi ý tìm kiếm nhanh")}>
+       {quickKeywords.map((kw)=>(
+         <Link key={kw} href={`/browse?q=${encodeURIComponent(kw)}`}>{kw}</Link>
+       ))}
+     </div>
      <div className="hero-actions">
        <Link href="/browse" className="ac-btn">{t("Khám phá chợ")} <ArrowRight/></Link>
        <Link href="/browse?view=map" className="ac-btn quiet"><MapPinned/>{t("Xem bản đồ")}</Link>
@@ -43,6 +65,26 @@ export default async function HomePage(){
      {icon:Users,label:t("Người mua"),value:number(impact.buyers)}
     ].map(({icon:Icon,label,value})=><div key={label}><Icon/><div><strong>{value}</strong><span>{label}</span></div></div>)}
    </section>:<ErrorState message={t("Không tải được thống kê. Vui lòng thử lại sau.")} href="/" retry={t("Thử lại")}/>}
+   <section className="circular-flow" aria-labelledby="circular-heading">
+     <div className="section-title">
+       <div>
+         <p className="eyebrow">{t("Giá trị kinh tế tuần hoàn")}</p>
+         <h2 id="circular-heading">{t("Ba bước biến phụ phẩm thành tài nguyên")}</h2>
+       </div>
+     </div>
+     <div className="circular-steps">
+       {circularSteps.map(({step,href,icon:Icon,title,desc})=>(
+         <Link key={step} href={href} className="surface circular-step">
+           <div className="circular-step-top">
+             <span className="circular-step-num">{step}</span>
+             <span className="eco-icon"><Icon/></span>
+           </div>
+           <h3>{title}</h3>
+           <p>{desc}</p>
+         </Link>
+       ))}
+     </div>
+   </section>
    <section className="role-paths" aria-label={t("Chọn lối đi phù hợp")}>
      <article className="surface role-card">
        <p className="eyebrow">{t("Nông dân")}</p>
@@ -91,7 +133,7 @@ export default async function HomePage(){
      </div>
    </section>
    <div className="home-bottom">
-    <section className="surface"><h2>{t("Nông dân xanh tháng này")}</h2><ol>{top.map(r=><li key={r.rnk} className="flex justify-between border-b py-3"><span>{r.rnk}. {r.display_name}</span>{formatKg(r.co2e_kg)} kg CO₂e</li>)}</ol>
+    <section className="surface"><h2>{t("Nông dân xanh tháng này")}</h2>{top.length===0?<p className="my-4 text-sm text-muted-foreground">{t("Chưa có giao dịch hoàn thành trong tháng này.")}</p>:<ol>{top.map(r=><li key={r.rnk} className="flex justify-between border-b py-3 tabular-nums"><span>{r.rnk}. {r.display_name}</span><span>{formatKg(r.co2e_kg)} kg CO₂e</span></li>)}</ol>}
     <Link href="/leaderboard" className="text-link">{t("Xem bảng xếp hạng")} <MoveUpRight/></Link></section>
     <section className="surface"><h2>{t("Giá trị của phụ phẩm")}</h2><p className="my-4 text-muted-foreground">{t("Số liệu CO₂e là ước tính dựa trên khối lượng giao thành công và hệ số của từng danh mục.")}</p>
      <Link href="/phuong-phap-tinh" className="text-link">{t("Cách tính CO₂e")} <MoveUpRight/></Link></section>

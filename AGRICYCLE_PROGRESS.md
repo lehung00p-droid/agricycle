@@ -5,9 +5,9 @@ Cập nhật lần cuối: **2026-12-29**
 | Giai đoạn | Nội dung chính | Trạng thái | Ghi chú / Nhánh |
 | --- | --- | --- | --- |
 | **Phase 0** | Kiểm toán độc lập tại commit `18a5563` | ✅ Hoàn thành | Đã lưu toàn bộ 23 tài liệu tại `docs/audit/` |
-| **Phase 1** | Sửa lỗi & ổn định hệ thống (`A01`–`A09` + cô lập giỏ hàng theo user) | ✅ Hoàn thành (trên nhánh feature, chờ duyệt) | Nhánh `feature/phase-1-stability`; migration `20261229000100_phase1_stability.sql` **chưa áp lên Supabase thật**; chi tiết tại `docs/PHASE_1_REPORT.md` |
-| **Phase 2** | Nâng cấp giao diện & trải nghiệm người dùng (UI/UX) | ⏳ Chờ triển khai | Bắt đầu sau khi duyệt Phase 1 |
-| **Phase 3** | Tính năng sáng tạo (giọng nói đăng bán, ghép cung–cầu, gom hàng nhiều nông hộ, TCO, logistics, bản đồ mùa vụ) | ⏳ Chờ triển khai | — |
+| **Phase 1** | Sửa lỗi & ổn định hệ thống (`A01`–`A09` + cô lập giỏ hàng theo user) | ✅ Hoàn thành (chờ duyệt) | Nhánh `feature/phase-1-stability` (`74a3b74`); migration `20261229000100_phase1_stability.sql` **chưa áp lên Supabase thật**; chi tiết tại `docs/PHASE_1_REPORT.md` |
+| **Phase 2** | Nâng cấp giao diện & trải nghiệm người dùng (UI/UX, Light/Dark, VI/EN, Print PDF, Skeleton, Playwright QA) | ✅ Hoàn thành (trên nhánh feature, chờ duyệt) | Nhánh `feature/phase-2-ui-ux` (tách từ `74a3b74`); không sửa DB migration; `30/30` Playwright PASS; chi tiết tại `docs/PHASE_2_REPORT.md` |
+| **Phase 3** | Tính năng sáng tạo (giọng nói đăng bán, ghép cung–cầu, gom hàng nhiều nông hộ, TCO, logistics, bản đồ mùa vụ) | ⏳ Chờ triển khai | Bắt đầu sau khi duyệt Phase 2 |
 | **Phase 4** | Bảng giá phụ phẩm, phân tích kinh tế, Carbon ESG & QR nâng cao | ⏳ Chờ triển khai | — |
 | **Phase 5** | QA tổng thể, kịch bản demo & tài liệu dự thi | ⏳ Chờ triển khai | — |
 

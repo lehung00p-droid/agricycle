@@ -1,10 +1,13 @@
 import {i18n} from "@/lib/i18n/server";
 
 import Link from "next/link";
-import { Leaf } from "lucide-react";
+import { Leaf, Plus, PackageCheck, QrCode, Sparkles, Handshake, FileSpreadsheet, Truck, ShieldCheck, ClipboardList, BarChart3, Store, Scale } from "lucide-react";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaderboard } from "@/lib/queries";
+import { shortId } from "@/lib/format";
+import { StatusBadge } from "@/components/status-badge";
+import type { OrderStatus } from "@/lib/types";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,10 +34,29 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
     <Card>
       <CardContent className="space-y-1 p-4">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-2xl font-bold">{value}</p>
+        <p className="text-2xl font-bold tabular-nums">{value}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
+  );
+}
+
+function QuickActions({ items, title }: { title: string; items: { href: string; icon: typeof Leaf; label: string; desc: string }[] }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="quick-actions-grid">
+        {items.map(({ href, icon: Icon, label, desc }) => (
+          <Link key={href} href={href} className="quick-action-card">
+            <Icon aria-hidden />
+            <div>
+              <strong>{label}</strong>
+              <span>{desc}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -98,6 +120,17 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
         </div>
+        <QuickActions
+          title={tr("Lối tắt cho nông dân")}
+          items={[
+            { href: "/farmer/create", icon: Plus, label: tr("Đăng bán phụ phẩm"), desc: tr("Tạo tin bán mới kèm thông số B2B và giá sỉ.") },
+            { href: "/farmer/orders", icon: PackageCheck, label: tr("Xử lý đơn hàng"), desc: tr("Xác nhận đơn, cập nhật vận đơn và giao hàng.") },
+            { href: "/farmer/batches", icon: QrCode, label: tr("Lô hàng & QR"), desc: tr("Tạo hộ chiếu nguyên liệu truy xuất nguồn gốc.") },
+            { href: "/ai", icon: Sparkles, label: tr("Trợ lý AI nông nghiệp"), desc: tr("Phân loại phụ phẩm và tạo nháp tin bán.") },
+            { href: "/demands", icon: Handshake, label: tr("Xem ai đang cần mua"), desc: tr("Theo dõi nhu cầu thu mua số lượng lớn.") },
+            { href: "/carbon", icon: BarChart3, label: tr("Carbon ESG"), desc: tr("Theo dõi CO₂e ước tính và xuất báo cáo.") },
+          ]}
+        />
         <div className="flex flex-wrap gap-2">
           <Link href="/farmer/orders" className={buttonVariants()}>{tr("Xử lý đơn hàng")}</Link>
           <Link href="/farmer/create" className={buttonVariants({ variant: "outline" })}>{tr("Đăng nông sản")}</Link>
@@ -125,6 +158,14 @@ export default async function DashboardPage() {
           <Stat label={tr("Tổng đơn hàng")} value={String(orders)} />
           <Stat label={tr("Báo cáo chờ xử lý")} value={String(reports)} />
         </div>
+        <QuickActions
+          title={tr("Lối tắt quản trị")}
+          items={[
+            { href: "/admin", icon: ShieldCheck, label: tr("Vào trang quản trị"), desc: tr("Quản lý người dùng, tin đăng và báo cáo.") },
+            { href: "/admin/reconciliation", icon: Scale, label: tr("Đối soát thanh toán"), desc: tr("Kiểm tra hồ sơ lệch tiền và hoàn tiền.") },
+            { href: "/admin/system", icon: BarChart3, label: tr("Giám sát hệ thống"), desc: tr("Theo dõi vận hành và lịch sử AI.") },
+          ]}
+        />
         <Link href="/admin" className={buttonVariants()}>{tr("Vào trang quản trị")}</Link>
       </>
     );
@@ -142,6 +183,41 @@ export default async function DashboardPage() {
           <Stat label={tr("CO₂e bạn đã giúp giảm")} value={`${formatKg(carbon, 1)} kg`} hint={rank ? `${tr("Hạng")} ${rank} ${tr("toàn thời gian")}` : tr("Chưa có hạng")} />
           <Stat label={tr("Đơn gần đây")} value={String((recent ?? []).length)} />
         </div>
+        <QuickActions
+          title={tr("Lối tắt cho người mua")}
+          items={[
+            { href: "/browse", icon: Store, label: tr("Chợ phụ phẩm"), desc: tr("Lọc theo độ ẩm, MOQ và giá sỉ bậc thang.") },
+            { href: "/demands", icon: Handshake, label: tr("Đăng nhu cầu thu mua"), desc: tr("Tìm nguồn nguyên liệu theo yêu cầu riêng.") },
+            { href: "/rfq", icon: FileSpreadsheet, label: tr("Yêu cầu báo giá (RFQ)"), desc: tr("Thương lượng giá sỉ nhiều vòng với nhà cung cấp.") },
+            { href: "/logistics", icon: Truck, label: tr("Bản đồ & Logistics"), desc: tr("Tìm điểm tập kết và ước tính cước đường chim bay.") },
+            { href: "/profile/orders", icon: ClipboardList, label: tr("Đơn hàng của tôi"), desc: tr("Theo dõi trạng thái giao nhận và đánh giá.") },
+            { href: "/carbon", icon: BarChart3, label: tr("Carbon ESG"), desc: tr("Xem CO₂e ước tính giảm và xuất CSV/JSON.") },
+          ]}
+        />
+        <section className="surface space-y-3">
+          <div className="split-row">
+            <h2 className="text-lg font-semibold">{tr("Đơn gần đây")}</h2>
+            <Link href="/profile/orders" className="text-link text-sm">{tr("Xem tất cả")}</Link>
+          </div>
+          {(recent ?? []).length === 0 ? (
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p>{tr("Bạn chưa có đơn hàng nào.")}</p>
+              <Link href="/browse" className={buttonVariants({ variant: "outline", size: "sm" })}>{tr("Đi chợ nông sản")}</Link>
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              {(recent ?? []).map((o) => (
+                <Link key={o.id as string} href={`/profile/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 hover:border-primary">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-sm font-semibold">#{shortId(String(o.id))}</span>
+                    <StatusBadge status={o.status as OrderStatus} />
+                  </div>
+                  <strong className="text-primary tabular-nums">{formatVND(Number(o.total_amount))}</strong>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
         <div className="flex flex-wrap gap-2">
           <Link href="/browse" className={buttonVariants()}>{tr("Đi chợ nông sản")}</Link>
           <Link href="/profile/orders" className={buttonVariants({ variant: "outline" })}>{tr("Đơn hàng của tôi")}</Link>

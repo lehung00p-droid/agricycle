@@ -208,25 +208,40 @@ export function CheckoutForm({
     );
   }
 
+  const shipRemaining = freeOver > 0 ? Math.max(0, freeOver - subtotal) : 0;
+  const shipPct = freeOver > 0 ? Math.min(100, Math.round((subtotal / freeOver) * 100)) : 0;
+
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle>{tr("Thông tin nhận hàng")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={submit} className="space-y-4" noValidate>
-            <fieldset className="flex gap-4 text-sm">
-              <legend className="mb-1 font-medium">{tr("Hình thức nhận")}</legend>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="delivery" checked={delivery === "ship"} onChange={() => setDelivery("ship")} />{" "}
-                {tr("Giao tận nơi")}
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="delivery" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} />{" "}
-                {tr("Nhận tại chỗ")}
-              </label>
-            </fieldset>
+    <div className="space-y-4">
+      <div className="step-bar" aria-label={tr("Các bước đặt hàng")}>
+        <Link href="/cart" className="step-item hover:text-primary">
+          <span className="step-num">1</span>
+          {tr("Giỏ hàng")}
+        </Link>
+        <span className="step-sep" aria-hidden>→</span>
+        <span className="step-item active">
+          <span className="step-num">2</span>
+          {tr("Xác nhận đặt hàng")}
+        </span>
+      </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{tr("Thông tin nhận hàng")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={submit} className="space-y-4" noValidate>
+              <fieldset className="grid gap-2 text-sm sm:grid-cols-2">
+                <legend className="mb-1 font-medium">{tr("Hình thức nhận")}</legend>
+                <label className="choice-card">
+                  <input type="radio" name="delivery" checked={delivery === "ship"} onChange={() => setDelivery("ship")} />{" "}
+                  {tr("Giao tận nơi")}
+                </label>
+                <label className="choice-card">
+                  <input type="radio" name="delivery" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} />{" "}
+                  {tr("Nhận tại chỗ")}
+                </label>
+              </fieldset>
 
             {addresses.length > 0 && (
               <div className="space-y-1">
@@ -269,12 +284,12 @@ export function CheckoutForm({
 
             <fieldset className="space-y-2 text-sm">
               <legend className="mb-1 font-medium">{tr("Thanh toán")}</legend>
-              <label className="flex items-center gap-2">
+              <label className="choice-card">
                 <input type="radio" name="pay" checked={payment === "cod"} onChange={() => setPayment("cod")} />{" "}
                 {tr("Thanh toán khi nhận hàng (COD)")}
               </label>
               {onlineMethod && (
-                <label className="flex items-center gap-2">
+                <label className="choice-card">
                   <input type="radio" name="pay" checked={payment === onlineMethod} onChange={() => setPayment(onlineMethod)} />
                   {tr("Thanh toán online")} {onlineMethod === "mock" ? tr("(thử nghiệm)") : `(${onlineMethod.toUpperCase()})`}
                 </label>
@@ -316,7 +331,7 @@ export function CheckoutForm({
                   max={Math.max(1, Math.min(r.stock, MAX_ORDER_QTY))}
                   value={r.quantity}
                   onChange={(e) => setQuantity(r.listingId, Number(e.target.value))}
-                  className="h-7 w-24"
+                  className="min-h-10 w-24"
                   aria-label={`${tr("Số lượng")} ${r.title}`}
                 />
                 <span>{label(String(r.unit ?? ""))}</span>
@@ -341,6 +356,18 @@ export function CheckoutForm({
               {r.changed && <p className="text-xs text-amber-700">{tr("Giá đã được cập nhật.")}</p>}
             </div>
           ))}
+          {delivery === "ship" && freeOver > 0 && (
+            <div className="space-y-1.5 rounded-xl border bg-muted/40 p-3 text-xs">
+              <p className="font-medium tabular-nums">
+                {shipRemaining === 0
+                  ? tr("Bạn được miễn phí vận chuyển")
+                  : `${tr("Mua thêm")} ${formatVND(shipRemaining)} ${tr("để miễn phí vận chuyển")}`}
+              </p>
+              <div className="progress-track" aria-hidden>
+                <div className="progress-fill" style={{ width: `${shipPct}%` }} />
+              </div>
+            </div>
+          )}
           <div className="flex justify-between text-sm">
             <span>{tr("Tạm tính")}</span>
             <span className="tabular-nums">{formatVND(subtotal)}</span>
@@ -357,6 +384,7 @@ export function CheckoutForm({
           {cartTotal(items) !== subtotal && <Alert kind="info">{tr("Một số giá đã thay đổi so với lúc bạn thêm vào giỏ.")}</Alert>}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

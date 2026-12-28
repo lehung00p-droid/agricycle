@@ -89,26 +89,43 @@ export function LogisticsEstimatorCard() {
       </button>
       {result && !result.ok && <Alert kind="warning">{reasonLabel[result.reason]}</Alert>}
       {result && result.ok && (
-        <dl className="ledger">
-          {(origin.label || destination.label) && (
-            <>
-              <dt>{t("Tuyến ước tính")}</dt>
-              <dd>{origin.label || origin.province} → {destination.label || destination.province}</dd>
-            </>
-          )}
-          <dt>{t("Khoảng cách đường chim bay (ước tính)")}</dt>
-          <dd>{result.distanceKm} km</dd>
-          <dt>{t("Số chuyến dự kiến")}</dt>
-          <dd>{result.trips}</dd>
-          <dt>{t("Cước cơ bản")}</dt>
-          <dd>{formatVND(result.baseFeeVnd)}</dd>
-          <dt>{t("Cước theo km")}</dt>
-          <dd>{formatVND(result.distanceFeeVnd)}</dd>
-          <dt>{t("Bốc xếp tham khảo")}</dt>
-          <dd>{formatVND(result.handlingFeeVnd)}</dd>
-          <dt className="font-semibold text-foreground">{t("Tổng ước tính tham khảo")}</dt>
-          <dd className="text-lg text-primary">{formatVND(result.totalVnd)}</dd>
-        </dl>
+        <div className="space-y-3 rounded-2xl border bg-muted/40 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div>
+              <p className="text-xs text-muted-foreground">{t("Tổng ước tính tham khảo")}</p>
+              <p className="text-2xl font-bold text-primary tabular-nums">{formatVND(result.totalVnd)}</p>
+            </div>
+            {Number(weightKg) > 0 && (
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">{t("Chi phí tham khảo / kg")}</p>
+                <p className="text-lg font-semibold tabular-nums">
+                  {formatVND(Math.round(result.totalVnd / Number(weightKg)))} / kg
+                </p>
+              </div>
+            )}
+          </div>
+          <dl className="ledger">
+            {(origin.label || destination.label) && (
+              <>
+                <dt>{t("Tuyến ước tính")}</dt>
+                <dd>{origin.label || origin.province} → {destination.label || destination.province}</dd>
+              </>
+            )}
+            <dt>{t("Khoảng cách đường chim bay (ước tính)")}</dt>
+            <dd>{result.distanceKm} km</dd>
+            <dt>{t("Số chuyến dự kiến")}</dt>
+            <dd>{result.trips}</dd>
+            <dt>{t("Cước cơ bản")}</dt>
+            <dd>{formatVND(result.baseFeeVnd)}</dd>
+            <dt>{t("Cước theo km")}</dt>
+            <dd>{formatVND(result.distanceFeeVnd)}</dd>
+            <dt>{t("Bốc xếp tham khảo")}</dt>
+            <dd>{formatVND(result.handlingFeeVnd)}</dd>
+          </dl>
+          <p className="text-xs text-muted-foreground">
+            {t("Ước tính tham khảo theo đường chim bay — không phải báo giá vận tải chính thức")}
+          </p>
+        </div>
       )}
     </form>
   );
