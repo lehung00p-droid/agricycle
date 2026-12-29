@@ -38,7 +38,9 @@
 | **Chuyển hướng bảo vệ** | Playwright kiểm tra `/dashboard`, `/farmer/create`, `/checkout`, `/admin` | **PASS** | **`4/4`** chuyển hướng sạch về `/login` (`HTTP 200`, không lỗi `500`) |
 | **Tương tác giao diện** | Playwright kiểm tra Light↔Dark & VI↔EN trên `/` và `/sourcing` | **PASS** | **`2/2`** (`html.dark` bật/tắt đúng; `<h1>` dịch đúng hai chiều VI↔EN, `0` `pageerror`) |
 
-> **Tổng kết lỗi phát hiện trong lượt QA Phase 5:** **`0` lỗi chức năng/giao diện/liên kết/bản dịch**. Không cần sửa mã nguồn ứng dụng hay SQL migration trong Phase 5.
+> **Tổng kết lỗi phát hiện & đã sửa trong lượt QA + Pre-Push Audit Phase 5:**
+> - **Đã sửa (Pre-Push):** `next.config.mjs` đổi `Permissions-Policy` từ `microphone=()` → `microphone=(self)` để không chặn micro của tính năng *Đăng bán bằng giọng nói* (Phase 3) trên web thật; cập nhật `src/app/sitemap.ts` bổ sung các trang công khai mới (`/sourcing`, `/seasons`, `/prices`, `/economics`, `/logistics`, `/ai`, `/carbon`, `/demands`, `/organizations`, `/knowledge`, `/developers`).
+> - Không có lỗi chức năng/giao diện/liên kết/bản dịch và không cần sửa SQL migration trong Phase 5.
 
 > *Ghi chú nhỏ về i18n audit:* Khi quét không phân biệt hoa–thường có 10 cặp hợp lệ khác chữ hoa/thường (ví dụ `"sản phẩm"` / `"products"` và `"Sản phẩm"` / `"Products"`, `"còn"` / `"left"` và `"Còn"` / `"Available"`). Đã xác nhận lại bằng `StringComparer.Ordinal`: **`0` khóa trùng lặp trong JavaScript/TypeScript**.
 
