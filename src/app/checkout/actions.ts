@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { hasServiceRole } from "@/lib/supabase/admin";
+import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
 import { checkoutSchema, firstError } from "@/lib/validation";
 import { friendlyDbError, type ActionResult } from "@/lib/action-result";
 import { enabledOnlineMethod, getProvider } from "@/lib/payments";
@@ -172,15 +172,38 @@ export async function placeOrder(
     return { ok: false, error: "Phương thức thanh toán này hiện chưa khả dụng." };
   }
 
-  // On non-idempotent callers, reject if live server total drifted from user-confirmed total (A02).
-  // For idempotent retries, let place_order check the idempotency registry first so lost-response retries return the original order.
-  if (v.expectedTotal !== undefined && !v.idempotencyKey) {
-    const live = await quoteCheckout(v.items, v.deliveryMethod);
-    if (!live.blocked && live.total !== v.expectedTotal) {
-      return {
-        ok: false,
-        error: `Giá hoặc phí vận chuyển vừa thay đổi (${formatVND(live.total)}). Vui lòng kiểm tra và xác nhận lại.`,
-      };
+  // Always verify live total against user-confirmed expectedTotal on new orders (even when idempotencyKey is sent).
+  // Only bypass drift rejection if this exact idempotencyKey ALREADY committed an order (true lost-response network retry).
+  if (v.expectedTotal !== undefined) {
+    let hasCommittedIdempotentOrder = false;
+    if (v.idempotencyKey && hasServiceRole()) {
+      try {
+        const { data: existingKey } = await createAdminClient()
+          .from("order_idempotency_keys")
+          .select("order_id")
+          .eq("buyer_id", auth.user.id)
+          .eq("idempotency_key", v.idempotencyKey)
+          .maybeSingle();
+        hasCommittedIdempotentOrder = Boolean(existingKey?.order_id);
+      } catch {
+        hasCommittedIdempotentOrder = false;
+      }
+    }
+
+    if (!hasCommittedIdempotentOrder) {
+      const live = await quoteCheckout(v.items, v.deliveryMethod);
+      if (live.blocked) {
+        return {
+          ok: false,
+          error: "Một số sản phẩm đã hết hàng, thay đổi số lượng tối thiểu hoặc không còn bán. Vui lòng kiểm tra lại giỏ hàng.",
+        };
+      }
+      if (live.total !== v.expectedTotal) {
+        return {
+          ok: false,
+          error: `Giá hoặc phí vận chuyển vừa thay đổi (${formatVND(live.total)}). Vui lòng kiểm tra và xác nhận lại.`,
+        };
+      }
     }
   }
 

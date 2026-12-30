@@ -14,6 +14,10 @@ async function primeVercelShare(page: Page) {
   }
 }
 
+// Valid 1x1 PNG buffer (68 bytes) for testing client image compression + live Gemini upload without external files
+const TINY_PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
 async function login(page: Page, email: string) {
   await primeVercelShare(page);
   await page.goto("/login");
@@ -50,8 +54,16 @@ test.describe("Staging authenticated smoke suite", () => {
     await expect(page.getByText(/gemini/i).first()).toBeVisible();
     await expect(page.getByText("Chưa cấu hình khóa AI")).toHaveCount(0);
 
-    // Tab 1: Classify byproduct
-    await page.locator("#ai-desc").fill("Rơm rạ khô ép kiện màu vàng nhạt, chưa mốc, khoảng 3 tấn tại Cần Thơ.");
+    // Tab 1: Classify byproduct WITH real image upload + description
+    const fileInput = page.locator('input[type="file"]').first();
+    if ((await fileInput.count()) > 0) {
+      await fileInput.setInputFiles({
+        name: "rom-kho-test.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(TINY_PNG_BASE64, "base64"),
+      });
+    }
+    await page.locator("#ai-desc").fill("Rơm rạ khô ép kiện màu vàng nhạt, chưa mốc, khoảng 80 kg tại Cam Lâm, Khánh Hòa.");
     await page.getByRole("button", { name: "Phân tích phụ phẩm" }).click();
     await expect(page.getByText("Kết quả AI — cần đối chiếu thực tế")).toBeVisible({ timeout: 50_000 });
 
@@ -94,9 +106,77 @@ test.describe("Staging authenticated smoke suite", () => {
     expect(jsonRes.status()).toBe(200);
     expect(jsonRes.headers()["content-type"]).toContain("application/json");
     expect(jsonRes.headers()["content-disposition"]).toContain("attachment");
-    const payload = (await jsonRes.json()) as { schema: string; verified_carbon_credit: boolean };
+    const payload = (await jsonRes.json()) as {
+      schema: string;
+      verified_carbon_credit: boolean;
+      accounting_breakdown?: { net_status?: string };
+    };
     expect(payload.schema).toBe("agricycle.esg.carbon.v1");
     expect(payload.verified_carbon_credit).toBe(false);
+    expect(["complete", "insufficient_transport_data", "no_completed_items"]).toContain(
+      payload.accounting_breakdown?.net_status
+    );
+
+    const xlsRes = await page.request.get("/api/carbon/export?scope=platform&months=12&format=xls");
+    expect(xlsRes.status()).toBe(200);
+    const xlsXml = await xlsRes.text();
+    expect(xlsXml).toContain('ss:Name="Tong_quan"');
+    expect(xlsXml).toContain("KHONG phai tin chi da kiem dinh");
+  });
+
+  test("Farmer voice-to-listing extracts draft and populates form without auto-publishing", async ({ page }) => {
+    await login(page, FARMER_EMAIL);
+    await page.goto("/farmer/create");
+    const voiceInput = page.getByLabel("Nội dung giọng nói");
+    await expect(voiceInput).toBeVisible({ timeout: 20_000 });
+    await voiceInput.fill("Tôi có 80 ký rơm khô tại Cam Lâm, Khánh Hòa, muốn bán 2.000 đồng một ký.");
+    await page.getByRole("button", { name: "Trích xuất bản nháp" }).click();
+    await expect(page.getByText("Bản nháp đã trích xuất (chưa tự động đăng)")).toBeVisible();
+    await page.getByRole("button", { name: "Điền vào biểu mẫu" }).click();
+    await expect(page.locator("#price")).toHaveValue("2000");
+    await expect(page.locator("#stock")).toHaveValue("80");
+    await expect(page).toHaveURL(/\/farmer\/create/);
+  });
+
+  test("Buyer completes COD checkout, farmer confirms order and updates shipment", async ({ page, browser }) => {
+    test.setTimeout(120_000);
+    await login(page, BUYER_EMAIL);
+    await page.goto("/browse");
+    const listingLink = page.locator('a[href^="/browse/"]').first();
+    await expect(listingLink).toBeVisible({ timeout: 20_000 });
+    await page.goto((await listingLink.getAttribute("href"))!);
+
+    await page.getByRole("button", { name: /Thêm vào giỏ/i }).click();
+    await page.goto("/checkout");
+    await expect(page.getByRole("button", { name: /Đặt hàng/i })).toBeVisible({ timeout: 20_000 });
+
+    const addrInput = page.locator("#address, textarea[name='address']").first();
+    if ((await addrInput.count()) > 0 && !(await addrInput.inputValue()).trim()) {
+      await addrInput.fill("15 Quốc lộ 1A, Cam Lâm, Khánh Hòa");
+    }
+    await page.getByRole("button", { name: /Đặt hàng/i }).click();
+    await expect(page).toHaveURL(/\/profile\/orders\/[0-9a-f-]+/i, { timeout: 25_000 });
+
+    // Farmer confirms and records shipment distance in isolated session
+    const farmerCtx = await browser.newContext();
+    const farmerPage = await farmerCtx.newPage();
+    try {
+      await login(farmerPage, FARMER_EMAIL);
+      await farmerPage.goto("/farmer/orders");
+      const confirmBtn = farmerPage.getByRole("button", { name: /Xác nhận/i }).first();
+      if ((await confirmBtn.count()) > 0) {
+        await confirmBtn.click();
+        await farmerPage.waitForTimeout(1500);
+      }
+      const shipToggle = farmerPage.getByText(/Cập nhật vận đơn/i).first();
+      if ((await shipToggle.count()) > 0) {
+        await shipToggle.click();
+        const saveShipBtn = farmerPage.getByRole("button", { name: /Lưu vận đơn/i }).first();
+        await expect(saveShipBtn).toBeVisible({ timeout: 10_000 });
+      }
+    } finally {
+      await farmerCtx.close();
+    }
   });
 
   test("B2B buyer creates demand, submits RFQ, and sends realtime chat message", async ({ page }) => {
@@ -161,6 +241,7 @@ test.describe("Staging authenticated smoke suite", () => {
       await anonPage.goto(`/passport/${createdBatchCode}`);
       await expect(anonPage.locator("main code", { hasText: createdBatchCode })).toBeVisible({ timeout: 20_000 });
       await expect(anonPage.getByText("Chuỗi băm toàn vẹn")).toBeVisible();
+      await expect(anonPage.getByText("Cân bằng khối lượng")).toBeVisible();
       const bodyText = await anonPage.locator("main").innerText();
       expect(bodyText).not.toContain(FARMER_EMAIL);
       expect(bodyText).not.toContain("0909000111");

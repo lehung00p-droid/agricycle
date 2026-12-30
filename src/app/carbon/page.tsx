@@ -5,7 +5,7 @@ import { getSession } from "@/lib/auth";
 import { i18n } from "@/lib/i18n/server";
 import { DataTable, StateBadge, Tabs } from "@/components/ui/data";
 import { EmptyState } from "@/components/ui/form";
-import type { CarbonAnalyticsPayload } from "@/modules/carbon/report";
+import { computeCarbonAccounting, type CarbonAnalyticsPayload } from "@/modules/carbon/report";
 import { MonthlyCarbonChart } from "./carbon-charts";
 import { PrintReportButton } from "./print-button";
 
@@ -121,21 +121,40 @@ export default async function CarbonPage({
       {!analytics ? (
         <EmptyState title={t("Chưa tải được dữ liệu Carbon.")} />
       ) : (() => {
-        const gross = Number(analytics.summary.gross_co2e_kg ?? analytics.summary.total_co2e_kg);
-        const transport = Number(analytics.summary.transport_emissions_kg ?? 0);
-        const processing = Number(analytics.summary.processing_emissions_kg ?? 0);
-        const adjustment = Number(analytics.summary.adjustment_co2e_kg ?? 0);
-        const net = Number(analytics.summary.net_co2e_kg ?? gross + adjustment - transport - processing);
-        const eligibleMass = Number(analytics.summary.eligible_mass_kg ?? analytics.summary.recovered_mass_kg);
-        const coveredItems = Number(analytics.summary.transport_covered_items ?? 0);
-        const evidenceItems = Number(analytics.summary.evidence_items_count ?? 0);
+        const acct = computeCarbonAccounting(analytics);
+        const {
+          grossCo2eKg: gross,
+          transportEmissionsKg: transport,
+          processingEmissionsKg: processing,
+          adjustmentCo2eKg: adjustment,
+          netCo2eKg: net,
+          netStatus,
+          eligibleMassKg: eligibleMass,
+          transportCoveredItems: coveredItems,
+          completedItems,
+          evidenceItemsCount: evidenceItems,
+        } = acct;
 
         return (
           <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <div className="surface space-y-1">
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Wind className="size-4 text-primary" aria-hidden />{t("CO₂e giảm phát thải ước tính (ròng)")}</p>
-                <p className="whitespace-nowrap text-xl font-bold text-primary tabular-nums sm:text-2xl">{formatKg(net, 1)} kg</p>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Wind className="size-4 text-primary" aria-hidden />
+                  {netStatus === "complete"
+                    ? t("CO₂e giảm phát thải ước tính (ròng)")
+                    : netStatus === "insufficient_transport_data"
+                      ? t("CO₂e gộp ước tính (chưa trừ vận chuyển)")
+                      : t("CO₂e giảm phát thải ước tính")}
+                </p>
+                <p className="whitespace-nowrap text-xl font-bold text-primary tabular-nums sm:text-2xl">
+                  {formatKg(net ?? gross, 1)} kg
+                </p>
+                {netStatus === "insufficient_transport_data" && (
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    {t("Chưa đủ dữ liệu tính phát thải ròng")} ({coveredItems}/{completedItems})
+                  </p>
+                )}
               </div>
               <div className="surface space-y-1">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Scale className="size-4 text-primary" aria-hidden />{t("Khối lượng đủ điều kiện")}</p>
@@ -143,7 +162,7 @@ export default async function CarbonPage({
               </div>
               <div className="surface space-y-1">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><PackageCheck className="size-4 text-primary" aria-hidden />{t("Bằng chứng giao nhận")}</p>
-                <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{evidenceItems}/{analytics.summary.completed_items}</p>
+                <p className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{evidenceItems}/{completedItems}</p>
               </div>
               <div className="surface space-y-1">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><QrCode className="size-4 text-primary" aria-hidden />{t("Lô nguyên liệu đang truy xuất")}</p>
@@ -152,7 +171,12 @@ export default async function CarbonPage({
             </div>
 
             <section className="surface space-y-3">
-              <h2 className="text-lg font-semibold">{t("Bảng hạch toán CO₂e giảm phát thải ước tính")}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">{t("Bảng hạch toán CO₂e giảm phát thải ước tính")}</h2>
+                {netStatus === "insufficient_transport_data" && (
+                  <StateBadge tone="warning">{t("Chưa đủ dữ liệu tính phát thải ròng")}</StateBadge>
+                )}
+              </div>
               <dl className="ledger">
                 <dt>{t("Kỳ báo cáo")}</dt>
                 <dd>{analytics.period_start} → {analytics.period_end}</dd>
@@ -160,11 +184,19 @@ export default async function CarbonPage({
                 <dd>{formatKg(gross, 2)} kg</dd>
                 <dt>{t("Phát thải vận chuyển ước tính")}</dt>
                 <dd>
-                  -{formatKg(transport, 2)} kg
-                  {coveredItems === 0 && (
-                    <span className="ml-2 text-xs font-normal text-muted-foreground">
-                      ({t("Chưa có dữ liệu cự ly vận đơn")})
+                  {coveredItems === 0 ? (
+                    <span className="text-sm font-normal text-muted-foreground">
+                      {t("Chưa có dữ liệu cự ly vận đơn")} (0/{completedItems})
                     </span>
+                  ) : (
+                    <>
+                      -{formatKg(transport, 2)} kg
+                      {coveredItems < completedItems && (
+                        <span className="ml-2 text-xs font-normal text-amber-700 dark:text-amber-400">
+                          ({t("Mới có dữ liệu vận đơn cho")} {coveredItems}/{completedItems})
+                        </span>
+                      )}
+                    </>
                   )}
                 </dd>
                 <dt>{t("Phát thải xử lý")}</dt>
@@ -172,7 +204,15 @@ export default async function CarbonPage({
                 <dt>{t("Điều chỉnh kiểm toán")}</dt>
                 <dd>{adjustment >= 0 ? "+" : ""}{formatKg(adjustment, 2)} kg</dd>
                 <dt className="font-semibold text-foreground">{t("CO₂e ròng giảm phát thải ước tính")}</dt>
-                <dd className="text-primary">{formatKg(net, 2)} kg</dd>
+                <dd className="text-primary">
+                  {netStatus === "complete" && net !== null ? (
+                    `${formatKg(net, 2)} kg`
+                  ) : netStatus === "no_completed_items" ? (
+                    "0 kg"
+                  ) : (
+                    <StateBadge tone="warning">{t("Chưa đủ dữ liệu tính phát thải ròng")}</StateBadge>
+                  )}
+                </dd>
               </dl>
               <p className="text-xs text-muted-foreground">
                 {analytics.methodology?.assumptions ?? t("Ước tính nội bộ tham khảo — không phải chứng nhận tín chỉ carbon.")}

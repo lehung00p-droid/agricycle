@@ -180,7 +180,14 @@ export function CheckoutForm({
       try {
         const res = await placeOrder(payload);
         if (!res.ok) {
+          intentRef.current = null;
           setError(res.error);
+          quoteCheckout(
+            items.map((i) => ({ listingId: i.listingId, quantity: i.quantity })),
+            delivery
+          )
+            .then((fresh) => setQuote(fresh))
+            .catch(() => {});
           return;
         }
         intentRef.current = null;

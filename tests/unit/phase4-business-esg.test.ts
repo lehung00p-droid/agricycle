@@ -4,7 +4,10 @@ import {
   calculateFarmerEconomics,
 } from "@/modules/economics/calculator";
 import {
+  buildEsgCsvReport,
   buildEsgExcelXmlReport,
+  buildEsgJsonReport,
+  computeCarbonAccounting,
   type CarbonAnalyticsPayload,
 } from "@/modules/carbon/report";
 import { summarizePriceSpread } from "@/modules/prices/types";
@@ -96,7 +99,19 @@ describe("Phase 4 — Economics & ROI calculator", () => {
 });
 
 describe("Phase 4 — Excel SpreadsheetML ESG report & price spread", () => {
-  it("builds 4-sheet Excel XML with formula-injection neutralization and net carbon fields", () => {
+  it("marks net CO2e as insufficient when transport coverage is incomplete", () => {
+    const acct = computeCarbonAccounting(ESG_SAMPLE);
+    expect(acct.netStatus).toBe("insufficient_transport_data");
+    expect(acct.netCo2eKg).toBeNull();
+
+    const json = buildEsgJsonReport(ESG_SAMPLE, "2026-12-29T00:00:00Z");
+    expect(json.accounting_breakdown.net_status).toBe("insufficient_transport_data");
+    expect(json.accounting_breakdown.net_co2e_kg).toBeNull();
+
+    const csv = buildEsgCsvReport(ESG_SAMPLE, "2026-12-29T00:00:00Z");
+    expect(csv).toContain("net_status=insufficient_transport_data");
+    expect(csv).toContain("net_co2e_kg=insufficient_transport_data");
+
     const xml = buildEsgExcelXmlReport(ESG_SAMPLE, "2026-12-29T00:00:00Z");
     expect(xml).toContain('ss:Name="Tong_quan"');
     expect(xml).toContain('ss:Name="Theo_danh_muc"');
@@ -104,8 +119,24 @@ describe("Phase 4 — Excel SpreadsheetML ESG report & price spread", () => {
     expect(xml).toContain('ss:Name="Phuong_phap_va_dieu_chinh"');
     expect(xml).toContain("&apos;=SUM(A1:A2)");
     expect(xml).toContain("KHONG phai tin chi da kiem dinh");
-    expect(xml).toContain("<Data ss:Type=\"Number\">100</Data>");
+    expect(xml).toContain("Chua du du lieu tinh phat thai rong");
     expect(xml).toContain("BB-2026-01");
+  });
+
+  it("outputs numeric net CO2e when all completed items have transport coverage", () => {
+    const completeSample: CarbonAnalyticsPayload = {
+      ...ESG_SAMPLE,
+      summary: {
+        ...ESG_SAMPLE.summary,
+        transport_covered_items: 4,
+      },
+    };
+    const acct = computeCarbonAccounting(completeSample);
+    expect(acct.netStatus).toBe("complete");
+    expect(acct.netCo2eKg).toBe(100);
+
+    const xml = buildEsgExcelXmlReport(completeSample, "2026-12-29T00:00:00Z");
+    expect(xml).toContain('<Data ss:Type="Number">100</Data>');
   });
 
   it("refuses to invent median prices when samples < 2", () => {

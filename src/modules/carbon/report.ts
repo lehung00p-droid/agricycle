@@ -81,12 +81,60 @@ function safeSpreadsheetText(value: string | number | boolean | null | undefined
   return xmlEscape(neutralized);
 }
 
+export type CarbonNetStatus = "complete" | "insufficient_transport_data" | "no_completed_items";
+
+export interface CarbonAccountingBreakdown {
+  eligibleMassKg: number;
+  grossCo2eKg: number;
+  transportEmissionsKg: number;
+  transportCoveredItems: number;
+  completedItems: number;
+  processingEmissionsKg: number;
+  adjustmentCo2eKg: number;
+  netStatus: CarbonNetStatus;
+  /** Numeric net CO2e ONLY when all completed items have transport coverage; null otherwise. */
+  netCo2eKg: number | null;
+  evidenceItemsCount: number;
+}
+
+export function computeCarbonAccounting(analytics: CarbonAnalyticsPayload): CarbonAccountingBreakdown {
+  const grossCo2eKg = Number(analytics.summary.gross_co2e_kg ?? analytics.summary.total_co2e_kg);
+  const transportEmissionsKg = Number(analytics.summary.transport_emissions_kg ?? 0);
+  const processingEmissionsKg = Number(analytics.summary.processing_emissions_kg ?? 0);
+  const adjustmentCo2eKg = Number(analytics.summary.adjustment_co2e_kg ?? 0);
+  const eligibleMassKg = Number(analytics.summary.eligible_mass_kg ?? analytics.summary.recovered_mass_kg);
+  const completedItems = Number(analytics.summary.completed_items ?? 0);
+  const transportCoveredItems = Number(analytics.summary.transport_covered_items ?? 0);
+  const evidenceItemsCount = Number(analytics.summary.evidence_items_count ?? 0);
+
+  const netStatus: CarbonNetStatus =
+    completedItems <= 0
+      ? "no_completed_items"
+      : transportCoveredItems >= completedItems
+        ? "complete"
+        : "insufficient_transport_data";
+
+  const rawNet = Number(
+    analytics.summary.net_co2e_kg ??
+      grossCo2eKg + adjustmentCo2eKg - transportEmissionsKg - processingEmissionsKg
+  );
+
+  return {
+    eligibleMassKg,
+    grossCo2eKg,
+    transportEmissionsKg,
+    transportCoveredItems,
+    completedItems,
+    processingEmissionsKg,
+    adjustmentCo2eKg,
+    netStatus,
+    netCo2eKg: netStatus === "complete" ? rawNet : null,
+    evidenceItemsCount,
+  };
+}
+
 export function buildEsgJsonReport(analytics: CarbonAnalyticsPayload, exportedAt = new Date().toISOString()) {
-  const gross = Number(analytics.summary.gross_co2e_kg ?? analytics.summary.total_co2e_kg);
-  const transport = Number(analytics.summary.transport_emissions_kg ?? 0);
-  const processing = Number(analytics.summary.processing_emissions_kg ?? 0);
-  const adjustment = Number(analytics.summary.adjustment_co2e_kg ?? 0);
-  const net = Number(analytics.summary.net_co2e_kg ?? gross + adjustment - transport - processing);
+  const acct = computeCarbonAccounting(analytics);
 
   return {
     schema: "agricycle.esg.carbon.v1",
@@ -95,27 +143,25 @@ export function buildEsgJsonReport(analytics: CarbonAnalyticsPayload, exportedAt
     disclaimer:
       "Internal reference estimate based on AgriCycle methodology baseline. Not a certified carbon credit or third-party assured GHG inventory.",
     limitations:
-      "CO2e giảm phát thải ước tính. Phát thải vận chuyển chỉ tính cho hạng mục hoàn thành có cự ly vận đơn đã lưu (hệ số tham khảo 0,12 kg CO2e/tấn-km).",
+      "CO2e giảm phát thải ước tính. Phát thải vận chuyển chỉ tính cho hạng mục hoàn thành có cự ly vận đơn đã lưu (hệ số tham khảo 0,12 kg CO2e/tấn-km). Chỉ hiển thị phát thải ròng khi đủ dữ liệu vận chuyển cho toàn bộ hạng mục hoàn thành.",
     accounting_breakdown: {
-      eligible_mass_kg: Number(analytics.summary.eligible_mass_kg ?? analytics.summary.recovered_mass_kg),
-      gross_co2e_kg: gross,
-      transport_emissions_kg: transport,
-      transport_covered_items: Number(analytics.summary.transport_covered_items ?? 0),
-      processing_emissions_kg: processing,
-      adjustment_co2e_kg: adjustment,
-      net_co2e_kg: net,
-      evidence_items_count: Number(analytics.summary.evidence_items_count ?? 0),
+      eligible_mass_kg: acct.eligibleMassKg,
+      gross_co2e_kg: acct.grossCo2eKg,
+      transport_emissions_kg: acct.transportEmissionsKg,
+      transport_covered_items: acct.transportCoveredItems,
+      completed_items: acct.completedItems,
+      processing_emissions_kg: acct.processingEmissionsKg,
+      adjustment_co2e_kg: acct.adjustmentCo2eKg,
+      net_status: acct.netStatus,
+      net_co2e_kg: acct.netCo2eKg,
+      evidence_items_count: acct.evidenceItemsCount,
     },
     ...analytics,
   };
 }
 
 export function buildEsgCsvReport(analytics: CarbonAnalyticsPayload, exportedAt = new Date().toISOString()): string {
-  const gross = Number(analytics.summary.gross_co2e_kg ?? analytics.summary.total_co2e_kg);
-  const transport = Number(analytics.summary.transport_emissions_kg ?? 0);
-  const processing = Number(analytics.summary.processing_emissions_kg ?? 0);
-  const adjustment = Number(analytics.summary.adjustment_co2e_kg ?? 0);
-  const net = Number(analytics.summary.net_co2e_kg ?? gross + adjustment - transport - processing);
+  const acct = computeCarbonAccounting(analytics);
 
   const lines: string[] = [
     ["section", "label", "period_or_factor", "mass_kg", "co2e_kg", "items", "notes"].map(csvCell).join(","),
@@ -141,10 +187,10 @@ export function buildEsgCsvReport(analytics: CarbonAnalyticsPayload, exportedAt 
       "summary",
       analytics.scope,
       `${analytics.period_start}..${analytics.period_end}`,
-      Number(analytics.summary.recovered_mass_kg),
-      gross,
-      Number(analytics.summary.completed_items),
-      `active_batches=${analytics.summary.active_batches};transport_kg=${transport};processing_kg=${processing};adj_kg=${adjustment};net_co2e_kg=${net};evidence_items=${analytics.summary.evidence_items_count ?? 0}`,
+      acct.eligibleMassKg,
+      acct.grossCo2eKg,
+      acct.completedItems,
+      `active_batches=${analytics.summary.active_batches};transport_kg=${acct.transportEmissionsKg};transport_covered=${acct.transportCoveredItems}/${acct.completedItems};processing_kg=${acct.processingEmissionsKg};adj_kg=${acct.adjustmentCo2eKg};net_status=${acct.netStatus};net_co2e_kg=${acct.netCo2eKg ?? "insufficient_transport_data"};evidence_items=${acct.evidenceItemsCount}`,
     ].map(csvCell).join(","),
   ];
 
@@ -185,12 +231,7 @@ export function buildEsgExcelXmlReport(
   analytics: CarbonAnalyticsPayload,
   exportedAt = new Date().toISOString()
 ): string {
-  const gross = Number(analytics.summary.gross_co2e_kg ?? analytics.summary.total_co2e_kg);
-  const transport = Number(analytics.summary.transport_emissions_kg ?? 0);
-  const processing = Number(analytics.summary.processing_emissions_kg ?? 0);
-  const adjustment = Number(analytics.summary.adjustment_co2e_kg ?? 0);
-  const net = Number(analytics.summary.net_co2e_kg ?? gross + adjustment - transport - processing);
-  const eligibleMass = Number(analytics.summary.eligible_mass_kg ?? analytics.summary.recovered_mass_kg);
+  const acct = computeCarbonAccounting(analytics);
 
   const summaryRows = [
     sheetRow(["Chi tieu", "Gia tri", "Ghi chu"]),
@@ -199,13 +240,21 @@ export function buildEsgExcelXmlReport(
     sheetRow(["Pham vi", analytics.scope, `${analytics.period_start} -> ${analytics.period_end}`]),
     sheetRow(["Phien ban phuong phap", analytics.methodology?.version_code ?? "unknown", analytics.methodology?.title ?? ""]),
     sheetRow(["Tin chi carbon da kiem dinh", "false", "CO2e giam phat thai uoc tinh - KHONG phai tin chi da kiem dinh"]),
-    sheetRow(["Khoi luong du dieu kien (kg)", eligibleMass, ""]),
-    sheetRow(["CO2e gop uoc tinh (kg)", gross, ""]),
-    sheetRow(["Phat thai van chuyen uoc tinh (kg)", transport, `covered_items=${analytics.summary.transport_covered_items ?? 0}`]),
-    sheetRow(["Phat thai xu ly (kg)", processing, ""]),
-    sheetRow(["Dieu chinh CO2e (kg)", adjustment, ""]),
-    sheetRow(["CO2e rong uoc tinh (kg)", net, ""]),
-    sheetRow(["Hang muc co bang chung giao nhan", Number(analytics.summary.evidence_items_count ?? 0), ""]),
+    sheetRow(["Khoi luong du dieu kien (kg)", acct.eligibleMassKg, ""]),
+    sheetRow(["CO2e gop uoc tinh (kg)", acct.grossCo2eKg, ""]),
+    sheetRow([
+      "Phat thai van chuyen uoc tinh (kg)",
+      acct.transportEmissionsKg,
+      `covered_items=${acct.transportCoveredItems}/${acct.completedItems}`,
+    ]),
+    sheetRow(["Phat thai xu ly (kg)", acct.processingEmissionsKg, ""]),
+    sheetRow(["Dieu chinh CO2e (kg)", acct.adjustmentCo2eKg, ""]),
+    sheetRow([
+      "CO2e rong uoc tinh (kg)",
+      acct.netCo2eKg !== null ? acct.netCo2eKg : "Chua du du lieu tinh phat thai rong",
+      `net_status=${acct.netStatus};covered_items=${acct.transportCoveredItems}/${acct.completedItems}`,
+    ]),
+    sheetRow(["Hang muc co bang chung giao nhan", acct.evidenceItemsCount, ""]),
     sheetRow(["Lo nguyen lieu truy xuat", Number(analytics.summary.active_batches), ""]),
   ];
 

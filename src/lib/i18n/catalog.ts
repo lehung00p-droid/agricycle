@@ -1484,5 +1484,8 @@ export const english = {
   "Vận chuyển / Xử lý (kg)": "Transport / Processing (kg)",
   "VD: 2400 (để trống nếu chưa có)": "e.g. 2400 (leave blank if none)",
   "Xem trung vị giá chào bán và giao dịch thật.": "Inspect real asking and completed trade medians.",
-  "Xuất Excel ESG": "Export ESG Excel"
+  "Xuất Excel ESG": "Export ESG Excel",
+  "CO₂e gộp ước tính (chưa trừ vận chuyển)": "Estimated gross CO₂e (before transport)",
+  "Chưa đủ dữ liệu tính phát thải ròng": "Insufficient data for net emissions",
+  "Mới có dữ liệu vận đơn cho": "Shipment distance recorded for"
 } as const;
