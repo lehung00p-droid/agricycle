@@ -5,11 +5,11 @@
 
 ---
 
-## 1. Danh mục lỗi & khoảng trống (Backlog ổn định `BUG-001` → `BUG-012`)
+## 1. Danh mục lỗi & khoảng trống (Backlog ổn định `BUG-001` → `BUG-014`)
 
 | ID | Mức | Vấn đề | Phase xử lý | Trạng thái |
 |---|---|---|---|---|
-| `BUG-001` | **P0** | Đăng ký mới lỗi HTTP 500 trên Production do Gmail Custom SMTP `535 5.7.8 BadCredentials` + UI nuốt lỗi chung | **Khẩn cấp (chủ dự án)** + **Phase 1** | Mở (Blocker) |
+| `BUG-001` | **P1** *(hạ từ P0)* | Đăng ký/đăng nhập **đã hoạt động lại** sau khi tắt `Confirm email`; vẫn cần kiểm tra tắt `Enable Custom SMTP` (hoặc cấp App Password Gmail) cho `/forgot-password` và tách thông báo lỗi rõ ràng ở `src/app/register/actions.ts` | **Phase 1** + kiểm tra SMTP Prod | Giảm mức (Đăng ký đã OK) |
 | `BUG-002` | **P0** | Lệch dữ liệu `/demands` (hiện 0) vs `/ai` (hiện 2) do `anon` thiếu quyền `EXECUTE` trên `public.is_org_member(uuid)` + UI bỏ qua `error` | **Phase 1** | Mở |
 | `BUG-003` | **P1** | Dữ liệu `listings.region` còn tên cũ/mơ hồ (`tây nguyên`, `Long An`, `Tiền Giang`, `Bến Tre`, `Hậu Giang`) lệch bộ lọc 34 tỉnh/thành | **Phase 1** | Mở |
 | `BUG-004` | **P1** | Trang `/logistics` cộng lẫn `stock` khác đơn vị (`kg`, `bó`, `bao`) dưới nhãn *"Tổng tồn kho (đơn vị)"* | **Phase 1** | Mở |
@@ -21,18 +21,18 @@
 | `BUG-010` | **P2** | Tài liệu kỹ thuật lệch nhau (`docs/OPERATIONS.md` còn ghi `cff8c6f` & 16 migration; `docs/ARCHITECTURE.md` cũ trước Phase 0 ghi 13 bảng; file `AGRICYCLE_PROGRESS.md` nằm ở root thay vì `docs/`) | **Phase 0 / 8** | Đã xử lý một phần ở Phase 0 |
 | `BUG-011` | **P2** | Thiếu quy trình nghiệp vụ B2B nâng cao: hợp đồng/kế hoạch định kỳ, ngân sách/duyệt nội bộ, phiếu cân & biên bản POD khi giao thiếu/hỏng, tranh chấp SLA, MFA cho admin | **Phase 2 / 3 / 8** | Mở |
 | `BUG-012` | **P2** | Thiếu lớp thương mại hóa & vận hành quy mô: cấu hình phí, gói doanh nghiệp/entitlement, KPI chuẩn hóa, diễn tập backup/restore, error monitoring (`NEXT_PUBLIC_SENTRY_DSN` chưa bật) | **Phase 8 / 9** | Mở |
+| `BUG-013` | **P3** | `README.md` vẫn ghi `"Next.js 14 (App Router)"` lệch phiên bản thực tế `Next.js 15.5.31` | **Phase 1 / 7 / 8** | Mới phát hiện ở Nghiệm thu 0 |
+| `BUG-014` | **P2** | Trang `/carbon` bị tràn ngang trên Mobile `390×844` (`scrollWidth = 532 > clientWidth = 390`, +142 px) | **Phase 7** (UI/UX mobile) | Mới phát hiện ở Nghiệm thu 0 |
 
 ---
 
 ## 2. Chi tiết tái hiện & tiêu chí đóng lỗi
 
-### `BUG-001` — Lỗi SMTP `535 5.7.8` chặn đăng ký & đặt lại mật khẩu trên Production (P0)
-- **Bằng chứng:** Supabase Production `auth_logs` (`anawrcyvbzqpmqydnylw`) ngày `2026-12-30T03:05:55Z` ghi `POST /signup` → `HTTP 500 unexpected_failure`, lỗi `535 "5.7.8 Username and Password not accepted ... BadCredentials - gsmtp"`. Bảng `auth.users` xác nhận `0` user mới trong 24h (vẫn `9/9` user cũ đã confirmed). Code `src/app/register/actions.ts:34-36` gộp mọi lỗi thành câu chung *"Không thể xác thực. Kiểm tra thông tin và thử lại."*
-- **Tái hiện:** Mở `https://agricycle-vn.vercel.app/register`, nhập thông tin hợp lệ và gửi form → lỗi chung, không tạo được user.
-- **Kỳ vọng:** Đăng ký thành công (hoặc hiển thị rõ nguyên nhân khi dịch vụ email lỗi); reset mật khẩu gửi được mail.
-- **Nguyên nhân:** Custom Gmail SMTP trên Supabase Production sai/hết hạn mật khẩu (Google yêu cầu App Password 16 ký tự) hoặc đang bật `Confirm email` cùng Custom SMTP lỗi.
-- **Phụ thuộc:** Chủ dự án tắt `Confirm email` + tắt `Enable Custom SMTP` (hoặc cấp App Password hợp lệ) trên Supabase Dashboard `anawrcyvbzqpmqydnylw`.
-- **Phase & tiêu chí đóng:** Khẩn cấp cấu hình Prod + **Phase 1** cải thiện mã lỗi rõ ràng & logging cấu trúc (không lộ secret/PII). Đóng khi đăng ký mới trên Staging/Prod tạo user `200`, UI phân biệt lỗi kết nối/SMTP/trùng email/mật khẩu yếu.
+### `BUG-001` — Rủi ro Custom SMTP trên `/forgot-password` & thông báo lỗi đăng ký chung (P1 — đã hạ từ P0)
+- **Cập nhật Nghiệm thu Phase 0 (`2026-12-31 15:54 UTC`):** Chủ dự án đã tắt **`Confirm email`** trên Supabase Production (`anawrcyvbzqpmqydnylw`). Kiểm tra DB chỉ đọc xác nhận **`auth.users = 12` (`12/12` confirmed, `public.users = 12`, `3` tài khoản mới trong 48h gần nhất, mới nhất `2026-12-31 13:47:06 UTC`)**, và `auth_logs` 24h qua có **`0` lỗi 4xx/5xx** (`POST /token` `200`, `GET /user` `200`). Như vậy luồng **Đăng ký & Đăng nhập đã hoạt động lại**.
+- **Bằng chứng lịch sử:** Trước khi tắt `Confirm email`, ngày `2026-12-30T03:05:55Z` `POST /signup` từng lỗi `500` do `535 5.7.8 BadCredentials - gsmtp`. Code `src/app/register/actions.ts:34-36` vẫn gộp mọi lỗi từ Supabase thành *"Không thể xác thực. Kiểm tra thông tin và thử lại."*
+- **Rủi ro còn lại:** Nếu `Enable Custom SMTP` vẫn bật với mật khẩu Gmail cũ trên `anawrcyvbzqpmqydnylw`, tính năng **Quên mật khẩu (`/forgot-password`)** vẫn sẽ lỗi `535` khi gửi mail khôi phục.
+- **Phase & tiêu chí đóng:** Chủ dự án kiểm tra tắt `Enable Custom SMTP` (hoặc nhập Gmail App Password 16 ký tự); **Phase 1** bổ sung phân loại mã lỗi đăng ký/reset rõ ràng + logging cấu trúc (không lộ secret/PII).
 
 ### `BUG-002` — `/demands` hiện trống trong khi `/ai` báo 2 nhu cầu đang mở (P0)
 - **Bằng chứng (Live + SQL):**
@@ -89,6 +89,16 @@
 ### `BUG-012` — Thiếu lớp thương mại hóa, KPI chuẩn & giám sát lỗi tập trung (P2)
 - **Phạm vi:** Chưa có bảng cấu hình phí/gói SaaS/entitlement, chưa cấu hình `NEXT_PUBLIC_SENTRY_DSN`, chưa diễn tập khôi phục backup DB.
 - **Phase & tiêu chí đóng:** **Phase 8** (observability/restore drill), **Phase 9** (pilot/commercial model/entitlements/KPI).
+
+### `BUG-013` — `README.md` lệch phiên bản Next.js (P3)
+- **Bằng chứng:** `README.md:5` vẫn ghi `Next.js 14 (App Router)` trong khi `package.json` cài `next: 15.5.31` và `react: 19.2.9`.
+- **Phase & tiêu chí đóng:** **Phase 1 / 7 / 8** (cập nhật `README.md` đồng bộ stack & script).
+
+### `BUG-014` — Trang `/carbon` bị tràn ngang trên Mobile `390×844` (P2)
+- **Bằng chứng:** Quét Playwright chỉ đọc ngày `2026-12-31` (`qa0-live-check.mjs`) trên `https://agricycle-vn.vercel.app/carbon` ở viewport `390×844` trả **`scrollWidth = 532 > clientWidth = 390`** (dư **142 px**). 11 route công khai khác đều `390/390` sạch và toàn bộ 12 route desktop `1440×900` đều `1440/1440` sạch.
+- **Tái hiện:** Mở `https://agricycle-vn.vercel.app/carbon` trên màn hình điện thoại rộng `390px` và kéo ngang.
+- **Kỳ vọng:** `scrollWidth <= clientWidth` (bảng/card/ledger co giãn hoặc cuộn trong khung `overflow-x-auto`).
+- **Phase & tiêu chí đóng:** **Phase 7** (audit responsive `360/390/768/1024/1440px`), đóng khi Playwright xác nhận `overflow = false`.
 
 ---
 

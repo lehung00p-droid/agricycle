@@ -9,8 +9,8 @@
 
 | Phase | Tên | Nhánh / Commit | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| **Phase 0** | Kiểm kê toàn hệ thống & tái hiện lỗi | `feature/p0-baseline-audit` (từ `7ee437a`) | **Hoàn tất — chờ Nghiệm thu Phase 0** | Đã cập nhật đủ 6 tài liệu chuẩn, xác minh live + DB + test baseline |
-| **Phase 1** | Chuẩn hóa dữ liệu, bảo mật & pháp lý | — | Chưa bắt đầu | Chờ Nghiệm thu 0 (`GO`) & chủ dự án gỡ blocker SMTP `BUG-001` |
+| **Phase 0** | Kiểm kê toàn hệ thống & tái hiện lỗi | `feature/p0-baseline-audit` (từ `7ee437a`) | **GO — Đã nghiệm thu Phase 0** | Xem `docs/acceptance/PHASE-00-ACCEPTANCE.md` (`10/10` tiêu chí gate PASS; `0` lỗi console/network live) |
+| **Phase 1** | Chuẩn hóa dữ liệu, bảo mật & pháp lý | — | Sẵn sàng bắt đầu | Chờ chủ dự án phê duyệt chuyển sang Phase 1 |
 | **Phase 2** | Giao dịch, đơn hàng & thanh toán | — | Chưa bắt đầu | — |
 | **Phase 3** | Marketplace B2B & dashboard doanh nghiệp | — | Chưa bắt đầu | — |
 | **Phase 4** | Logistics, kho & điểm tập kết | — | Chưa bắt đầu | — |
@@ -24,22 +24,16 @@
 
 ## 2. Tóm tắt Phase 0
 
-### Đã hoàn thành
-- Khảo sát đầy đủ repo: **53 `page.tsx`**, **12 `route.ts`**, **21 `actions.ts`**, **13 thư mục `src/modules/`**, **20 migrations SQL**, **46 bảng `public` (46/46 bật RLS)**.
+### Đã hoàn thành (kể cả Nghiệm thu Phase 0)
+- Khảo sát đầy đủ repo: **53 `page.tsx`**, **12 `route.ts`**, **21 `actions.ts`**, **13 domain modules**, **20 migrations SQL**, **46 bảng `public` (46/46 bật RLS)**.
 - Xác minh chỉ đọc trên Production (`https://agricycle-vn.vercel.app/` / `anawrcyvbzqpmqydnylw`) và Staging (`dfuvvoyslrpzmekncumo`).
-- Truy nguyên chính xác nguyên nhân gốc của **`BUG-001`** (Custom Gmail SMTP `535 5.7.8 BadCredentials` chặn đăng ký mới) và **`BUG-002`** (`anon` thiếu `EXECUTE` trên `public.is_org_member(uuid)` + `/demands` bỏ qua `error`).
-- Tái hiện đầy đủ các phát hiện **`BUG-003`** (tỉnh cũ & `tây nguyên`), **`BUG-004`** (`/logistics` cộng lẫn `kg`/`bó`/`bao`), **`BUG-005`** (12/12 tin thiếu độ ẩm & tọa độ), **`BUG-006`** (`/privacy` cũ NĐ 13/2023 & ghi nhầm OSM France thay vì Esri/Gemini/Upstash/HIBP), **`BUG-007`** (các bảng vận hành trống trên Prod).
-- Chạy đầy đủ baseline: `lint` PASS, `typecheck` PASS, `test` PASS (`34/34` file, `192/192` test), `build` sạch PASS (`55/55`), `playwright public.spec.ts` live read-only PASS (`10/10`), `npm audit` ghi nhận `2 moderate`.
-- Xuất bộ tài liệu chuẩn:
-  - `docs/ARCHITECTURE.md`
-  - `docs/FEATURE_MATRIX.md`
-  - `docs/KNOWN_ISSUES.md`
-  - `docs/BASELINE_TEST_REPORT.md`
-  - `docs/IMPLEMENTATION_ROADMAP.md`
-  - `docs/AGRICYCLE_PROGRESS.md` (và đồng bộ liên kết từ `AGRICYCLE_PROGRESS.md` ở root)
+- **Cập nhật quan trọng từ Nghiệm thu Phase 0 (`2026-12-31 15:54 UTC`):** Sau khi chủ dự án tắt `Confirm email`, **`auth.users = 12/12` confirmed, `public.users = 12`, `3` user mới trong 48h gần nhất, `0` lỗi auth trong 24h** → hạ `BUG-001` từ P0 xuống P1 (chỉ còn kiểm tra tắt `Enable Custom SMTP` cho `/forgot-password` và thông báo lỗi đăng ký rõ ràng).
+- Truy nguyên chính xác nguyên nhân gốc của **`BUG-002`** (`anon` thiếu `EXECUTE` trên `public.is_org_member(uuid)` + `/demands` bỏ qua `error`).
+- Quét trình duyệt chỉ đọc **24 lượt** (`12` route × Desktop `1440×900` + Mobile `390×844`): **`24/24` HTTP `200`, `0` console error, `0` `pageerror`, `0` failed request**, Hoàng Sa & Trường Sa hiển thị đủ trên 3 bản đồ; phát hiện **`BUG-014`** (`/carbon` mobile tràn ngang `532px/390px`) và **`BUG-013`** (`README.md` ghi Next.js 14).
+- Xuất đủ bộ tài liệu chuẩn + báo cáo nghiệm thu `docs/acceptance/PHASE-00-ACCEPTANCE.md` (**kết luận: `GO` cho Phase 0**).
 
 ### Chưa chạy / Blockers / Giả định
-- **Blocker `BUG-001` (cần thao tác chủ dự án trên Supabase Dashboard `anawrcyvbzqpmqydnylw`):** tắt `Confirm email` + tắt `Enable Custom SMTP` (hoặc cấp App Password Gmail 16 ký tự hợp lệ).
+- **Cần chủ dự án kiểm tra thêm (`BUG-001` P1):** Tắt `Enable Custom SMTP` (hoặc cấp App Password Gmail 16 ký tự) trên Supabase `anawrcyvbzqpmqydnylw` để đảm bảo `/forgot-password` không bị lỗi `535`.
 - **NOT RUN:** `e2e/staging-smoke.spec.ts` (thiếu `E2E_STAGING_EMAIL` / `E2E_STAGING_PASSWORD` trong shell local), `bash tests/sql/concurrency.sh` (PG16 concurrency để CI/Phase 2 xác nhận lại).
 - **Rủi ro môi trường:** Local chạy Node `v26.13.1` trong khi CI chạy Node `22`. Chạy `npm run build` song song với `lint`/`typecheck`/`next dev` gây xung đột `.next/types`.
 - **Giả định:** Giữ `PAYMENT_PROVIDER=none` (COD-only), không thay đổi `main`, không triển khai hay ghi dữ liệu lên Staging/Production trong Phase 0.

@@ -27,7 +27,7 @@
 - `src/app/**/page.tsx`: **53 trang**
 - `src/app/**/route.ts`: **12 Route Handlers** (`/api/v1/*`, `/api/carbon/export`, `/api/geo/*`, `/api/payments/webhook/[provider]`, `/auth/*`, `/healthz`)
 - `src/**/actions.ts`: **21 file Server Actions** (13 cạnh route trong `src/app/`, 8 trong `src/modules/`)
-- `src/modules/`: 10 domain modules (`ai`, `carbon`, `economics`, `logistics`, `messaging`, `openapi`, `organizations`, `passport`, `prices`, `rfq`, `seasons`, `sourcing`, `voice` — 13 thư mục con)
+- `src/modules/`: **13 domain modules** (`ai`, `carbon`, `economics`, `logistics`, `messaging`, `openapi`, `organizations`, `passport`, `prices`, `rfq`, `seasons`, `sourcing`, `voice`)
 - `supabase/migrations/`: **20 migration SQL** cộng thêm theo thứ tự thời gian
 
 ---
@@ -125,7 +125,7 @@ flowchart TB
 | Esri ArcGIS Online | Ảnh nền bản đồ Đường phố / Vệ tinh / Địa hình (`leaflet-map.tsx`) | Có | **Lệch:** `/privacy` đang ghi *OpenStreetMap France* (`BUG-006`) |
 | Nominatim OpenStreetMap | Tìm kiếm địa chỉ & reverse geocoding (`/api/geo/*`) | Có | **Chưa ghi rõ** (`BUG-006`) |
 | HaveIBeenPwned Pwned Passwords | Kiểm tra mật khẩu rò rỉ k-anonymity (`password-breach.ts`) | Có | **Thiếu trong `/privacy`** (`BUG-006`) |
-| Custom Gmail SMTP (Supabase Auth) | Gửi email xác minh / quên mật khẩu | Đang bật trên Prod | **LỖI `535 5.7.8 BadCredentials`** (`BUG-001`) |
+| Custom Gmail SMTP (Supabase Auth) | Gửi email xác minh / quên mật khẩu | Đã tắt `Confirm email` → đăng ký/đăng nhập chạy lại; Custom SMTP cần kiểm tra cho `/forgot-password` | **Cần kiểm tra lại cho `/forgot-password` (`BUG-001` P1)** |
 | Resend Email API | Email đơn hàng giao dịch | Tùy chọn (`RESEND_API_KEY`) | Chưa bật |
 | PayOS | Thanh toán online | Code sẵn, bị khóa (`PAYMENT_PROVIDER=none`) | Hoãn sang giai đoạn sau |
 

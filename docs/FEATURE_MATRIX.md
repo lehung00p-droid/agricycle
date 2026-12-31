@@ -30,7 +30,7 @@
 | `/developers` | Tài liệu Open API v1 (zero-PII) | `src/app/developers/page.tsx` |
 | `/cart` | Giỏ hàng cục bộ (theo user, tính nháp giá sỉ) | `src/app/cart/page.tsx` |
 | `/privacy`, `/terms` | Chính sách bảo mật & Điều khoản sử dụng (**cũ, xem `BUG-006`**) | `src/app/privacy/page.tsx`, `src/app/terms/page.tsx` |
-| `/login`, `/register`, `/forgot-password`, `/reset-password` | Xác thực & đặt lại mật khẩu (**SMTP lỗi trên Prod, xem `BUG-001`**) | `src/app/**/page.tsx` |
+| `/login`, `/register`, `/forgot-password`, `/reset-password` | Xác thực & đặt lại mật khẩu (đăng ký/đăng nhập đã hoạt động lại; kiểm tra SMTP cho `/forgot-password`, xem `BUG-001`) | `src/app/**/page.tsx` |
 | `/auth/verify`, `/auth/locked` | Trạng thái chờ xác minh email / tài khoản bị khóa | `src/app/auth/**/page.tsx` |
 | `/payment/mock` | Trang mô phỏng thanh toán (chỉ dev/non-prod) | `src/app/payment/mock/page.tsx` |
 
@@ -72,8 +72,8 @@
 | F-01 | Khách — Xem chợ, lọc, bản đồ | Một phần | `/browse`, `src/components/map/leaflet-map.tsx` | Prod: 12 tin (còn vùng cũ `tây nguyên`, `Long An`...) | P1 | Phase 1, 3 |
 | F-02 | Khách — Xem bảng nhu cầu `/demands` | **Lỗi** | `src/app/demands/page.tsx:22`, `20261226000200_rfq_messaging.sql:149` | Prod DB: `2` open, UI hiện `0` | **P0/P1** | Phase 1 |
 | F-03 | Khách — Xem `/ai` thống kê giá | Có (lệch với F-02) | `src/app/ai/page.tsx`, `get_market_price_reference` | Prod: hiện `open_demands_count = 2` | P1 | Phase 1 |
-| F-04 | Khách — Đăng ký tài khoản mới | **Lỗi** | `src/app/register/actions.ts:34`, Supabase Auth logs | Prod: SMTP `535 BadCredentials` (`0` user mới/24h) | **P0** | Blocker ngay + Phase 1 |
-| F-05 | Khách — Đăng nhập & quên mật khẩu | Một phần | `src/app/login/login-form.tsx`, `/forgot-password` | Login TK cũ OK; reset mật khẩu dính SMTP `535` | P0 | Blocker ngay + Phase 1 |
+| F-04 | Khách — Đăng ký tài khoản mới | Có (cần cải thiện lỗi) | `src/app/register/actions.ts:34`, Supabase Auth logs | Đã tắt `Confirm email`: `12/12` user confirmed, `3` user mới/48h, `0` lỗi auth/24h | P1 | Phase 1 (thông báo lỗi chi tiết) |
+| F-05 | Khách — Đăng nhập & quên mật khẩu | Một phần | `src/app/login/login-form.tsx`, `/forgot-password` | Login OK (`200`); cần kiểm tra Custom SMTP cho `/forgot-password` (`BUG-001`) | P1 | Phase 1 |
 | F-06 | Khách — Xem chính sách `/privacy` | **Lỗi (cũ/lệch)** | `src/app/privacy/page.tsx:10-76` | Vẫn ghi NĐ 13/2023 & OSM France; thiếu Gemini/Upstash/HIBP | P1 | Phase 1 |
 | F-07 | Khách — Xem `/passport/[batchCode]` | Có | `src/app/passport/[batchCode]/page.tsx`, `get_material_passport` | Prod: `0` lô; Staging: `6` lô (có lô mẫu) | P1 | Phase 6 |
 | F-08 | Nông dân — Đăng/sửa tin & giọng nói | Có (thiếu field) | `src/components/listing-form.tsx`, `src/modules/voice/parser.ts` | Prod: 12/12 tin thiếu `moisture_pct` & tọa độ | P1 | Phase 3, 5, 7 |
@@ -87,7 +87,7 @@
 | F-16 | Người mua — Yêu cầu báo giá RFQ & Chat | Có (Code+Test) | `/rfq/**`, `/messages/**`, `20261226000200_rfq_messaging.sql` | Test PGlite PASS; chưa xác minh E2E full trên Prod | P1 | Phase 2, 3 |
 | F-17 | Doanh nghiệp B2B — Hợp đồng, kế hoạch định kỳ, ngân sách | **Thiếu** | Chưa có bảng `contracts` / `procurement_plans` | N/A | P2 | Phase 3 |
 | F-18 | Doanh nghiệp B2B — Ghép cung–cầu, gom nhiều hộ, TCO | Có (Code+Test) | `/sourcing`, `src/modules/sourcing/matcher.ts` | Chưa gắn điều phối tuyến đường bộ thật | P1 | Phase 3, 4 |
-| F-19 | Doanh nghiệp B2B — Báo cáo Carbon ESG & xuất file | Có (cần data) | `/carbon`, `/api/carbon/export`, `computeCarbonAccounting` | Prod: `382,5 kg` gộp, `0/4` vận đơn (net unknown) | P1 | Phase 6 |
+| F-19 | Doanh nghiệp B2B — Báo cáo Carbon ESG & xuất file | Có (lỗi tràn ngang mobile) | `/carbon`, `/api/carbon/export`, `computeCarbonAccounting` | Prod: `382,5 kg` gộp, `0/4` vận đơn (net unknown); mobile `390px` tràn `532px` (`BUG-014`) | P1 | Phase 6, 7 |
 | F-20 | Vận tải (`transporter`/`driver`) — Hồ sơ, xe, điều phối chuyến | **Thiếu** | Chưa có role `transporter`/`driver`, chưa có bảng `carriers`/`vehicles` | N/A | P1 | Phase 4 |
 | F-21 | Logistics — Điểm tập kết & định tuyến đường bộ | **Lỗi/Một phần** | `/logistics`, `src/modules/logistics/estimator.ts` | Cộng lẫn đơn vị `kg/bó/bao` (`BUG-004`); chỉ đường chim bay | P1 | Phase 1, 4 |
 | F-22 | AI — Phân loại ảnh, nháp tin, trợ lý chuỗi cung ứng | Có (chưa eval) | `/ai`, `src/modules/ai/*`, `ai_runs` | Prod: `gemini` active (`1` run), chưa có bộ eval tiếng Việt | P1 | Phase 5 |
