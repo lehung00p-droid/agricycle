@@ -9,6 +9,7 @@ export const demandSchema = z.object({
   targetPricePerKg: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().int().positive().nullable()),
   deliveryRegion: z.string().trim().max(100).optional().default(""),
   neededBy: z.string().trim().optional().or(z.literal("")),
+  visibility: z.enum(["public", "org_only", "private"]).default("public"),
   description: z.string().trim().max(3000).optional().default(""),
 });
 

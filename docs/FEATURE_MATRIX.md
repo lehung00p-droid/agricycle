@@ -70,11 +70,11 @@
 | ID | Vai trò / Luồng | Trạng thái | Bằng chứng (file / route) | Dữ liệu Prod / Staging | Ưu tiên | Phase xử lý |
 |---|---|---|---|---|---|---|
 | F-01 | Khách — Xem chợ, lọc, bản đồ | Một phần | `/browse`, `src/components/map/leaflet-map.tsx` | Prod: 12 tin (còn vùng cũ `tây nguyên`, `Long An`...) | P1 | Phase 1, 3 |
-| F-02 | Khách — Xem bảng nhu cầu `/demands` | **Lỗi** | `src/app/demands/page.tsx:22`, `20261226000200_rfq_messaging.sql:149` | Prod DB: `2` open, UI hiện `0` | **P0/P1** | Phase 1 |
-| F-03 | Khách — Xem `/ai` thống kê giá | Có (lệch với F-02) | `src/app/ai/page.tsx`, `get_market_price_reference` | Prod: hiện `open_demands_count = 2` | P1 | Phase 1 |
-| F-04 | Khách — Đăng ký tài khoản mới | Có (cần cải thiện lỗi) | `src/app/register/actions.ts:34`, Supabase Auth logs | Đã tắt `Confirm email`: `12/12` user confirmed, `3` user mới/48h, `0` lỗi auth/24h | P1 | Phase 1 (thông báo lỗi chi tiết) |
-| F-05 | Khách — Đăng nhập & quên mật khẩu | Một phần | `src/app/login/login-form.tsx`, `/forgot-password` | Login OK (`200`); cần kiểm tra Custom SMTP cho `/forgot-password` (`BUG-001`) | P1 | Phase 1 |
-| F-06 | Khách — Xem chính sách `/privacy` | **Lỗi (cũ/lệch)** | `src/app/privacy/page.tsx:10-76` | Vẫn ghi NĐ 13/2023 & OSM France; thiếu Gemini/Upstash/HIBP | P1 | Phase 1 |
+| F-02 | Khách — Xem bảng nhu cầu `/demands` | **Đã sửa cục bộ (chưa áp DB Prod)** | `src/app/demands/page.tsx`, `20270101000100_phase1_data_security_legal.sql` | Test SQL PGlite PASS (`anon` khớp `/ai`) | **P0** | Nghiệm thu 1 → Staging/Prod |
+| F-03 | Khách — Xem `/ai` thống kê giá | **Đã đồng bộ cục bộ** | `src/app/ai/ai-workspace.tsx`, `get_market_price_reference` | Test SQL `open_demands_scope = 'public_active'` PASS | P1 | Nghiệm thu 1 |
+| F-04 | Khách — Đăng ký tài khoản mới | Có (đã tách lỗi rõ ràng) | `src/app/register/actions.ts`, `src/lib/auth-errors.ts` | `12/12` user confirmed Prod; unit test `classifyRegisterAuthError` PASS | P1 | Nghiệm thu 1 |
+| F-05 | Khách — Đăng nhập & quên mật khẩu | Một phần | `src/app/login/login-form.tsx`, `/forgot-password` | Login OK (`200`); cần kiểm tra Custom SMTP cho `/forgot-password` (`BUG-001`) | P1 | Nghiệm thu 1 |
+| F-06 | Khách — Xem chính sách `/privacy` & quyền dữ liệu | **Đã sửa cục bộ** | `src/app/privacy/page.tsx`, `src/app/profile/profile-forms.tsx`, `privacy_requests` | Luật 91/2025 + NĐ 356/2025 + Esri/Gemini/Upstash/HIBP; test SQL PASS | P1 | Chờ luật sư duyệt cuối |
 | F-07 | Khách — Xem `/passport/[batchCode]` | Có | `src/app/passport/[batchCode]/page.tsx`, `get_material_passport` | Prod: `0` lô; Staging: `6` lô (có lô mẫu) | P1 | Phase 6 |
 | F-08 | Nông dân — Đăng/sửa tin & giọng nói | Có (thiếu field) | `src/components/listing-form.tsx`, `src/modules/voice/parser.ts` | Prod: 12/12 tin thiếu `moisture_pct` & tọa độ | P1 | Phase 3, 5, 7 |
 | F-09 | Nông dân — Quản lý đơn & cập nhật vận đơn | Có | `/farmer/orders`, `src/modules/logistics/actions.ts` | Prod: `0` shipment; Staging: `1` shipment | P1 | Phase 2, 4 |
@@ -89,7 +89,7 @@
 | F-18 | Doanh nghiệp B2B — Ghép cung–cầu, gom nhiều hộ, TCO | Có (Code+Test) | `/sourcing`, `src/modules/sourcing/matcher.ts` | Chưa gắn điều phối tuyến đường bộ thật | P1 | Phase 3, 4 |
 | F-19 | Doanh nghiệp B2B — Báo cáo Carbon ESG & xuất file | Có (lỗi tràn ngang mobile) | `/carbon`, `/api/carbon/export`, `computeCarbonAccounting` | Prod: `382,5 kg` gộp, `0/4` vận đơn (net unknown); mobile `390px` tràn `532px` (`BUG-014`) | P1 | Phase 6, 7 |
 | F-20 | Vận tải (`transporter`/`driver`) — Hồ sơ, xe, điều phối chuyến | **Thiếu** | Chưa có role `transporter`/`driver`, chưa có bảng `carriers`/`vehicles` | N/A | P1 | Phase 4 |
-| F-21 | Logistics — Điểm tập kết & định tuyến đường bộ | **Lỗi/Một phần** | `/logistics`, `src/modules/logistics/estimator.ts` | Cộng lẫn đơn vị `kg/bó/bao` (`BUG-004`); chỉ đường chim bay | P1 | Phase 1, 4 |
+| F-21 | Logistics — Điểm tập kết & định tuyến đường bộ | **Đã sửa đơn vị tồn kho cục bộ** | `/logistics`, `src/lib/inventory.ts` | Không cộng lẫn `kg/bó/bao`; còn thiếu route đường bộ thực (Phase 4) | P1 | Phase 4 |
 | F-22 | AI — Phân loại ảnh, nháp tin, trợ lý chuỗi cung ứng | Có (chưa eval) | `/ai`, `src/modules/ai/*`, `ai_runs` | Prod: `gemini` active (`1` run), chưa có bộ eval tiếng Việt | P1 | Phase 5 |
 | F-23 | Dữ liệu thị trường — Bảng giá & dự báo có backtest | Một phần | `/prices`, `get_market_price_board` | Prod: nhiều danh mục *"Chưa đủ mẫu"*; chưa có backtest MAE | P2 | Phase 5 |
 | F-24 | UI/UX — PWA offline & Accessibility audit | Một phần | `next.config.mjs`, `src/app/globals.css` | Chưa có service worker / kiểm toán Lighthouse & WCAG | P2 | Phase 7 |

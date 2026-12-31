@@ -3,6 +3,7 @@ import { MapPin, PackageCheck, Warehouse } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import { i18n } from "@/lib/i18n/server";
+import { aggregateRegionalSupply, type SupplyListingInput } from "@/lib/inventory";
 import { DataTable, StateBadge } from "@/components/ui/data";
 import { Alert, EmptyState } from "@/components/ui/form";
 import { DynamicMap } from "@/components/map/dynamic-map";
@@ -14,7 +15,7 @@ export async function generateMetadata() {
 }
 
 export default async function LogisticsPage() {
-  const [{ t }, session, supabase] = await Promise.all([i18n(), getSession(), createClient()]);
+  const [{ t, formatKg }, session, supabase] = await Promise.all([i18n(), getSession(), createClient()]);
 
   const [{ data: hubs, error: hubsError }, { data: listings, error: listingsError }] = await Promise.all([
     supabase
@@ -23,20 +24,15 @@ export default async function LogisticsPage() {
       .order("verified", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(100),
-    supabase.from("listings").select("region, stock").eq("status", "active").limit(500),
+    supabase
+      .from("listings")
+      .select("id, region, stock, unit, categories(weight_per_unit_kg)")
+      .eq("status", "active")
+      .limit(500),
   ]);
   const loadError = Boolean(hubsError || listingsError);
 
-  // Compute real regional supply density from active DB listings only
-  const densityMap = new Map<string, { count: number; totalStock: number }>();
-  for (const l of listings ?? []) {
-    const key = String(l.region || "").trim() || t("Chưa rõ khu vực");
-    const cur = densityMap.get(key) ?? { count: 0, totalStock: 0 };
-    cur.count += 1;
-    cur.totalStock += Number(l.stock ?? 0);
-    densityMap.set(key, cur);
-  }
-  const densityRows = [...densityMap.entries()].sort((a, b) => b[1].count - a[1].count);
+  const supply = aggregateRegionalSupply((listings ?? []) as unknown as SupplyListingInput[]);
 
   const hubPoints = (hubs ?? []).map((h) => ({
     id: String(h.id),
@@ -83,15 +79,15 @@ export default async function LogisticsPage() {
           <div className="surface">
             <MapPin aria-hidden />
             <div>
-              <strong>{densityRows.length}</strong>
+              <strong>{supply.rows.length}</strong>
               <span>{t("Khu vực có nguồn cung")}</span>
             </div>
           </div>
           <div className="surface">
             <PackageCheck aria-hidden />
             <div>
-              <strong>{(listings ?? []).length}</strong>
-              <span>{t("Tin đang mở bán")}</span>
+              <strong>{formatKg(supply.totalConvertibleKg, 0)} kg</strong>
+              <span>{t("Khối lượng quy đổi ước tính")}</span>
             </div>
           </div>
         </div>
@@ -135,15 +131,58 @@ export default async function LogisticsPage() {
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">{t("Mật độ nguồn cung theo khu vực")}</h2>
-        {densityRows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {t("Tồn kho được tách theo từng đơn vị gốc (không cộng lẫn kg, bó, bao) và quy đổi kg/tấn theo hệ số danh mục.")}
+        </p>
+        {(supply.ambiguousRegionListings > 0 || supply.totalUnconvertibleListings > 0) && (
+          <Alert kind="info">
+            {supply.ambiguousRegionListings > 0 && (
+              <span>
+                {t("Có")} {supply.ambiguousRegionListings} {t("tin đăng ghi vùng mơ hồ (chưa xác định tỉnh/thành cụ thể), được tách riêng.")}{" "}
+              </span>
+            )}
+            {supply.totalUnconvertibleListings > 0 && (
+              <span>
+                {t("Có")} {supply.totalUnconvertibleListings} {t("tin chưa có hệ số quy đổi sang kg, chỉ hiển thị đơn vị gốc.")}
+              </span>
+            )}
+          </Alert>
+        )}
+        {supply.rows.length === 0 ? (
           <EmptyState title={t("Chưa có sản phẩm nào.")} />
         ) : (
-          <DataTable caption={t("Mật độ nguồn cung")} head={[t("Khu vực"), t("Số tin đăng"), t("Tổng tồn kho (đơn vị)")]}>
-            {densityRows.map(([reg, stat]) => (
-              <tr key={reg}>
-                <td><strong>{reg}</strong></td>
-                <td>{stat.count}</td>
-                <td>{stat.totalStock}</td>
+          <DataTable
+            caption={t("Mật độ nguồn cung")}
+            head={[t("Khu vực (34 tỉnh/thành)"), t("Số tin đăng"), t("Khối lượng quy đổi (kg / tấn)"), t("Tồn theo đơn vị gốc"), t("Trạng thái")]}
+          >
+            {supply.rows.map((row) => (
+              <tr key={row.key}>
+                <td>
+                  <strong>{row.label}</strong>
+                  {row.resolutionStatus === "mapped_from_former" && (
+                    <span className="ml-1.5 text-xs text-muted-foreground">({t("ánh xạ từ tỉnh cũ")})</span>
+                  )}
+                </td>
+                <td className="tabular-nums">{row.listingCount}</td>
+                <td className="tabular-nums">
+                  {row.convertibleKg > 0 ? `${formatKg(row.convertibleKg, 0)} kg (${row.convertibleTons} t)` : "—"}
+                </td>
+                <td className="text-sm">
+                  {Object.entries(row.byUnit)
+                    .map(([unit, qty]) => `${formatKg(qty, 0)} ${unit}`)
+                    .join(" · ")}
+                </td>
+                <td>
+                  {row.resolutionStatus === "ambiguous" ? (
+                    <StateBadge tone="warning">{t("Vùng mơ hồ")}</StateBadge>
+                  ) : row.resolutionStatus === "unmapped" ? (
+                    <StateBadge tone="neutral">{t("Chưa ánh xạ")}</StateBadge>
+                  ) : row.unconvertibleCount > 0 ? (
+                    <StateBadge tone="warning">{t("Thiếu hệ số kg")}</StateBadge>
+                  ) : (
+                    <StateBadge tone="success">{t("Đã chuẩn hóa")}</StateBadge>
+                  )}
+                </td>
               </tr>
             ))}
           </DataTable>

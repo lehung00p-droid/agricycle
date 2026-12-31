@@ -2,7 +2,7 @@
 
 Sàn thương mại nhiều người dùng cho phụ phẩm nông nghiệp (rơm rạ, trấu, bã cà phê, vỏ trái cây…). Nông dân đăng bán, người mua đặt hàng, hệ thống ước tính CO₂e giảm được và xếp hạng.
 
-**Công nghệ:** Next.js 14 (App Router) · Supabase (Postgres, Auth, Storage, Realtime) · Tailwind v4 · TypeScript · Vitest (PGlite chạy thẳng migration).
+**Công nghệ:** Next.js 15 (App Router) · React 19 · Supabase (Postgres, Auth, Storage, Realtime) · Tailwind v4 · TypeScript · Vitest (PGlite chạy thẳng migration) · Playwright.
 
 ## Chạy local
 

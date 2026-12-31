@@ -285,7 +285,7 @@ export function AiWorkspace({
               <p className="mt-1 text-lg font-semibold tabular-nums">{formatVND(Number(market.max_vnd_per_kg ?? 0))}</p>
             </div>
             <div className="rounded-xl border bg-muted/40 p-3">
-              <p className="text-xs text-muted-foreground">{t("Nhu cầu đang mở")}</p>
+              <p className="text-xs text-muted-foreground">{t("Nhu cầu công khai còn hạn")}</p>
               <p className="mt-1 text-lg font-semibold tabular-nums">{market.open_demands_count}</p>
               <p className="text-xs text-muted-foreground tabular-nums">{market.listing_count} {t("tin đăng")} · {formatKg(Number(market.total_stock_kg), 0)} kg</p>
             </div>
@@ -293,7 +293,7 @@ export function AiWorkspace({
         ) : (
           <p className="rounded-xl border bg-muted/30 p-3 text-sm text-muted-foreground">
             {t("Chưa đủ dữ liệu giá thị trường (cần ít nhất 2 tin đăng đang bán có quy đổi kg).")}{" "}
-            {market ? `(${market.listing_count} ${t("tin đăng")} · ${market.open_demands_count} ${t("nhu cầu mở")})` : ""}
+            {market ? `(${market.listing_count} ${t("tin đăng")} · ${market.open_demands_count} ${t("nhu cầu công khai còn hạn")})` : ""}
           </p>
         )}
       </section>

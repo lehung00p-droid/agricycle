@@ -12,6 +12,7 @@ export interface BuyerDemand {
   target_price_per_kg: number | null;
   delivery_region: string | null;
   needed_by: string | null;
+  visibility?: "public" | "org_only" | "private";
   status: "open" | "fulfilled" | "closed";
   created_at: string;
   categories?: { name: string } | null;

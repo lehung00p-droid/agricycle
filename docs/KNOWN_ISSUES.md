@@ -9,19 +9,19 @@
 
 | ID | Mức | Vấn đề | Phase xử lý | Trạng thái |
 |---|---|---|---|---|
-| `BUG-001` | **P1** *(hạ từ P0)* | Đăng ký/đăng nhập **đã hoạt động lại** sau khi tắt `Confirm email`; vẫn cần kiểm tra tắt `Enable Custom SMTP` (hoặc cấp App Password Gmail) cho `/forgot-password` và tách thông báo lỗi rõ ràng ở `src/app/register/actions.ts` | **Phase 1** + kiểm tra SMTP Prod | Giảm mức (Đăng ký đã OK) |
-| `BUG-002` | **P0** | Lệch dữ liệu `/demands` (hiện 0) vs `/ai` (hiện 2) do `anon` thiếu quyền `EXECUTE` trên `public.is_org_member(uuid)` + UI bỏ qua `error` | **Phase 1** | Mở |
-| `BUG-003` | **P1** | Dữ liệu `listings.region` còn tên cũ/mơ hồ (`tây nguyên`, `Long An`, `Tiền Giang`, `Bến Tre`, `Hậu Giang`) lệch bộ lọc 34 tỉnh/thành | **Phase 1** | Mở |
-| `BUG-004` | **P1** | Trang `/logistics` cộng lẫn `stock` khác đơn vị (`kg`, `bó`, `bao`) dưới nhãn *"Tổng tồn kho (đơn vị)"* | **Phase 1** | Mở |
+| `BUG-001` | **P1** *(hạ từ P0)* | Đăng ký/đăng nhập **đã hoạt động lại** sau khi tắt `Confirm email`; đã tách `classifyRegisterAuthError()` + `consent_version` (`src/app/register/actions.ts`). Còn kiểm tra tắt `Enable Custom SMTP` trên Supabase Prod cho `/forgot-password` | **Cấu hình Prod** | Đã sửa code (chờ xác nhận SMTP Prod) |
+| `BUG-002` | **P0** | Lệch dữ liệu `/demands` (hiện 0) vs `/ai` (hiện 2) do `anon` thiếu quyền `EXECUTE` trên `public.is_org_member(uuid)` + UI bỏ qua `error` | **Phase 1** | **Đã sửa ở Phase 1 (chưa áp DB Prod)** |
+| `BUG-003` | **P1** | Dữ liệu `listings.region` còn tên cũ/mơ hồ (`tây nguyên`, `Long An`, `Tiền Giang`, `Bến Tre`, `Hậu Giang`) lệch bộ lọc 34 tỉnh/thành | **Phase 1** | **Đã sửa ở Phase 1 (chưa áp DB Prod)** |
+| `BUG-004` | **P1** | Trang `/logistics` cộng lẫn `stock` khác đơn vị (`kg`, `bó`, `bao`) dưới nhãn *"Tổng tồn kho (đơn vị)"* | **Phase 1** | **Đã sửa ở Phase 1 (chờ deploy)** |
 | `BUG-005` | **P1** | 12/12 tin active trên Production thiếu `moisture_pct`, `packaging_type`, `harvest_window`, `bulk_tiers` và tọa độ (`location_precision = 'unknown'`) | **Phase 1 / 3** | Mở |
-| `BUG-006` | **P1** | `/privacy` lỗi thời: còn ghi *Nghị định 13/2023/NĐ-CP* và *OpenStreetMap France* (thực tế dùng *Esri*), thiếu công bố *Gemini AI*, *Upstash Redis*, *Nominatim*, *HaveIBeenPwned* | **Phase 1** | Mở |
+| `BUG-006` | **P1** | `/privacy` lỗi thời: còn ghi *Nghị định 13/2023/NĐ-CP* và *OpenStreetMap France* (thực tế dùng *Esri*), thiếu công bố *Gemini AI*, *Upstash Redis*, *Nominatim*, *HaveIBeenPwned* | **Phase 1** | **Đã sửa ở Phase 1 (chờ luật sư duyệt cuối)** |
 | `BUG-007` | **P1** | Nhiều module Production trống dữ liệu (`0` điểm tập kết, `0` tổ chức, `0` lô QR, `0` mùa vụ, `0/4` bằng chứng vận đơn carbon → chưa tính được CO₂e ròng) | **Phase 1 / 4 / 6 / 9** | Mở (Data) |
 | `BUG-008` | **P1** | Thiếu vai trò/hồ sơ đối tác vận tải (`transporter`/`driver`), xe, lịch chuyến và adapter định tuyến đường bộ thực tế (hiện chỉ đường chim bay) | **Phase 4** | Mở |
-| `BUG-009` | **P2** | `npm audit` phát hiện **2 lỗ hổng moderate** ở dependency dev (`@isaacs/nonrecursive-glob-match`, `minimatch` dưới `@ts-morph/common` & `@typescript-eslint/typescript-estree`) + cảnh báo `next lint` deprecated | **Phase 1 / 8** | Mở |
+| `BUG-009` | **P2** | `npm audit` phát hiện **2 lỗ hổng moderate** ở dependency dev + cảnh báo `next lint` deprecated | **Phase 1 / 8** | **Đã sửa 2 moderate (`0 vuln`)**; còn `next lint` deprecated (Phase 8) |
 | `BUG-010` | **P2** | Tài liệu kỹ thuật lệch nhau (`docs/OPERATIONS.md` còn ghi `cff8c6f` & 16 migration; `docs/ARCHITECTURE.md` cũ trước Phase 0 ghi 13 bảng; file `AGRICYCLE_PROGRESS.md` nằm ở root thay vì `docs/`) | **Phase 0 / 8** | Đã xử lý một phần ở Phase 0 |
 | `BUG-011` | **P2** | Thiếu quy trình nghiệp vụ B2B nâng cao: hợp đồng/kế hoạch định kỳ, ngân sách/duyệt nội bộ, phiếu cân & biên bản POD khi giao thiếu/hỏng, tranh chấp SLA, MFA cho admin | **Phase 2 / 3 / 8** | Mở |
 | `BUG-012` | **P2** | Thiếu lớp thương mại hóa & vận hành quy mô: cấu hình phí, gói doanh nghiệp/entitlement, KPI chuẩn hóa, diễn tập backup/restore, error monitoring (`NEXT_PUBLIC_SENTRY_DSN` chưa bật) | **Phase 8 / 9** | Mở |
-| `BUG-013` | **P3** | `README.md` vẫn ghi `"Next.js 14 (App Router)"` lệch phiên bản thực tế `Next.js 15.5.31` | **Phase 1 / 7 / 8** | Mới phát hiện ở Nghiệm thu 0 |
+| `BUG-013` | **P3** | `README.md` vẫn ghi `"Next.js 14 (App Router)"` lệch phiên bản thực tế `Next.js 15.5.31` | **Phase 1** | **Đã sửa ở Phase 1** |
 | `BUG-014` | **P2** | Trang `/carbon` bị tràn ngang trên Mobile `390×844` (`scrollWidth = 532 > clientWidth = 390`, +142 px) | **Phase 7** (UI/UX mobile) | Mới phát hiện ở Nghiệm thu 0 |
 
 ---

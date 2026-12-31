@@ -31,6 +31,7 @@ export function DemandForm({ categories }: { categories: Category[] }) {
             targetPricePerKg: fd.get("targetPricePerKg"),
             deliveryRegion: String(fd.get("deliveryRegion") ?? ""),
             neededBy: String(fd.get("neededBy") ?? ""),
+            visibility: String(fd.get("visibility") ?? "public") === "private" ? "private" : "public",
             description: String(fd.get("description") ?? ""),
           });
           if (!res.ok) {
@@ -78,6 +79,13 @@ export function DemandForm({ categories }: { categories: Category[] }) {
         <div className="space-y-1">
           <Label htmlFor="dem-date">{t("Hạn giao hàng")}</Label>
           <Input id="dem-date" name="neededBy" type="date" />
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label htmlFor="dem-visibility">{t("Phạm vi hiển thị")}</Label>
+          <Select id="dem-visibility" name="visibility" defaultValue="public">
+            <option value="public">{t("Công khai (hiện trên chợ và thống kê AI)")}</option>
+            <option value="private">{t("Riêng tư (chỉ mình tôi và quản trị viên)")}</option>
+          </Select>
         </div>
       </div>
       <div className="space-y-1">

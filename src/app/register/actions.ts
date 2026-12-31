@@ -2,10 +2,12 @@
 
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { classifyRegisterAuthError } from "@/lib/auth-errors";
 import { getSiteUrl } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import { assertPasswordNotBreached } from "@/lib/password-breach";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
-import { firstError, registerSchema } from "@/lib/validation";
+import { CURRENT_POLICY_VERSION, firstError, registerSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/action-result";
 
 export async function registerAccount(
@@ -30,15 +32,26 @@ export async function registerAccount(
       email: v.email,
       password: v.password,
       options: {
-        data: { full_name: v.fullName, phone: v.phone, role: v.role, consent: "true" },
+        data: {
+          full_name: v.fullName,
+          phone: v.phone,
+          role: v.role,
+          consent: "true",
+          consent_version: CURRENT_POLICY_VERSION,
+        },
         emailRedirectTo: `${getSiteUrl()}/auth/callback?next=/dashboard`,
       },
     });
     if (error) {
-      return { ok: false, error: "Không thể xác thực. Kiểm tra thông tin và thử lại." };
+      logger.warn("auth.register_failed", {
+        code: error.code ?? "unknown",
+        status: error.status ?? 0,
+      });
+      return { ok: false, error: classifyRegisterAuthError(error) };
     }
     return { ok: true, data: { hasSession: Boolean(data.session) } };
-  } catch {
+  } catch (err) {
+    logger.error("auth.register_exception", err);
     return { ok: false, error: "Không thể kết nối máy chủ. Vui lòng thử lại sau." };
   }
 }

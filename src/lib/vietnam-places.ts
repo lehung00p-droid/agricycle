@@ -107,6 +107,105 @@ export function resolveOfficialProvinceName(raw?: string | null): string {
   return match ? match.name : clean;
 }
 
+export type RegionResolutionStatus =
+  | "canonical"
+  | "mapped_from_former"
+  | "ambiguous"
+  | "unmapped"
+  | "manual_confirmed";
+
+export interface RegionResolutionResult {
+  code: string | null;
+  canonicalName: string | null;
+  status: RegionResolutionStatus;
+  original: string;
+}
+
+const AMBIGUOUS_REGION_TERMS = new Set([
+  "tay nguyen",
+  "mien tay",
+  "dong bang song cuu long",
+  "dbscl",
+  "mekong",
+  "mekong delta",
+  "mien bac",
+  "mien trung",
+  "mien nam",
+  "dong nam bo",
+  "bac bo",
+  "trung bo",
+  "nam bo",
+  "tay bac",
+  "dong bac",
+  "bac trung bo",
+  "nam trung bo",
+  "viet nam",
+  "vietnam",
+]);
+
+/**
+ * Resolves a free-text Vietnamese locality into an official 34-unit code without
+ * ever forcing ambiguous macro-regions (e.g. "Tây Nguyên") into a single province.
+ */
+export function resolveRegionWithStatus(raw?: string | null): RegionResolutionResult {
+  const original = raw?.trim() ?? "";
+  if (!original) return { code: null, canonicalName: null, status: "unmapped", original };
+
+  const clean = stripAdminPrefix(original);
+  if (AMBIGUOUS_REGION_TERMS.has(clean)) {
+    return { code: null, canonicalName: null, status: "ambiguous", original };
+  }
+
+  const checkCandidate = (candidate: string): RegionResolutionResult | null => {
+    const norm = stripAdminPrefix(candidate);
+    if (!norm) return null;
+    for (const p of VIETNAM_PROVINCES) {
+      if (stripAdminPrefix(p.name) === norm) {
+        return { code: p.code, canonicalName: p.name, status: "canonical", original };
+      }
+      if ((p.formerNames ?? []).some((f) => stripAdminPrefix(f) === norm)) {
+        return { code: p.code, canonicalName: p.name, status: "mapped_from_former", original };
+      }
+    }
+    return null;
+  };
+
+  const direct = checkCandidate(original);
+  if (direct) return direct;
+
+  if (original.includes(",")) {
+    const parts = original.split(",").map((s) => s.trim()).filter(Boolean);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const hit = checkCandidate(parts[i]);
+      if (hit) return hit;
+    }
+  }
+
+  return { code: null, canonicalName: null, status: "unmapped", original };
+}
+
+/** Expands a search term to include canonical + former province names (accent-insensitive). */
+export function expandRegionSearchTerms(raw?: string | null): {
+  provinceCode: string | null;
+  terms: string[];
+} {
+  const clean = raw?.trim() ?? "";
+  if (!clean) return { provinceCode: null, terms: [] };
+  const resolved = resolveRegionWithStatus(clean);
+  if (!resolved.code) {
+    return { provinceCode: null, terms: [normalizeVi(clean)] };
+  }
+  const prov = VIETNAM_PROVINCES.find((p) => p.code === resolved.code);
+  const set = new Set<string>([normalizeVi(clean)]);
+  if (prov) {
+    set.add(normalizeVi(prov.name.replace(/^TP\.\s*/i, "")));
+    for (const former of prov.formerNames ?? []) {
+      set.add(normalizeVi(former));
+    }
+  }
+  return { provinceCode: resolved.code, terms: [...set].filter(Boolean) };
+}
+
 export function searchBuiltinPlaces(query: string, province?: string): VietnamPlace[] {
   const qNorm = stripAdminPrefix(query);
   const selectedProvince = findProvinceByName(province);

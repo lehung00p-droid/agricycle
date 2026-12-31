@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const PHONE_RE = /^(0|\+84)\d{9,10}$/;
-export const UNITS = ["kg", "tấn", "bó", "trái", "bao", "thùng"] as const;
+export const UNITS = ["kg", "tấn", "bó", "trái", "bao", "thùng", "cuộn", "m³"] as const;
+export const CURRENT_POLICY_VERSION = "2026.1-draft";
 export const MAX_ORDER_QTY = 100_000;
 export const MAX_IMAGES = 6;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -133,6 +134,11 @@ export const categorySchema = z.object({
 export const orderStatusSchema = z.object({
   itemId: z.string().uuid(),
   status: z.enum(["confirmed", "shipping", "completed", "cancelled"]),
+});
+
+export const privacyRequestSchema = z.object({
+  requestType: z.enum(["access", "export", "rectify", "restrict", "object", "delete", "withdraw_consent"]),
+  details: z.string().trim().max(2000, "Nội dung yêu cầu tối đa 2000 ký tự").optional().default(""),
 });
 
 /** Gom lỗi zod thành một câu tiếng Việt cho UI. */

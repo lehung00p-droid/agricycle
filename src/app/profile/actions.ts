@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { addressSchema, passwordSchema, profileSchema, firstError } from "@/lib/validation";
+import { addressSchema, passwordSchema, privacyRequestSchema, profileSchema, firstError } from "@/lib/validation";
 import { assertPasswordNotBreached } from "@/lib/password-breach";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { friendlyDbError, type ActionResult } from "@/lib/action-result";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -76,4 +77,20 @@ export async function deleteMyAccount(): Promise<ActionResult> {
   if (error) return { ok: false, error: friendlyDbError(error.message) };
   await supabase.auth.signOut();
   return { ok: true };
+}
+
+export async function submitPrivacyRequest(input: unknown): Promise<ActionResult<{ id: string }>> {
+  const parsed = privacyRequestSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const { supabase, user } = await me();
+  if (!user) return { ok: false, error: "Vui lòng đăng nhập." };
+  const rl = await checkRateLimit(`privacy:${user.id}`, 5, 60_000);
+  if (!rl.ok) return { ok: false, error: "Bạn thao tác quá nhanh. Vui lòng thử lại sau." };
+  const { data, error } = await supabase.rpc("submit_privacy_request", {
+    p_request_type: parsed.data.requestType,
+    p_details: parsed.data.details || null,
+  });
+  if (error || !data) return { ok: false, error: friendlyDbError(error?.message) };
+  revalidatePath("/profile");
+  return { ok: true, data: { id: data as string } };
 }

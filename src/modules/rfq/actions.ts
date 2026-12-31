@@ -29,12 +29,14 @@ export async function createBuyerDemand(input: unknown): Promise<ActionResult<{ 
       target_price_per_kg: v.targetPricePerKg,
       delivery_region: v.deliveryRegion || null,
       needed_by: v.neededBy || null,
+      visibility: v.visibility === "org_only" ? "private" : v.visibility,
       status: "open",
     })
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: friendlyDbError(error?.message) };
   revalidatePath("/demands");
+  revalidatePath("/ai");
   return { ok: true, data: { id: data.id as string } };
 }
 

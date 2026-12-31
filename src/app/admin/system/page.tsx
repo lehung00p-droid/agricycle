@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
+import { getAdminMfaStatus } from "@/lib/admin-mfa";
 import { i18n } from "@/lib/i18n/server";
 import { DataTable, StateBadge } from "@/components/ui/data";
-import { EmptyState } from "@/components/ui/form";
+import { Alert, EmptyState } from "@/components/ui/form";
 import { FlagToggle } from "./flag-toggle";
 
 export async function generateMetadata() {
@@ -12,10 +13,11 @@ export async function generateMetadata() {
 export default async function AdminSystemPage() {
   const [{ t, formatDateTime }, supabase] = await Promise.all([i18n(), createClient()]);
 
-  const [{ data: flags }, { data: aiRuns }, { data: logs }] = await Promise.all([
+  const [{ data: flags }, { data: aiRuns }, { data: logs }, mfa] = await Promise.all([
     supabase.from("feature_flags").select("key, enabled, description, updated_at").order("key"),
     supabase.from("ai_runs").select("id, task_type, provider, status, latency_ms, created_at").order("created_at", { ascending: false }).limit(20),
     supabase.from("admin_audit_logs").select("id, action, target_type, target_id, details, created_at").order("created_at", { ascending: false }).limit(30),
+    getAdminMfaStatus(supabase),
   ]);
 
   const runs = aiRuns ?? [];
@@ -31,6 +33,22 @@ export default async function AdminSystemPage() {
         <p className="eyebrow">{t("Quản trị doanh nghiệp")}</p>
         <h1>{t("Hệ thống & Cờ tính năng")}</h1>
       </div>
+
+      <section className="surface space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">{t("Xác thực đa yếu tố (MFA) cho quản trị viên")}</h2>
+          <StateBadge tone={mfa.satisfied ? (mfa.enforced ? "success" : "neutral") : "warning"}>
+            {mfa.enforced
+              ? (mfa.satisfied ? t("Đang bắt buộc · AAL2") : t("Cần xác thực MFA (AAL2)"))
+              : `${t("Chưa bắt buộc")} · ${mfa.currentLevel.toUpperCase()}`}
+          </StateBadge>
+        </div>
+        {mfa.enforced && !mfa.satisfied && (
+          <Alert kind="warning">
+            {t("Biến REQUIRE_ADMIN_MFA đang bật nhưng phiên hiện tại chưa đạt AAL2.")}
+          </Alert>
+        )}
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t("Cờ tính năng")}</h2>

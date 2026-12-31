@@ -2,6 +2,7 @@ import type { PublicArea } from "@/lib/geo";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
 import { escapeLike, normalizeSearch } from "@/lib/format";
+import { expandRegionSearchTerms } from "@/lib/vietnam-places";
 import { getSupabaseUrl } from "@/lib/env";
 import type { Category, LeaderRow, ListingCard, ListingDetail, Party, Period } from "@/lib/types";
 
@@ -97,11 +98,19 @@ export async function searchListings(p: BrowseParams): Promise<{ items: ListingC
     if (p.maxMoq !== undefined && Number.isFinite(p.maxMoq) && p.maxMoq > 0) {
       q = q.lte("min_order_qty", p.maxMoq);
     }
-    if (p.unit && ["kg", "tấn", "bó", "trái", "bao", "thùng"].includes(p.unit)) {
+    if (p.unit && ["kg", "tấn", "bó", "trái", "bao", "thùng", "cuộn", "m³"].includes(p.unit)) {
       q = q.eq("unit", p.unit);
     }
-    const region = normalizeSearch(p.region ?? "");
-    if (region) q = q.ilike("search_text", `%${escapeLike(region)}%`);
+    const region = (p.region ?? "").trim();
+    if (region) {
+      const { terms } = expandRegionSearchTerms(region);
+      const safeTerms = terms.map((item) => normalizeSearch(item)).filter(Boolean);
+      if (safeTerms.length === 1) {
+        q = q.ilike("search_text", `%${escapeLike(safeTerms[0])}%`);
+      } else if (safeTerms.length > 1) {
+        q = q.or(safeTerms.map((item) => `search_text.ilike.%${escapeLike(item)}%`).join(","));
+      }
+    }
     if (p.verifiedOnly) {
       const { data: vOrgs } = await supabase
         .from("organizations")

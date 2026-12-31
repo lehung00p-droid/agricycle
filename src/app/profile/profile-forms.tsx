@@ -1,13 +1,14 @@
 "use client";
 import {useI18n} from "@/lib/i18n/client";
+import type { Message } from "@/lib/i18n";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { changePassword, deleteAddress, deleteMyAccount, saveAddress, updateProfile } from "./actions";
+import { changePassword, deleteAddress, deleteMyAccount, saveAddress, submitPrivacyRequest, updateProfile } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Alert } from "@/components/ui/form";
+import { Alert, Select, Textarea } from "@/components/ui/form";
 
 type Msg = { kind: "success" | "error"; text: string } | null;
 
@@ -145,6 +146,103 @@ export function AddressManager({ addresses }: { addresses: AddressRow[] }) {
         </form>
       ) : (
         <Button size="sm" variant="outline" onClick={() => open("new")}>{tr("+ Thêm địa chỉ")}</Button>
+      )}
+    </div>
+  );
+}
+
+export type PrivacyRequestRow = {
+  id: string;
+  request_type: string;
+  status: string;
+  details: string | null;
+  due_ack_at: string;
+  due_complete_at: string;
+  created_at: string;
+};
+
+const PRIVACY_TYPE_LABELS: Record<string, Message> = {
+  access: "Truy cập / xem dữ liệu",
+  export: "Xuất bản sao dữ liệu",
+  rectify: "Chỉnh sửa dữ liệu",
+  restrict: "Hạn chế xử lý",
+  object: "Phản đối xử lý",
+  delete: "Yêu cầu xóa dữ liệu",
+  withdraw_consent: "Rút lại sự đồng ý",
+};
+
+export function PrivacyRequestsPanel({
+  consentVersion,
+  consentAt,
+  requests,
+}: {
+  consentVersion: string | null;
+  consentAt: string | null;
+  requests: PrivacyRequestRow[];
+}) {
+  const { t: tr, formatDate } = useI18n();
+  const router = useRouter();
+  const [reqType, setReqType] = useState("access");
+  const [details, setDetails] = useState("");
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        {tr("Phiên bản chính sách đã chấp thuận")}:{" "}
+        <strong>{consentVersion ?? tr("Chưa ghi nhận phiên bản")}</strong>
+        {consentAt ? ` · ${formatDate(consentAt)}` : ""}
+      </p>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setMsg(null);
+          start(async () => {
+            const r = await submitPrivacyRequest({ requestType: reqType, details });
+            if (!r.ok) {
+              setMsg({ kind: "error", text: r.error });
+              return;
+            }
+            setDetails("");
+            setMsg({ kind: "success", text: tr("Đã gửi yêu cầu quyền dữ liệu. Mốc phản hồi tham khảo: 02 ngày làm việc.") });
+            router.refresh();
+          });
+        }}
+      >
+        <div className="space-y-1">
+          <Label htmlFor="pr-type">{tr("Loại yêu cầu dữ liệu cá nhân")}</Label>
+          <Select id="pr-type" value={reqType} onChange={(e) => setReqType(e.target.value)}>
+            {Object.entries(PRIVACY_TYPE_LABELS).map(([k, v]) => (
+              <option key={k} value={k}>{tr(v)}</option>
+            ))}
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="pr-details">{tr("Nội dung chi tiết (tùy chọn)")}</Label>
+          <Textarea id="pr-details" value={details} onChange={(e) => setDetails(e.target.value)} maxLength={2000} />
+        </div>
+        {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+        <Button type="submit" variant="outline" disabled={pending}>
+          {pending ? tr("Đang gửi...") : tr("Gửi yêu cầu quyền dữ liệu")}
+        </Button>
+      </form>
+      {requests.length > 0 && (
+        <ul className="space-y-2 text-sm">
+          {requests.map((r) => (
+            <li key={r.id} className="rounded-lg border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>{tr(PRIVACY_TYPE_LABELS[r.request_type] ?? r.request_type)}</strong>
+                <span className="text-xs font-medium text-muted-foreground">{r.status}</span>
+              </div>
+              {r.details && <p className="mt-1 text-muted-foreground">{r.details}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">
+                {tr("Gửi lúc")}: {formatDate(r.created_at)} · {tr("Hạn xử lý")}: {formatDate(r.due_complete_at)}
+              </p>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

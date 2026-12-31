@@ -49,6 +49,7 @@ export interface MarketPriceReference {
   max_vnd_per_kg: number | null;
   total_stock_kg: number;
   open_demands_count: number;
+  open_demands_scope?: "public_active";
   source: "active_db_listings";
 }
 

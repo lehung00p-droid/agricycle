@@ -17,7 +17,7 @@ export default async function TermsPage() {
   return (
     <LegalPage
       title={tr("Điều khoản sử dụng")}
-      intro={tr("Khi đăng ký hoặc sử dụng AgriCycle, bạn đồng ý với các điều khoản dưới đây. Vui lòng đọc kỹ trước khi sử dụng.")}
+      intro={tr("Phiên bản 2026.1-draft (cập nhật 2027-01-01). Khi đăng ký hoặc sử dụng AgriCycle, bạn đồng ý với các điều khoản dưới đây. Nội dung đang ở dạng dự thảo cần pháp nhân và luật sư rà soát trước khi thương mại hóa.")}
       note={tr("Bản mẫu cho giai đoạn vận hành đầu. Cần luật sư rà soát và điều chỉnh theo pháp nhân vận hành trước khi mở rộng công khai.")}
       sections={[
         {

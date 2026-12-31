@@ -5,7 +5,7 @@ import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { AddressManager, DeleteAccount, PasswordForm, ProfileForm, type AddressRow } from "./profile-forms";
+import { AddressManager, DeleteAccount, PasswordForm, PrivacyRequestsPanel, ProfileForm, type AddressRow, type PrivacyRequestRow } from "./profile-forms";
 
 export async function generateMetadata(){
   const {t:tr}=await i18n();
@@ -18,9 +18,10 @@ export default async function ProfilePage() {
 
   const session = await requireSession(undefined, "/profile");
   const supabase = await createClient();
-  const [{ data: profile }, { data: addresses }] = await Promise.all([
-    supabase.from("users").select("full_name, phone, role, hide_on_leaderboard").eq("id", session.user.id).maybeSingle(),
+  const [{ data: profile }, { data: addresses }, { data: privacyReqs }] = await Promise.all([
+    supabase.from("users").select("full_name, phone, role, hide_on_leaderboard, consent_at, consent_version").eq("id", session.user.id).maybeSingle(),
     supabase.from("addresses").select("id, full_name, phone, address_line, province, is_default").eq("user_id", session.user.id).order("is_default", { ascending: false }).order("created_at"),
+    supabase.from("privacy_requests").select("id, request_type, status, details, due_ack_at, due_complete_at, created_at").eq("user_id", session.user.id).order("created_at", { ascending: false }).limit(10),
   ]);
 
   return (
@@ -45,6 +46,16 @@ export default async function ProfilePage() {
       <Card>
         <CardHeader><CardTitle className="text-base">{tr("Đổi mật khẩu")}</CardTitle></CardHeader>
         <CardContent><PasswordForm /></CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle className="text-base">{tr("Quyền dữ liệu cá nhân & Chấp thuận chính sách")}</CardTitle></CardHeader>
+        <CardContent>
+          <PrivacyRequestsPanel
+            consentVersion={(profile?.consent_version as string | null) ?? null}
+            consentAt={(profile?.consent_at as string | null) ?? null}
+            requests={(privacyReqs ?? []) as PrivacyRequestRow[]}
+          />
+        </CardContent>
       </Card>
       <Card>
         <CardHeader><CardTitle className="text-base text-destructive">{tr("Xóa tài khoản")}</CardTitle></CardHeader>
