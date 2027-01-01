@@ -96,7 +96,7 @@
 | F-23 | Dữ liệu thị trường — Bảng giá & dự báo có backtest | **Đã hoàn tất (`GO` Phase 5)** | `/prices`, `/seasons`, `src/modules/prices/stats.ts`, `src/modules/seasons/forecast.ts`, `market_alert_preferences` | Tách `ask/tx/contract`, IQR outlier, chronological backtest MAE, opt-out cảnh báo | P2 | Hoàn tất Phase 5 |
 | F-24 | UI/UX — PWA offline & Accessibility audit | **Đã hoàn tất (`GO` Phase 7)** | `public/sw.js`, `src/components/pwa-offline-banner.tsx`, `src/app/globals.css`, `src/app/robots.ts` | Static-only SW, offline banner, reduced motion, SEO private `noindex` | P2 | Hoàn tất Phase 7 |
 | F-25 | Quản trị — Hàng đợi, đối soát, user, flags, audit | Có (Code+Test) | `/admin/**`, `admin_queue`, `admin_audit_logs` | Chưa có MFA bắt buộc cho admin | P1 | Phase 1, 8 |
-| F-26 | Quản trị — Khôi phục backup, giám sát lỗi, phát hành | Chưa xác minh | `docs/OPERATIONS.md`, `/healthz` | Chưa diễn tập restore DB & chưa cấu hình `NEXT_PUBLIC_SENTRY_DSN` | P1 | Phase 8 |
+| F-26 | Quản trị — Khôi phục backup, giám sát lỗi, phát hành | **Đã hoàn tất (`GO` Phase 8)** | `docs/OPERATIONS.md`, `docs/ROLLBACK_PLAN.md`, `docs/INCIDENT_RUNBOOK.md`, `/healthz` (`x-request-id`), `redactSensitiveFields` | Đã diễn tập restore 27 migration PGlite (`73/73` RLS); giữ chỗ `NEXT_PUBLIC_SENTRY_DSN` | P1 | Hoàn tất Phase 8 |
 | F-27 | Thương mại hóa — Pilot, phí dịch vụ, gói SaaS, KPI | **Thiếu** | Chưa có bảng `plans`, `entitlements`, `fee_configs` | N/A | P2 | Phase 9 |
 | F-28 | Thanh toán online PayOS | Hoãn (chưa XN) | `src/lib/payments/payos.ts`, `/api/payments/webhook/[provider]` | `PAYMENT_PROVIDER=none` (COD-only) | P2 | Phase 2 / sau duyệt |
 

@@ -1,8 +1,26 @@
-/** Log có cấu trúc (JSON một dòng) để dễ gom bằng công cụ log; không ghi dữ liệu cá nhân. */
+/** Log có cấu trúc (JSON một dòng) để dễ gom bằng công cụ log; tự động ẩn PII/secret. */
 type Level = "debug" | "info" | "warn" | "error";
 
+const SENSITIVE_KEY_RE = /(pass|secret|token|key|auth|cookie|phone|email|address|checksum|hash)/i;
+
+export function redactSensitiveFields(fields?: Record<string, unknown>): Record<string, unknown> {
+  if (!fields) return {};
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(fields)) {
+    if (SENSITIVE_KEY_RE.test(k)) {
+      out[k] = "[redacted]";
+    } else if (v && typeof v === "object" && !Array.isArray(v)) {
+      out[k] = redactSensitiveFields(v as Record<string, unknown>);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 function emit(level: Level, event: string, fields?: Record<string, unknown>) {
-  const line = JSON.stringify({ t: new Date().toISOString(), level, event, ...fields });
+  const safe = redactSensitiveFields(fields);
+  const line = JSON.stringify({ t: new Date().toISOString(), level, event, ...safe });
   if (level === "error") console.error(line);
   else if (level === "warn") console.warn(line);
   else console.log(line);

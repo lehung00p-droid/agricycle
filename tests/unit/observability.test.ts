@@ -29,7 +29,7 @@ describe("safe DB and auth failures",()=>{
     expect(await getPlatformImpact()).toBeNull();
     expect(await getListingCoords(["id"])).toBeNull();
     await expect(getListing("00000000-0000-4000-8000-000000000001")).rejects.toThrow("temporarily unavailable");
-    const health=await GET();
+    const health=await GET(new Request("http://localhost/healthz"));
     expect(health.status).toBe(503);
     expect(await health.json()).toEqual({ok:false,db:"error"});
     mock.user.mockRejectedValueOnce(new Error("private auth token"));
