@@ -1734,5 +1734,6 @@ export const english = {
   "Nguồn định tuyến": "Routing source",
   "Tuyến đường bộ": "Road route",
   "Tồn / Sức chứa (kg)": "Stock / Capacity (kg)",
-  "Loại điểm": "Hub status"
+  "Loại điểm": "Hub status",
+  "Bạn đang ngoại tuyến. Các thao tác gửi dữ liệu sẽ tạm dừng cho tới khi có mạng trở lại.": "You are offline. Data submissions are paused until your connection returns."
 } as const;

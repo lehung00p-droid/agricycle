@@ -9,6 +9,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { PwaOfflineBanner } from "@/components/pwa-offline-banner";
 import { getSiteUrl } from "@/lib/env";
 
 const geistSans = localFont({
@@ -56,6 +57,7 @@ export default async function RootLayout({
           {t("Bỏ qua điều hướng")}
         </a>
         <SiteHeader dark={dark}/>
+        <PwaOfflineBanner />
         <main id="main" className="shell page flex-1">
           <Workspace>{children}</Workspace>
         </main>

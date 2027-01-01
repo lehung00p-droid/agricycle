@@ -1,6 +1,6 @@
 # AgriCycle — Tiến độ chương trình Phase 0 → Phase 9
 
-> Cập nhật: **2027-01-01** · Nhánh hiện tại: **`feature/p6-carbon-esg-traceability`** → **`main`** (từ nền Phase 5 @ **`6a7391c`**).  
+> Cập nhật: **2027-01-01** · Nhánh hiện tại: **`feature/p7-ui-ux-mobile-pwa`** → **`main`** (từ nền Phase 6 @ **`c5d2a8c`**).  
 > Quy tắc: Làm tuần tự từng Phase (`0` → `9`), sau mỗi Phase chạy đúng prompt **Nghiệm thu Phase X** (`GO`) mới chuyển sang Phase kế tiếp.
 
 ---
@@ -16,7 +16,7 @@
 | **Phase 4** | Logistics, kho & điểm tập kết | `feature/p4-logistics-hubs-dispatch` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Migration #25 (`20270104000100`) đã áp Staging & Prod (`68/68` RLS, `ERROR_COUNT=0`); `41/41` (`220/220`) tests PASS, `0` audit vuln, xem `docs/acceptance/PHASE-04-ACCEPTANCE.md` |
 | **Phase 5** | AI & dữ liệu thị trường | `feature/p5-ai-market-data` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Migration #26 (`20270105000100`) đã áp Staging & Prod (`70/70` RLS, `ERROR_COUNT=0`); guardrails + EXIF strip + market stats/backtest PASS, xem `docs/acceptance/PHASE-05-ACCEPTANCE.md` |
 | **Phase 6** | Carbon, ESG & truy xuất nguồn gốc | `feature/p6-carbon-esg-traceability` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Migration #27 (`20270106000100`) đã áp Staging & Prod (`73/73` RLS, `ERROR_COUNT=0`); split/merge conservation, QR revoke, evidence audit & ESG bundle PASS, xem `docs/acceptance/PHASE-06-ACCEPTANCE.md` |
-| **Phase 7** | UI/UX, mobile & thương hiệu | — | Chưa bắt đầu | — |
+| **Phase 7** | UI/UX, mobile & thương hiệu | `feature/p7-ui-ux-mobile-pwa` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Đóng `BUG-014` (`/carbon` mobile `532px` → `390px`), PWA `sw.js` tĩnh công khai, offline banner, `prefers-reduced-motion`, SEO private `noindex`, xem `docs/acceptance/PHASE-07-ACCEPTANCE.md` |
 | **Phase 8** | Kiểm thử, hiệu năng & phát hành | — | Chưa bắt đầu | — |
 | **Phase 9** | Thương mại hóa, đối tác & mở rộng | — | Chưa bắt đầu | — |
 

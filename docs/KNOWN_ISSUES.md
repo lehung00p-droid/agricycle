@@ -22,7 +22,7 @@
 | `BUG-011` | **P2** | Thiếu quy trình nghiệp vụ B2B nâng cao: MFA bắt buộc cho admin *(đã xong phiếu cân giao thiếu/reject, đối soát COD, tranh chấp SLA 72h ở Phase 2; và kế hoạch thu mua, hợp đồng cung ứng, duyệt ngân sách, xác minh pháp nhân ở Phase 3)* | **Phase 2 / 3 / 8** | Đã xong Phase 2 & 3 (còn MFA Phase 8) |
 | `BUG-012` | **P2** | Thiếu lớp thương mại hóa & vận hành quy mô: cấu hình phí, gói doanh nghiệp/entitlement, KPI chuẩn hóa, diễn tập backup/restore, error monitoring (`NEXT_PUBLIC_SENTRY_DSN` chưa bật) | **Phase 8 / 9** | Mở |
 | `BUG-013` | **P3** | `README.md` vẫn ghi `"Next.js 14 (App Router)"` lệch phiên bản thực tế `Next.js 15.5.31` | **Phase 1** | **Đã sửa ở Phase 1** |
-| `BUG-014` | **P2** | Trang `/carbon` bị tràn ngang trên Mobile `390×844` (`scrollWidth = 532 > clientWidth = 390`, +142 px) | **Phase 7** (UI/UX mobile) | Mới phát hiện ở Nghiệm thu 0 |
+| `BUG-014` | **P2** | Trang `/carbon` bị tràn ngang trên Mobile `390×844` (`scrollWidth = 532 > clientWidth = 390`, +142 px) *(đã sửa `.ledger` 1 cột + `.chip` wrap ở `<= 640px` tại Phase 7)* | **Phase 7** (UI/UX mobile) | **Đã đóng (Phase 7)** |
 
 ---
 
