@@ -56,6 +56,8 @@ export interface MarketPriceReference {
 export type AiErrorCode =
   | "AI_NOT_CONFIGURED"
   | "AI_TIMEOUT"
+  | "AI_RATE_LIMITED"
+  | "AI_QUOTA_EXCEEDED"
   | "AI_UPSTREAM_ERROR"
   | "AI_INVALID_OUTPUT";
 

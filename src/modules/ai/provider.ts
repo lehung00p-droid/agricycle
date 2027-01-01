@@ -28,8 +28,9 @@ function extractJsonObject(text: string): unknown {
 }
 
 function classifyFetchError(err: unknown): AiErrorCode {
-  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
-    return "AI_TIMEOUT";
+  if (err instanceof Error) {
+    if (err.name === "TimeoutError" || err.name === "AbortError") return "AI_TIMEOUT";
+    if (err.message === "HTTP_429") return "AI_RATE_LIMITED";
   }
   return "AI_UPSTREAM_ERROR";
 }
