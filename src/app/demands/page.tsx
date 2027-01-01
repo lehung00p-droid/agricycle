@@ -37,6 +37,7 @@ export default async function DemandsPage() {
     .from("buyer_demands")
     .select("id, buyer_id, buyer_org_id, category_id, title, description, quantity_kg, max_moisture_pct, target_price_per_kg, delivery_region, needed_by, status, created_at, categories(name)")
     .eq("status", "open")
+    .eq("visibility", "public")
     .or(`needed_by.is.null,needed_by.gte.${todayVn}`)
     .order("created_at", { ascending: false })
     .limit(50);

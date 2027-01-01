@@ -63,8 +63,14 @@ describe("Phase 1 SQL — Demands/AI consistency, 34 provinces, units, privacy &
       "insert into public.buyer_demands (buyer_id, category_id, title, quantity_kg, delivery_region, needed_by, status, visibility) values ($1, $2, 'Nhu cầu hết hạn', 400, 'Khánh Hòa', '2020-01-01', 'open', 'public')",
       [buyerA, catId]
     );
+    await asUser(
+      db,
+      buyerA,
+      "insert into public.buyer_demands (buyer_id, category_id, title, quantity_kg, delivery_region, status, visibility) values ($1, $2, 'Nhu cầu đã đóng', 600, 'Khánh Hòa', 'closed', 'public')",
+      [buyerA, catId]
+    );
 
-    // Anon MUST NOT fail on is_org_member and MUST only see the 1 public non-expired demand
+    // Anon MUST NOT fail on is_org_member and MUST only see the 1 public non-expired open demand
     const anonRows = await asUser<{ title: string }>(db, null, "select title from public.buyer_demands");
     expect(anonRows.map((r) => r.title)).toEqual(["Nhu cầu công khai 1"]);
 
@@ -78,13 +84,13 @@ describe("Phase 1 SQL — Demands/AI consistency, 34 provinces, units, privacy &
     expect(rpcAnon.open_demands_count).toBe(1);
     expect(rpcAnon.open_demands_scope).toBe("public_active");
 
-    // Cross-tenant: Buyer B sees public demand only, NOT Buyer A's private or org_only demands
+    // Cross-tenant: Buyer B sees public demand only, NOT Buyer A's private, org_only, expired, or closed demands
     const bRows = await asUser<{ title: string }>(db, buyerB, "select title from public.buyer_demands");
     expect(bRows.map((r) => r.title)).toEqual(["Nhu cầu công khai 1"]);
 
-    // Owner Buyer A sees all 4
+    // Owner Buyer A sees all 5
     const aRows = await asUser(db, buyerA, "select id from public.buyer_demands");
-    expect(aRows.length).toBe(4);
+    expect(aRows.length).toBe(5);
   });
 
   it("maps former provinces, rejects ambiguous macro-regions, preserves region_original, and supports manual confirm", async () => {
@@ -134,17 +140,29 @@ describe("Phase 1 SQL — Demands/AI consistency, 34 provinces, units, privacy &
       /FORBIDDEN/
     );
 
-    // Idempotent admin backfill does not overwrite manual_confirmed
-    const summary = (
+    // Idempotent admin backfill does not overwrite manual_confirmed across repeated runs (QA-01-07)
+    const beforeStock = (await admin<{ s: string }>(db, "select coalesce(sum(stock),0)::text as s from public.listings"))[0].s;
+    const summary1 = (
       await asUser<{ r: { total: number; mapped_from_former: number } }>(
         db,
         sysAdmin,
         "select public.backfill_listing_regions() as r"
       )
     )[0].r;
-    expect(summary.total).toBeGreaterThanOrEqual(5);
-    expect(summary.mapped_from_former).toBeGreaterThanOrEqual(4);
+    const summary2 = (
+      await asUser<{ r: { total: number; mapped_from_former: number } }>(
+        db,
+        sysAdmin,
+        "select public.backfill_listing_regions() as r"
+      )
+    )[0].r;
+    const afterStock = (await admin<{ s: string }>(db, "select coalesce(sum(stock),0)::text as s from public.listings"))[0].s;
+    expect(summary1.total).toBeGreaterThanOrEqual(5);
+    expect(summary1.mapped_from_former).toBeGreaterThanOrEqual(4);
+    expect(summary2).toEqual(summary1);
+    expect(afterStock).toBe(beforeStock);
     expect((await check(idTN)).region_resolution_status).toBe("manual_confirmed");
+    expect((await check(idTN)).region_original).toBe("tây nguyên");
   });
 
   it("supports cuộn and m³ units cleanly and enforces positive weight override", async () => {

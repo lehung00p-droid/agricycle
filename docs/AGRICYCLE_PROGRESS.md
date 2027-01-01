@@ -1,6 +1,6 @@
 # AgriCycle — Tiến độ chương trình Phase 0 → Phase 9
 
-> Cập nhật: **2027-01-01** · Nhánh hiện tại: **`feature/p1-data-security-legal`** (tách từ `feature/p0-baseline-audit` @ **`ea5f7aa`**, nền `main` @ **`7ee437a`**).  
+> Cập nhật: **2027-01-01** · Nhánh hiện tại: **`feature/p1-data-security-legal`** (tách từ `feature/p0-baseline-audit` @ **`ea5f7aa`**, chuẩn bị hợp nhất vào `main` từ nền **`7ee437a`**).  
 > Quy tắc: Làm tuần tự từng Phase (`0` → `9`), sau mỗi Phase chạy đúng prompt **Nghiệm thu Phase X** (`GO`) mới chuyển sang Phase kế tiếp.
 
 ---
@@ -10,7 +10,7 @@
 | Phase | Tên | Nhánh / Commit | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | **Phase 0** | Kiểm kê toàn hệ thống & tái hiện lỗi | `feature/p0-baseline-audit` (từ `7ee437a`) | **GO — Đã nghiệm thu Phase 0** | Xem `docs/acceptance/PHASE-00-ACCEPTANCE.md` (`10/10` tiêu chí gate PASS; `0` lỗi console/network live) |
-| **Phase 1** | Chuẩn hóa dữ liệu, bảo mật & pháp lý | `feature/p1-data-security-legal` (từ `ea5f7aa`) | **Hoàn tất — chờ Nghiệm thu Phase 1** | Migration số 21 (`20270101000100`), `36/36` (`200/200`) tests PASS, `0` audit vuln, `build` sạch, `local-http` `8/8` |
+| **Phase 1** | Chuẩn hóa dữ liệu, bảo mật & pháp lý | `feature/p1-data-security-legal` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Migration #21 (`20270101000100`) đã áp trên Staging & Prod (`50/50` RLS, `ERROR_COUNT=0`); `36/36` (`201/201`) tests PASS, `0` audit vuln, xem `docs/acceptance/PHASE-01-ACCEPTANCE.md` |
 | **Phase 2** | Giao dịch, đơn hàng & thanh toán | — | Chưa bắt đầu | Chờ Nghiệm thu Phase 1 (`GO`) |
 | **Phase 3** | Marketplace B2B & dashboard doanh nghiệp | — | Chưa bắt đầu | — |
 | **Phase 4** | Logistics, kho & điểm tập kết | — | Chưa bắt đầu | — |
@@ -40,16 +40,18 @@
 
 ---
 
-## 2.5. Tóm tắt Phase 1 (mã nguồn + migration số 21 cục bộ, **chưa áp** lên Staging/Prod)
+## 2.5. Tóm tắt Phase 1 (đã nghiệm thu `GO` & áp Migration #21 lên Staging + Production)
 - **`1.1` Nhu cầu & AI (`BUG-002`):** Thêm `buyer_demands.visibility` (`public | org_only | private`), tách RLS `demands_select_public` (khách `anon` không còn gọi `is_org_member`) & `demands_select_member`, lọc hạn theo `Asia/Ho_Chi_Minh`, đồng bộ `get_market_price_reference()`, bắt `error` trên `/demands` (không nuốt lỗi).
 - **`1.2` Địa giới 34 tỉnh/thành (`BUG-003`):** Bảng `admin_regions` (`34` đơn vị `NQ-202-2025-QH15`), `admin_region_aliases`, cột `region_original` / `province_code` / `region_resolution_status` trên `listings`, `resolve_vietnam_region()`, `backfill_listing_regions()` (không ghi đè `manual_confirmed`, giữ `"tây nguyên"` là `ambiguous`), `confirm_listing_region()`, mở rộng tìm kiếm `/browse` theo tên cũ & mới (`src/lib/queries.ts`, `src/lib/vietnam-places.ts`).
 - **`1.3` Đơn vị & tồn kho (`BUG-004`):** Chuẩn hóa thêm `cuộn`, `m³`; cột `unit_weight_kg_override`, `conversion_source`, `weight_precision`; RPC `listing_unit_weight_kg(uuid)` (`security definer` lọc `active`/owner/admin); viết `src/lib/inventory.ts` và sửa `/logistics` tách rõ khối lượng quy đổi kg/tấn với tồn theo từng đơn vị gốc (không cộng lẫn `kg/bó/bao`).
 - **`1.4` Bảo mật & MFA (`BUG-001`, `BUG-009`):** `npm audit fix --legacy-peer-deps` (`2 moderate` → **`0 vulnerabilities`**); tách `src/lib/auth-errors.ts` phân loại lỗi đăng ký an toàn (không lộ secret/PII); thêm `src/lib/admin-mfa.ts` + trạng thái `REQUIRE_ADMIN_MFA` tại `/admin/system`.
 - **`1.5` & `1.6` Quyền riêng tư & Pháp lý (`BUG-006`):** Cập nhật `/privacy` & `/terms` (`2026.1-draft`) viện dẫn **Luật 91/2025/QH15** và **Nghị định 356/2025/NĐ-CP** (rà soát `2027-01-01`), thay OSM France bằng **Esri ArcGIS**, bổ sung **Gemini AI**, **Upstash Redis/KV**, **Nominatim**, **HIBP k-anonymity**; thêm bảng `policy_consents` (immutable, cho phép cascade delete khi dọn user) và `privacy_requests` (SLA 2 ngày / 15 ngày) kèm UI tại `/profile`.
 - **Tài liệu bàn giao Phase 1:** `docs/DATA_DICTIONARY.md`, `docs/SECURITY_REVIEW.md`, `docs/PRIVACY_DATA_MAP.md`, `docs/MIGRATION_PLAN.md`; cập nhật `README.md` (`BUG-013`).
-- **Kiểm thử Phase 1:** `i18n` `1587` key (`0` dup), `lint` `0`, `typecheck` `0`, `npm test` **`36/36` file / `200/200` ca PASS (`35.85s`)**, `build` sạch **`55/55`**, `local-http.cjs` **`8/8` PASS**, `npm audit` **`0 vulnerabilities`**.
+- **Kiểm thử Nghiệm thu Phase 1:** `i18n` `1587` key (`0` dup), `lint` `0`, `typecheck` `0`, `test:sql` **`18/18` (`104/104`)**, `npm test` **`36/36` file / `201/201` ca PASS (`34.81s`)**, `build` sạch **`55/55`**, `local-http.cjs` **`8/8` PASS**, `npm audit` **`0 vulnerabilities`**.
+- **Xác minh DB Staging & Production:** Migration #21 đã áp và ghi `schema_migrations` trên cả Staging (`dfuvvoyslrpzmekncumo`, `50/50` RLS, `ERROR_COUNT=0`) lẫn Production (`anawrcyvbzqpmqydnylw`, `50/50` RLS, `3/3` triggers, `ERROR_COUNT=0`, `listings=12`, `demands=2`, `users=14`, `orders=10`, `carbon_ledger=8`, `region_breakdown={"ambiguous":2,"canonical":6,"mapped_from_former":4}`, `market_ref.open_demands_scope='public_active'`).
+- **Tài liệu nghiệm thu:** `docs/acceptance/PHASE-01-ACCEPTANCE.md` (**`GO` cho Phase 1**, giữ lưu ý kiểm tra `Enable Custom SMTP` cho `/forgot-password` và luật sư duyệt cuối `2026.1-draft`).
 
-## 3. Thứ tự 21 migration SQL hiện có (số 21 CHƯA áp lên Staging/Prod)
+## 3. Thứ tự 21 migration SQL hiện có (đã áp đủ 21/21 lên Staging & Prod)
 1. `20260101000000_core.sql`
 2. `20260101000100_marketplace.sql`
 3. `20260101000200_rls.sql`
@@ -70,7 +72,7 @@
 18. `20261229000100_phase1_stability.sql`
 19. `20261229000200_phase3_innovation.sql`
 20. `20261229000300_phase4_business_esg.sql`
-21. **`20270101000100_phase1_data_security_legal.sql`** *(MỚI — Phase 1, chưa áp lên Staging/Prod)*
+21. **`20270101000100_phase1_data_security_legal.sql`** *(Phase 1 — đã áp Staging & Prod)*
 
 ---
 

@@ -26,7 +26,7 @@ export default async function LogisticsPage() {
       .limit(100),
     supabase
       .from("listings")
-      .select("id, region, stock, unit, categories(weight_per_unit_kg)")
+      .select("id, region, province_code, region_resolution_status, stock, unit, unit_weight_kg_override, categories(weight_per_unit_kg)")
       .eq("status", "active")
       .limit(500),
   ]);

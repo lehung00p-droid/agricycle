@@ -3,6 +3,7 @@ import { expandRegionSearchTerms, resolveRegionWithStatus } from "@/lib/vietnam-
 import { aggregateRegionalSupply, resolveUnitKgFactor } from "@/lib/inventory";
 import { evaluateAdminMfa } from "@/lib/admin-mfa";
 import { classifyRegisterAuthError } from "@/lib/auth-errors";
+import { listingSchema } from "@/lib/validation";
 
 describe("Phase 1 unit — region resolution, unit inventory, MFA & register error classification", () => {
   it("resolves official/former provinces and flags ambiguous macro-regions", () => {
@@ -56,5 +57,27 @@ describe("Phase 1 unit — region resolution, unit inventory, MFA & register err
     expect(classifyRegisterAuthError({ code: "user_already_exists" })).toContain("đã được đăng ký");
     expect(classifyRegisterAuthError({ status: 500, message: "535 BadCredentials smtp secret" })).not.toContain("secret");
     expect(classifyRegisterAuthError({ status: 500 })).toContain("email xác minh");
+  });
+
+  it("QA-01-03: handles 100 kg + 10 bó × 8 kg + 3 bao (unknown) with 20 kg reserved and rejects invalid server bounds", () => {
+    const qaSummary = aggregateRegionalSupply(
+      [
+        { id: "kg-1", region: "Khánh Hòa", stock: 100, unit: "kg" },
+        { id: "bo-1", region: "Khánh Hòa", stock: 10, unit: "bó", categories: { weight_per_unit_kg: { "bó": 8 } } },
+        { id: "bao-1", region: "Khánh Hòa", stock: 3, unit: "bao", categories: { weight_per_unit_kg: {} } },
+      ],
+      { "kg-1": 20 }
+    );
+    expect(qaSummary.totalConvertibleKg).toBe(180);
+    expect(qaSummary.totalUnconvertibleListings).toBe(1);
+    const kh = qaSummary.rows.find((r) => r.provinceCode === "KH")!;
+    expect(kh.availableByUnit.kg).toBe(80);
+    expect(kh.unconvertibleUnits).toEqual(["bao"]);
+
+    const base = { title: "Rơm khô", price: 2000, unit: "kg" as const, stock: 10, status: "active" as const };
+    expect(listingSchema.safeParse({ ...base, stock: -1 }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...base, price: 0 }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...base, stock: 10_000_001 }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...base, minOrderQty: 100_001 }).success).toBe(false);
   });
 });
