@@ -8,6 +8,7 @@ import { i18n } from "@/lib/i18n/server";
 import { DataTable, StateBadge } from "@/components/ui/data";
 import type { Organization, OrganizationAuditLog, OrganizationMember, SupplierTrustScore } from "@/modules/organizations/types";
 import { AcceptInviteForm, BulkCsvImporter, MemberRoleControls, OrgEditForm, OrgInviteForm, OrgVerificationButton } from "./org-controls";
+import { B2bWorkspacePanel, type PlanRow, type ContractRow } from "./b2b-panel";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -60,6 +61,27 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
     }
   }
   const canManage = myRole === "owner" || myRole === "admin" || session?.profile.role === "admin";
+  let plans: PlanRow[] = [];
+  let contracts: ContractRow[] = [];
+  if (myRole || session?.profile.role === "admin") {
+    const [{ data: planRows }, { data: contractRows }] = await Promise.all([
+      supabase
+        .from("procurement_plans")
+        .select("id, title, period_type, period_start, period_end, target_kg, budget_limit_vnd, status")
+        .eq("org_id", org.id)
+        .order("period_start", { ascending: false })
+        .limit(20),
+      supabase
+        .from("supply_contracts")
+        .select("id, title, version, total_quantity_kg, agreed_unit_price_vnd, total_value_vnd, status")
+        .eq("buyer_org_id", org.id)
+        .order("created_at", { ascending: false })
+        .limit(20),
+    ]);
+    plans = (planRows ?? []) as PlanRow[];
+    contracts = (contractRows ?? []) as ContractRow[];
+  }
+  const canPlan = canManage || myRole === "procurement_manager";
   const canImport = canManage || myRole === "sales_manager";
   const profiles = await getProfilesByIds(members.map((m) => m.user_id));
 
@@ -162,6 +184,17 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
           </div>
         )}
       </section>
+
+      {(myRole || session?.profile.role === "admin") && (
+        <B2bWorkspacePanel
+          orgId={org.id}
+          slug={org.slug}
+          canPlan={canPlan}
+          canVerify={canManage}
+          plans={plans}
+          contracts={contracts}
+        />
+      )}
 
       {canImport && (
         <section className="surface space-y-4">

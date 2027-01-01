@@ -76,6 +76,18 @@ export const listingSchema = z.object({
     (v) => (v === "" || v === undefined || v === null ? null : v),
     z.coerce.number({ error: "Độ ẩm không hợp lệ" }).min(0, "Độ ẩm từ 0 đến 100%").max(100, "Độ ẩm từ 0 đến 100%").nullable()
   ).default(null),
+  impurityPct: z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? null : v),
+    z.coerce.number({ error: "Tạp chất không hợp lệ" }).min(0, "Tạp chất từ 0 đến 100%").max(100, "Tạp chất từ 0 đến 100%").nullable()
+  ).default(null),
+  unitWeightKgOverride: z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? null : v),
+    z.coerce.number({ error: "Khối lượng kiện không hợp lệ" }).positive("Khối lượng kiện phải lớn hơn 0").max(100_000).nullable()
+  ).default(null),
+  harvestDate: z.string().trim().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Ngày thu hoạch không hợp lệ").optional().default(""),
+  availableUntil: z.string().trim().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Thời hạn bán không hợp lệ").optional().default(""),
+  storageMethod: z.enum(["", "dry_covered", "open_air", "silo", "baled_wrapped", "cold_storage", "other"]).optional().default(""),
+  qualityGrade: z.enum(["", "A", "B", "C", "ungraded"]).optional().default(""),
   packagingType: z.string().trim().max(80, "Quy cách đóng gói tối đa 80 ký tự").optional().default(""),
   harvestWindow: z.string().trim().max(100, "Thời gian thu hoạch tối đa 100 ký tự").optional().default(""),
   bulkTiers: z.array(bulkTierInputSchema).max(10, "Tối đa 10 bậc giá sỉ").default([]),

@@ -29,6 +29,8 @@ export function friendlyDbError(message: string | undefined): string {
     [/INVALID_RETURN_QTY/, "Số lượng nhập lại kho không hợp lệ (vượt quá phần chưa nhận)."],
     [/INVALID_AMOUNT/, "Số tiền không hợp lệ (phải là số nguyên không âm)."],
     [/INVALID_DESCRIPTION/, "Nội dung mô tả cần từ 10 đến 2.000 ký tự."],
+    [/PLAN_LOCKED/, "Kế hoạch đã được duyệt hoặc khóa nên không thể chỉnh sửa."],
+    [/BUDGET_APPROVAL_REQUIRED/, "Ngân sách vượt ngưỡng cần chủ sở hữu hoặc quản trị viên tổ chức duyệt."],
     [/RFQ_EXPIRED/, "Yêu cầu báo giá đã hết hạn."],
     [/RFQ_CLOSED|ALREADY_CONVERTED/, "Yêu cầu báo giá đã đóng hoặc đã chuyển thành đơn hàng."],
     [/SELF_ACCEPT_FORBIDDEN/, "Không thể tự chấp nhận báo giá do chính bạn đề xuất."],

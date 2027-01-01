@@ -55,6 +55,7 @@
 | `POST /auth/signout` | Auth | Đăng xuất phiên Supabase |
 | `GET /api/geo/search` | Public (rate-limit 40/p) | Tìm địa chỉ qua Nominatim + catalog 34 tỉnh |
 | `GET /api/geo/reverse` | Public (rate-limit 30/p) | Reverse geocoding GPS trong biên Việt Nam |
+| `GET /api/b2b/export` | Auth (org member/admin) | Xuất CSV báo cáo B2B theo tenant (chống formula injection) |
 | `GET /api/carbon/export` | Auth | Xuất ESG CSV / XLS / JSON (chống formula injection) |
 | `POST /api/payments/webhook/[provider]` | Signed webhook | Webhook thanh toán (đang hoãn `PAYMENT_PROVIDER=none`) |
 | `GET /api/v1/categories` | Public (rate-limit 60/p) | Danh mục phụ phẩm zero-PII |
@@ -80,12 +81,12 @@
 | F-09 | Nông dân — Quản lý đơn & cập nhật vận đơn | Có | `/farmer/orders`, `src/modules/logistics/actions.ts` | Prod: `0` shipment; Staging: `1` shipment | P1 | Phase 2, 4 |
 | F-10 | Nông dân — Tạo lô QR & chuỗi bảo quản | Có | `/farmer/batches`, `create_material_batch`, `append_custody_event` | Prod: `0` lô; Staging: `6` lô | P1 | Phase 6 |
 | F-11 | Nông dân — Khai báo mùa vụ dự kiến | Một phần | `/seasons`, `seasonal_supply_forecasts` | Prod: `0` dòng; Staging: `0` dòng | P2 | Phase 4, 5 |
-| F-12 | HTX / Tổ chức — Tạo org, RBAC, CSV import | Có (chưa có data Prod) | `/organizations/**`, `20261226000100_organizations_marketplace_b2b.sql` | Prod: `0` org; Staging: `1` org | P1 | Phase 3 |
-| F-13 | HTX / Doanh nghiệp — Xác minh pháp nhân | Một phần | `/admin/organizations`, `admin_verify_organization` | Chưa có upload chứng từ pháp nhân riêng tư đầy đủ | P1 | Phase 3 |
+| F-12 | HTX / Tổ chức — Tạo org, RBAC, CSV import & export | **Đã hoàn tất (`GO` Phase 3)** | `/organizations/**`, `src/modules/organizations/csv.ts`, `src/app/api/b2b/export/route.ts` | Đã áp Staging & Prod; test PGlite + unit CSV formula neutralization PASS | P1 | Hoàn tất Phase 3 |
+| F-13 | HTX / Doanh nghiệp — Xác minh pháp nhân | **Đã hoàn tất (`GO` Phase 3)** | `org_verification_submissions`, `/organizations/[slug]`, `/admin/organizations` | Hồ sơ riêng tư owner/admin, badge công khai có hạn, audit log | P1 | Hoàn tất Phase 3 |
 | F-14 | Người mua — Giỏ hàng, Checkout COD, Idempotency | Có (Code+Test) | `/cart`, `/checkout`, `src/app/checkout/actions.ts` | Prod: `9` orders; Test giá `7ee437a` PASS | P0 | Phase 2 |
 | F-15 | Người mua — Đổi trả, phiếu cân, khiếu nại | **Đã hoàn tất (`GO` Phase 2)** | `/profile/orders/[id]`, `/farmer/orders`, `/admin/reconciliation?tab=cod|disputes`, `delivery_receipts`, `cod_settlements`, `order_disputes` | Đã áp Staging & Prod; test PGlite `QA-02-04/05/06` PASS | P1 | Hoàn tất Phase 2 |
 | F-16 | Người mua — Yêu cầu báo giá RFQ & Chat | Có (Code+Test) | `/rfq/**`, `/messages/**`, `20261226000200_rfq_messaging.sql` | Test PGlite PASS; chưa xác minh E2E full trên Prod | P1 | Phase 2, 3 |
-| F-17 | Doanh nghiệp B2B — Hợp đồng, kế hoạch định kỳ, ngân sách | **Thiếu** | Chưa có bảng `contracts` / `procurement_plans` | N/A | P2 | Phase 3 |
+| F-17 | Doanh nghiệp B2B — Hợp đồng, kế hoạch định kỳ, ngân sách | **Đã hoàn tất (`GO` Phase 3)** | `procurement_plans`, `supply_contracts`, `contract_deliveries`, `src/app/organizations/[slug]/b2b-panel.tsx` | Đã áp Staging & Prod; duyệt vượt ngân sách, khóa sau duyệt, không tự sinh đơn | P2 | Hoàn tất Phase 3 |
 | F-18 | Doanh nghiệp B2B — Ghép cung–cầu, gom nhiều hộ, TCO | Có (Code+Test) | `/sourcing`, `src/modules/sourcing/matcher.ts` | Chưa gắn điều phối tuyến đường bộ thật | P1 | Phase 3, 4 |
 | F-19 | Doanh nghiệp B2B — Báo cáo Carbon ESG & xuất file | Có (lỗi tràn ngang mobile) | `/carbon`, `/api/carbon/export`, `computeCarbonAccounting` | Prod: `382,5 kg` gộp, `0/4` vận đơn (net unknown); mobile `390px` tràn `532px` (`BUG-014`) | P1 | Phase 6, 7 |
 | F-20 | Vận tải (`transporter`/`driver`) — Hồ sơ, xe, điều phối chuyến | **Thiếu** | Chưa có role `transporter`/`driver`, chưa có bảng `carriers`/`vehicles` | N/A | P1 | Phase 4 |

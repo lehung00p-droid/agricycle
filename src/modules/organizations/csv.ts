@@ -22,7 +22,20 @@ export interface CsvPreviewResult {
   totalRows: number;
   activeCount: number;
   hiddenCount: number;
+  duplicateCount: number;
   unsupportedColumns: string[];
+}
+
+export function escapeCsvCell(value: unknown): string {
+  let s = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/[",\r\n]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+export function buildCsvErrorReport(errors: { line: number; message: string }[]): string {
+  const rows = ["line,message", ...errors.map((e) => `${escapeCsvCell(e.line)},${escapeCsvCell(e.message)}`)];
+  return rows.join("\r\n");
 }
 
 function parseCsvLine(line: string): string[] {
@@ -94,6 +107,7 @@ export function parseAndValidateListingCsv(csvText: string, maxRows = 50): CsvPr
       totalRows: 0,
       activeCount: 0,
       hiddenCount: 0,
+      duplicateCount: 0,
       unsupportedColumns: [],
     };
   }
@@ -107,12 +121,15 @@ export function parseAndValidateListingCsv(csvText: string, maxRows = 50): CsvPr
       totalRows: dataLines.length,
       activeCount: 0,
       hiddenCount: 0,
+      duplicateCount: 0,
       unsupportedColumns,
     };
   }
 
   const validRows: CsvListingRow[] = [];
   const errors: { line: number; message: string }[] = [];
+  const seenKeys = new Set<string>();
+  let duplicateCount = 0;
 
   if (unsupportedColumns.length > 0) {
     errors.push({
@@ -167,7 +184,14 @@ export function parseAndValidateListingCsv(csvText: string, maxRows = 50): CsvPr
     if (!parsed.success) {
       errors.push({ line: lineNo, message: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ" });
     } else {
-      validRows.push(parsed.data);
+      const dedupKey = `${parsed.data.title.toLowerCase()}|${(parsed.data.region ?? "").toLowerCase()}|${parsed.data.unit}`;
+      if (seenKeys.has(dedupKey)) {
+        duplicateCount++;
+        errors.push({ line: lineNo, message: `Dòng trùng lặp trong tệp CSV ("${parsed.data.title}").` });
+      } else {
+        seenKeys.add(dedupKey);
+        validRows.push(parsed.data);
+      }
     }
   });
 
@@ -180,6 +204,7 @@ export function parseAndValidateListingCsv(csvText: string, maxRows = 50): CsvPr
     totalRows: dataLines.length,
     activeCount,
     hiddenCount,
+    duplicateCount,
     unsupportedColumns,
   };
 }
