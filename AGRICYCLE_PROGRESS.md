@@ -5,7 +5,7 @@
 Cập nhật lần cuối: **2027-01-01** · Baseline trước nâng cấp: `main` @ `7ee437a` · Nhánh hoàn tất Phase 1: **`feature/p1-data-security-legal` → `main`**.
 
 ## Tóm tắt nhanh
-- **Đã triển khai trên Production (`main`, COD-only):** Toàn bộ **21 migration SQL** (**`50/50` bảng bật RLS**), bản đồ Esri giữ nguyên `VIETNAM_MAX_BOUNDS` và nhãn **Quần đảo Hoàng Sa (Việt Nam)** & **Quần đảo Trường Sa (Việt Nam)**, đồng bộ `/demands` vs `/ai`, danh mục **34 tỉnh/thành (`NQ-202-2025-QH15`)**, chuẩn hóa đơn vị trên `/logistics`, pháp lý `2026.1-draft` (`91/2025/QH15`, `356/2025/NĐ-CP`) và quy trình quyền dữ liệu.
+- **Đã triển khai trên Production (`main`, COD-only):** Toàn bộ **22 migration SQL** (**`50/50` bảng bật RLS**), bản đồ Esri giữ nguyên `VIETNAM_MAX_BOUNDS` và nhãn **Quần đảo Hoàng Sa (Việt Nam)** & **Quần đảo Trường Sa (Việt Nam)**, đồng bộ `/demands` vs `/ai`, danh mục **34 tỉnh/thành (`NQ-202-2025-QH15`)**, chuẩn hóa đơn vị trên `/logistics` (gồm forward-fix `QA1-FIX-03`), pháp lý `2026.1-draft` (`91/2025/QH15`, `356/2025/NĐ-CP`) và quy trình quyền dữ liệu.
 - **Chương trình kiểm toán & nâng cấp Phase 0 → 9:**
   - **Phase 0 (Kiểm kê, tái hiện lỗi & Nghiệm thu 0):** ✅ **`GO`** — xem [`docs/acceptance/PHASE-00-ACCEPTANCE.md`](docs/acceptance/PHASE-00-ACCEPTANCE.md).
   - **Phase 1 (Chuẩn hóa dữ liệu, bảo mật & pháp lý):** ✅ **`GO` — Đã nghiệm thu & triển khai Production** (`36/36` `201/201` test PASS, `0` audit vuln, `50/50` RLS, `ERROR_COUNT=0`) — xem [`docs/acceptance/PHASE-01-ACCEPTANCE.md`](docs/acceptance/PHASE-01-ACCEPTANCE.md).

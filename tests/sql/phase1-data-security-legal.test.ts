@@ -218,4 +218,25 @@ describe("Phase 1 SQL — Demands/AI consistency, 34 provinces, units, privacy &
     const pr = (await admin<{ status: string }>(db, "select status from public.privacy_requests where id = $1", [reqId]))[0];
     expect(pr.status).toBe("completed");
   });
+
+  it("QA1-FIX-03: grants column-level SELECT on public Phase 1 listings metadata while keeping lat/lng private", async () => {
+    const anonRows = await asUser<{ id: string; province_code: string | null }>(
+      db,
+      null,
+      "select id, region, region_original, province_code, region_resolution_status, region_catalog_version, unit_weight_kg_override, conversion_source, weight_precision from public.listings limit 5"
+    );
+    expect(Array.isArray(anonRows)).toBe(true);
+
+    const authRows = await asUser<{ id: string; province_code: string | null }>(
+      db,
+      buyerA,
+      "select id, region, region_original, province_code, region_resolution_status, region_catalog_version, unit_weight_kg_override, conversion_source, weight_precision from public.listings limit 5"
+    );
+    expect(Array.isArray(authRows)).toBe(true);
+
+    await expectError(
+      asUser(db, null, "select lat, lng from public.listings limit 1"),
+      /permission denied/i
+    );
+  });
 });

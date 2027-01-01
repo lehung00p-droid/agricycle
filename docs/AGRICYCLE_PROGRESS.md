@@ -51,7 +51,7 @@
 - **Xác minh DB Staging & Production:** Migration #21 đã áp và ghi `schema_migrations` trên cả Staging (`dfuvvoyslrpzmekncumo`, `50/50` RLS, `ERROR_COUNT=0`) lẫn Production (`anawrcyvbzqpmqydnylw`, `50/50` RLS, `3/3` triggers, `ERROR_COUNT=0`, `listings=12`, `demands=2`, `users=14`, `orders=10`, `carbon_ledger=8`, `region_breakdown={"ambiguous":2,"canonical":6,"mapped_from_former":4}`, `market_ref.open_demands_scope='public_active'`).
 - **Tài liệu nghiệm thu:** `docs/acceptance/PHASE-01-ACCEPTANCE.md` (**`GO` cho Phase 1**, giữ lưu ý kiểm tra `Enable Custom SMTP` cho `/forgot-password` và luật sư duyệt cuối `2026.1-draft`).
 
-## 3. Thứ tự 21 migration SQL hiện có (đã áp đủ 21/21 lên Staging & Prod)
+## 3. Thứ tự 22 migration SQL hiện có (đã áp đủ 22/22 lên Staging & Prod)
 1. `20260101000000_core.sql`
 2. `20260101000100_marketplace.sql`
 3. `20260101000200_rls.sql`
@@ -73,6 +73,7 @@
 19. `20261229000200_phase3_innovation.sql`
 20. `20261229000300_phase4_business_esg.sql`
 21. **`20270101000100_phase1_data_security_legal.sql`** *(Phase 1 — đã áp Staging & Prod)*
+22. **`20270101000200_phase1_listings_column_grants.sql`** *(Phase 1 forward-fix `QA1-FIX-03` — đã áp Staging & Prod)*
 
 ---
 

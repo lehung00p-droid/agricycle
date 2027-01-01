@@ -11,7 +11,7 @@
 | Hạng mục | Local | Staging (`dfuvvoyslrpzmekncumo`) | Production (`anawrcyvbzqpmqydnylw`) |
 |---|---|---|---|
 | Commit / Nhánh | `feature/p1-data-security-legal` (từ `a040e48`) | Đã áp Migration #21 (`20270101000100`) | Đã áp Migration #21 (`20270101000100`) |
-| Schema / RLS | `21` migrations (PGlite) | `50/50` bảng bật RLS (`rls_disabled = 0`) | `50/50` bảng bật RLS (`rls_disabled = 0`) |
+| Schema / RLS | `22` migrations (PGlite) | `50/50` bảng bật RLS (`rls_disabled = 0`) | `50/50` bảng bật RLS (`rls_disabled = 0`) |
 | Feature flag | `PAYMENT_PROVIDER=none`, `REQUIRE_ADMIN_MFA=false` | `PAYMENT_PROVIDER=none` | `PAYMENT_PROVIDER=none`, `AI_PROVIDER=gemini`, `REQUIRE_ADMIN_MFA=false` |
 | Dữ liệu trước / sau | Fixture PGlite cô lập | `listings=2`, `demands=3`, `users=3` (không mất dữ liệu) | `listings=12`, `demands=2`, `users=14`, `orders=10`, `carbon_ledger=8` (không mất dữ liệu) |
 | Security Advisors | — | `ERROR_COUNT=0` (`INFO rls_enabled_no_policy=7`, `WARN auth_leaked_password_protection=1`) | `ERROR_COUNT=0` (`WARN=3`, `INFO=1`; `0` `security_definer_view`) |
@@ -55,6 +55,7 @@
 | `BUG-013` | P3 | `README.md` còn ghi `Next.js 14` | `README.md` (`a040e48`) | Kiểm tra đối chiếu `package.json` | **PASS** |
 | `QA1-FIX-01` *(mới bắt ở Nghiệm thu 1)* | P2 | `pubData` ở `src/app/demands/page.tsx` chưa lọc tường minh `.eq("visibility", "public")` (trông cậy RLS khi khách `anon`, nhưng có thể lộ nhu cầu `private` của chính user khi đã đăng nhập) | `src/app/demands/page.tsx` | `tests/sql/phase1-data-security-legal.test.ts` | **PASS** |
 | `QA1-FIX-02` *(mới bắt ở Nghiệm thu 1)* | P2 | `src/app/logistics/page.tsx` chưa select 3 cột mới `province_code, region_resolution_status, unit_weight_kg_override` từ `listings` nên logic tổng hợp không tận dụng đầy đủ chuẩn Phase 1 | `src/app/logistics/page.tsx` | `tests/unit/phase1-data-governance.test.ts` | **PASS** |
+| `QA1-FIX-03` *(bắt khi kiểm tra live `/logistics`)* | P1 | `public.listings` dùng column-level `SELECT` grants (để ẩn `lat`/`lng`), Migration #21 thêm 7 cột metadata công khai nhưng chưa `GRANT SELECT` → `/logistics` báo lỗi tải dữ liệu hậu cần trên Production | `supabase/migrations/20270101000200_phase1_listings_column_grants.sql` (đã áp Staging & Prod) | `tests/sql/phase1-data-security-legal.test.ts` (`QA1-FIX-03`) + live `/logistics` HTTP & Chromium | **PASS** |
 | `BUG-001` | P1 | Code đã phân loại lỗi đăng ký an toàn; cần chủ dự án xác nhận tắt `Enable Custom SMTP` cho `/forgot-password` | `src/app/register/actions.ts`, `src/lib/auth-errors.ts` (`a040e48`) | Unit test `auth-errors` PASS | Mở (chờ SMTP Prod) |
 | `BUG-005`, `007`, `008`, `011`, `012`, `014` | P1–P2 | Thuộc phạm vi Phase 2–9 (độ ẩm/chứng từ B2B, vận tải, responsive `/carbon` mobile `390px`...) | — | — | Giữ đúng backlog Phase sau |
 
@@ -91,7 +92,7 @@
 ## 5. Kết luận cuối
 
 - **Ngày kiểm thử:** `2027-01-01`
-- **Schema & flags:** `21` migrations (`20270101000100_phase1_data_security_legal.sql`), **`50/50` bảng bật RLS** trên cả Staging & Production, `PAYMENT_PROVIDER=none` (COD-only), `AI_PROVIDER=gemini`, `REQUIRE_ADMIN_MFA=false`.
+- **Schema & flags:** `22` migrations (`20270101000100_phase1_data_security_legal.sql` + `20270101000200_phase1_listings_column_grants.sql`), **`50/50` bảng bật RLS** trên cả Staging & Production, `PAYMENT_PROVIDER=none` (COD-only), `AI_PROVIDER=gemini`, `REQUIRE_ADMIN_MFA=false`.
 - **Tổng hợp kiểm thử cục bộ trên đúng trạng thái bàn giao:**
   - `i18n`: `1587` key, `EXACT_DUPS=0`
   - `npm run lint`: EXIT `0`
