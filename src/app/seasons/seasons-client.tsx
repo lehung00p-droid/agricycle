@@ -234,7 +234,7 @@ export function SeasonsClient({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="fc-title">{t("Tên vụ / phụ phẩm dự kiến")}</Label>
-                <Input id="fc-title" value={fTitle} onChange={(e) => setFTitle(e.target.value)} required minLength={3} placeholder={t("VD: Rơm khô vụ Đông Xuân 2027")} />
+                <Input id="fc-title" value={fTitle} onChange={(e) => setFTitle(e.target.value)} required minLength={3} placeholder={t("VD: Vỏ xoài & cành tỉa vụ xoài Cam Lâm 2027")} />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="fc-cat">{t("Danh mục")}</Label>

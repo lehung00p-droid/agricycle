@@ -29,6 +29,10 @@ export const VEHICLE_RATES: Record<VehicleClass, VehicleRate> = {
  * Used only when exact cargo volume (m3) is not supplied by the user.
  */
 export const MATERIAL_BULK_DENSITY_KG_PER_M3: Record<string, { densityKgPerM3: number; labelVi: string; labelEn: string }> = {
+  "vo-xoai": { densityKgPerM3: 420, labelVi: "Vỏ xoài (~420 kg/m³)", labelEn: "Mango peels (~420 kg/m³)" },
+  "hat-xoai": { densityKgPerM3: 520, labelVi: "Hạt xoài (~520 kg/m³)", labelEn: "Mango seeds (~520 kg/m³)" },
+  "canh-la-xoai": { densityKgPerM3: 190, labelVi: "Cành tỉa & lá xoài (~190 kg/m³)", labelEn: "Pruned mango branches & leaves (~190 kg/m³)" },
+  "ba-xoai-qua-loai": { densityKgPerM3: 580, labelVi: "Bã xoài & xoài loại (~580 kg/m³)", labelEn: "Mango pomace & culled fruit (~580 kg/m³)" },
   "rom-ra": { densityKgPerM3: 130, labelVi: "Rơm rạ khô (~130 kg/m³)", labelEn: "Dry rice straw (~130 kg/m³)" },
   "trau": { densityKgPerM3: 150, labelVi: "Vỏ trấu (~150 kg/m³)", labelEn: "Rice husk (~150 kg/m³)" },
   "vo-trau": { densityKgPerM3: 150, labelVi: "Vỏ trấu (~150 kg/m³)", labelEn: "Rice husk (~150 kg/m³)" },
@@ -39,8 +43,10 @@ export const MATERIAL_BULK_DENSITY_KG_PER_M3: Record<string, { densityKgPerM3: n
   "phan-chuong": { densityKgPerM3: 650, labelVi: "Phân chuồng (~650 kg/m³)", labelEn: "Manure (~650 kg/m³)" },
   "thai-mia": { densityKgPerM3: 180, labelVi: "Bã mía (~180 kg/m³)", labelEn: "Sugarcane bagasse (~180 kg/m³)" },
   "vo-trai-cay": { densityKgPerM3: 420, labelVi: "Vỏ trái cây (~420 kg/m³)", labelEn: "Fruit peels (~420 kg/m³)" },
-  "default": { densityKgPerM3: 300, labelVi: "Phụ phẩm mặc định (~300 kg/m³)", labelEn: "Default byproduct (~300 kg/m³)" },
+  "default": { densityKgPerM3: 300, labelVi: "Phụ phẩm xoài khác (~300 kg/m³)", labelEn: "Other mango byproducts (~300 kg/m³)" },
 };
+
+export const MANGO_MATERIAL_KEYS = ["vo-xoai", "hat-xoai", "canh-la-xoai", "ba-xoai-qua-loai", "default"] as const;
 
 export interface VerifiedCoord extends LatLng {
   estimated?: boolean;

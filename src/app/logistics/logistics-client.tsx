@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { VietnamPlacePicker, type PlaceValue } from "@/components/domain/vietnam-place-picker";
 import {
   estimateAdvancedLogistics,
+  MANGO_MATERIAL_KEYS,
   MATERIAL_BULK_DENSITY_KG_PER_M3,
   type AdvancedLogisticsResult,
 } from "@/modules/logistics/estimator";
@@ -25,7 +26,7 @@ export function LogisticsEstimatorCard() {
   const [stops, setStops] = useState<PlaceValue[]>([EMPTY_PLACE]);
   const [destination, setDestination] = useState<PlaceValue>(EMPTY_PLACE);
   const [weightKg, setWeightKg] = useState("2000");
-  const [materialSlug, setMaterialSlug] = useState("rom-ra");
+  const [materialSlug, setMaterialSlug] = useState("vo-xoai");
   const [volumeOverride, setVolumeOverride] = useState("");
   const [actualQuote, setActualQuote] = useState("");
   const [result, setResult] = useState<AdvancedLogisticsResult | null>(null);
@@ -102,7 +103,7 @@ export function LogisticsEstimatorCard() {
     return t("Cân bằng tải & thể tích");
   };
 
-  const materialKeys = ["rom-ra", "trau", "vo-ca-phe", "ba-ca-phe", "vo-dua", "thai-mia", "vo-trai-cay", "phan-chuong", "default"];
+  const materialKeys = [...MANGO_MATERIAL_KEYS];
 
   return (
     <form onSubmit={run} className="surface space-y-4">

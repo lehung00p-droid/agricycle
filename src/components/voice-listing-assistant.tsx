@@ -62,8 +62,8 @@ export function VoiceListingAssistant({
   }, []);
 
   const samples = [
-    t("Tôi có 5 tấn rơm khô tại Khánh Hòa, muốn bán 2.000 đồng một ký."),
-    t("2 tấn vỏ cà phê ép bao tại Đắk Lắk, giá 1,5 triệu một tấn, độ ẩm 13%, vụ Đông Xuân."),
+    t("Tôi có 200 ký vỏ xoài tươi tại Cam Lâm, Khánh Hòa, muốn bán 2.000 đồng một ký."),
+    t("100 ký hạt xoài phơi ráo đóng bao tại Cam Đức, Khánh Hòa, giá 3.500 đồng một ký, độ ẩm 28%."),
   ];
 
   function toggleListening() {
@@ -168,7 +168,7 @@ export function VoiceListingAssistant({
           setTranscript(e.target.value);
           setApplied(false);
         }}
-        placeholder={t("VD: Tôi có 5 tấn rơm khô tại Khánh Hòa, muốn bán 2.000 đồng một ký.")}
+        placeholder={t("VD: Tôi có 200 ký vỏ xoài tươi tại Cam Lâm, Khánh Hòa, muốn bán 2.000 đồng một ký.")}
         aria-label={t("Nội dung giọng nói")}
       />
 

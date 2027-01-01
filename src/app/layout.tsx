@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: { default: "AgriCycle – Sàn giao dịch phụ phẩm nông nghiệp", template: "%s | AgriCycle" },
   description:
-    "Kết nối nông dân và người mua phụ phẩm nông nghiệp (rơm rạ, trấu, bã cà phê, phân chuồng…), minh bạch ước tính giảm phát thải CO₂e.",
+    "Kết nối nhà vườn và người thu mua phụ phẩm xoài Cam Lâm (vỏ xoài, hạt xoài, cành tỉa, lá và bã xoài), minh bạch ước tính giảm phát thải CO₂e.",
   applicationName: "AgriCycle",
   manifest: "/manifest.webmanifest",
   openGraph: { type: "website", siteName: "AgriCycle", locale: "vi_VN" },

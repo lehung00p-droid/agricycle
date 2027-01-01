@@ -20,7 +20,7 @@ export default async function MethodologyPage() {
       <h2 className="text-lg font-semibold">{tr("Công thức")}</h2>
       <p className="rounded-lg bg-muted p-3 font-mono text-sm">{tr("CO₂e (kg) = khối lượng (kg) × hệ số của danh mục (kg CO₂e / kg)")}</p>
       <ul className="list-disc space-y-1 pl-5 text-sm">
-        <li>{tr("Khối lượng = số lượng × quy đổi đơn vị của danh mục (ví dụ 1 tấn = 1000 kg; 1 bó rơm ≈ 8 kg).")}</li>
+        <li>{tr("Khối lượng = số lượng × quy đổi đơn vị của danh mục (ví dụ 1 tấn = 1000 kg; 1 bó cành xoài ≈ 10 kg).")}</li>
         <li>{tr("Chỉ tính khi sản phẩm ở trạng thái")} <strong>{tr("Hoàn thành")}</strong>{tr(". Hủy sau đó sẽ được trừ lại.")}</li>
         <li>{tr("Người mua và người bán cùng được ghi nhận lượng CO₂e của giao dịch.")}</li>
         <li>{tr("Giao dịch tự mua của chính mình bị loại; mỗi cặp mua–bán tính tối đa một số đơn mỗi ngày để hạn chế gian lận.")}</li>

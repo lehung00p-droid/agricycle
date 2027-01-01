@@ -170,7 +170,7 @@ export function ListingForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="title">{tr("Tên sản phẩm")}</Label>
-          <Input id="title" value={f.title} onChange={(e) => set("title", e.target.value)} required maxLength={150} placeholder={tr("VD: Rơm khô ép bó")} />
+          <Input id="title" value={f.title} onChange={(e) => set("title", e.target.value)} required maxLength={150} placeholder={tr("VD: Vỏ xoài tươi sau gọt sấy dẻo (Cam Hải Tây)")} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="category">{tr("Danh mục")}</Label>

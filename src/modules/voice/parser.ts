@@ -31,6 +31,10 @@ export interface VoiceListingParseResult {
 }
 
 const BYPRODUCT_PATTERNS: { pattern: RegExp; slugs: string[]; titleLabel: string }[] = [
+  { pattern: /\b(vo xoai kho|vo xoai tuoi|vo xoai)\b/, slugs: ["vo-xoai", "phu-pham-xoai", "vo-trai-cay"], titleLabel: "Vỏ xoài" },
+  { pattern: /\b(hat xoai kho|hat xoai)\b/, slugs: ["hat-xoai", "phu-pham-xoai"], titleLabel: "Hạt xoài" },
+  { pattern: /\b(canh tia xoai|canh xoai|la xoai|dam go xoai)\b/, slugs: ["canh-la-xoai", "phu-pham-xoai"], titleLabel: "Cành & lá xoài" },
+  { pattern: /\b(ba xoai|xoai rung|xoai loai|phu pham xoai|xoai)\b/, slugs: ["ba-xoai-qua-loai", "phu-pham-xoai", "vo-trai-cay"], titleLabel: "Bã & phụ phẩm xoài" },
   { pattern: /\b(rom kho|rom cuon|rom ra|rom lua|rom)\b/, slugs: ["rom-ra", "rom"], titleLabel: "Rơm khô" },
   { pattern: /\b(ba ca phe|ba cafe|ba coffee)\b/, slugs: ["ba-ca-phe"], titleLabel: "Bã cà phê" },
   { pattern: /\b(vo ca phe|vo cafe|vo coffee)\b/, slugs: ["vo-ca-phe"], titleLabel: "Vỏ cà phê" },

@@ -19,7 +19,7 @@ export async function generateMetadata(){
   const {t:tr}=await i18n();
 return {
   title: tr("Chợ phụ phẩm nông nghiệp"),
-  description: tr("Tìm mua rơm rạ, trấu, bã cà phê, phân chuồng và nhiều phụ phẩm nông nghiệp khác trực tiếp từ nông dân."),
+  description: tr("Tìm mua vỏ xoài, hạt xoài, cành tỉa, lá xoài và bã xoài trực tiếp từ nhà vườn Cam Lâm."),
 };}
 
 const MAP_LIMIT = 200;
@@ -160,7 +160,7 @@ export default async function BrowsePage({ searchParams: searchParamsPromise }: 
     <form method="get" action="/browse" className="filter-stack" role="search">
       {isMap && <input type="hidden" name="view" value="map" />}
       <div className="filter-primary-row">
-        <Input name="q" defaultValue={q} placeholder={tr("Tìm: rơm, bã cà phê...")} aria-label={tr("Từ khóa")} />
+        <Input name="q" defaultValue={q} placeholder={tr("Tìm: vỏ xoài, hạt xoài, cành tỉa...")} aria-label={tr("Từ khóa")} />
         <Select name="category" defaultValue={category} aria-label={tr("Danh mục")}>
           <option value="">{tr("Mọi danh mục")}</option>
           {categories.map((c) => (

@@ -21,7 +21,7 @@ import {
 import { INVITE_ROLES, ORG_ROLES, type OrgRole } from "@/modules/organizations/types";
 import type { CsvPreviewResult } from "@/modules/organizations/csv";
 
-const CSV_TEMPLATE = "title,price,unit,stock,region,min_order_qty,moisture_pct,packaging_type,harvest_window,status,bulk_tiers\nRơm cuộn khô,2000,kg,1000,Cần Thơ,50,12.5,Ép kiện 20kg,Đông Xuân,active,100:1500";
+const CSV_TEMPLATE = "title,price,unit,stock,region,min_order_qty,moisture_pct,packaging_type,harvest_window,status,bulk_tiers\nVỏ xoài phơi khô cắt nhỏ,4500,kg,120,Khánh Hòa,10,15,Bao PP 15kg,Vụ xoài chính,active,50:3800";
 
 export function OrgEditForm({
   orgId,

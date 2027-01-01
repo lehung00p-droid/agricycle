@@ -13,14 +13,14 @@ export default async function HomePage(){
    i18n(),getPlatformImpact(),searchListings({sort:"new",page:1}),readCategories(),getLeaderboard("month","seller",3),getSession()]);
  const canList=session&&session.profile.role!=="buyer";
  const quickKeywords=[
-   t("Rơm khô"),
-   t("Vỏ trấu"),
-   t("Bã cà phê"),
-   t("Vỏ dừa"),
-   t("Phân chuồng"),
+   t("Vỏ xoài tươi"),
+   t("Hạt xoài khô"),
+   t("Cành tỉa xoài"),
+   t("Bã xoài ép"),
+   t("Lá xoài khô"),
  ];
  const circularSteps=[
-   {step:"01",href:canList?"/farmer/create":"/register",icon:Sprout,title:t("Thu gom tại ruộng & HTX"),desc:t("Đăng bán trực tiếp hoặc nhập CSV hàng loạt, ghi nhận lô nguyên liệu QR.")},
+   {step:"01",href:canList?"/farmer/create":"/register",icon:Sprout,title:t("Thu gom tại vườn xoài & cơ sở chế biến"),desc:t("Đăng bán trực tiếp hoặc nhập CSV hàng loạt, ghi nhận lô nguyên liệu QR.")},
    {step:"02",href:"/browse",icon:Handshake,title:t("Kết nối & Thu mua B2B"),desc:t("Lọc theo độ ẩm, MOQ, giá sỉ bậc thang, gửi RFQ và ước tính vận chuyển.")},
    {step:"03",href:"/carbon",icon:Leaf,title:t("Tái sử dụng & Ghi nhận CO₂e"),desc:t("Theo dõi khối lượng thu hồi thật và xuất báo cáo ESG CSV/JSON.")},
  ];
@@ -36,11 +36,11 @@ export default async function HomePage(){
    <section className="hero">
     <div className="hero-copy">
      <p className="eyebrow">{t("Nông nghiệp tuần hoàn")}</p>
-     <h1>{t("Một vòng đời mới")}<br/><em>{t("cho phụ phẩm.")}</em></h1>
-     <p>{t("Kết nối trực tiếp với nông dân để mua bán rơm rạ, trấu và các nguyên liệu tái sử dụng tại Việt Nam.")}</p>
+     <h1>{t("Một vòng đời mới")}<br/><em>{t("cho phụ phẩm xoài.")}</em></h1>
+     <p>{t("Kết nối trực tiếp nhà vườn Cam Lâm và người thu mua vỏ xoài, hạt xoài, cành tỉa và bã xoài tái sử dụng.")}</p>
      <form method="get" action="/browse" role="search" className="hero-search">
        <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-       <input name="q" type="search" placeholder={t("Tìm nhanh: rơm khô, vỏ trấu, bã cà phê...")} aria-label={t("Tìm nhanh phụ phẩm")} />
+       <input name="q" type="search" placeholder={t("Tìm nhanh: vỏ xoài, hạt xoài, cành tỉa xoài...")} aria-label={t("Tìm nhanh phụ phẩm")} />
        <button type="submit" className="ac-btn">{t("Tìm kiếm")}</button>
      </form>
      <div className="hero-quick-chips" aria-label={t("Gợi ý tìm kiếm nhanh")}>
@@ -54,8 +54,8 @@ export default async function HomePage(){
        {canList&&<Link href="/farmer/create" className="ac-btn quiet"><Plus/>{t("Đăng bán phụ phẩm")}</Link>}
      </div>
     </div>
-    <figure className="harvest"><Image src="/harvest.webp" alt={t("Rơm cuộn trên cánh đồng sau thu hoạch")} fill priority sizes="(max-width:760px) 100vw, 54vw"/>
-    <figcaption><span className="seed-dot"/>{t("Rơm sau thu hoạch")}</figcaption></figure>
+    <figure className="harvest"><Image src="/images/mango/hero-xoai-cam-lam.jpg" alt={t("Vườn xoài và phụ phẩm xoài sau thu hoạch tại Cam Lâm")} fill priority sizes="(max-width:760px) 100vw, 54vw"/>
+    <figcaption><span className="seed-dot"/>{t("Phụ phẩm xoài Cam Lâm")}</figcaption></figure>
    </section>
    {impact?<section className="impact-bar" aria-label={t("Tác động")}>
     {[
@@ -89,7 +89,7 @@ export default async function HomePage(){
      <article className="surface role-card">
        <p className="eyebrow">{t("Nông dân")}</p>
        <h2>{t("Dành cho nông dân & Hợp tác xã")}</h2>
-       <p>{t("Bán nhanh rơm rạ, trấu, vỏ cà phê trực tiếp cho nhà máy và người thu mua, có AI hỗ trợ soạn tin.")}</p>
+       <p>{t("Bán nhanh vỏ xoài, hạt xoài, cành tỉa và bã xoài trực tiếp cho cơ sở ủ phân và người thu mua, có AI hỗ trợ soạn tin.")}</p>
        <div className="role-links">
          <Link href={canList?"/farmer/create":"/register"} className="ac-btn"><Plus/>{t("Đăng bán phụ phẩm")}</Link>
          <Link href="/ai" className="ac-btn quiet"><Sparkles/>{t("Nhờ AI soạn tin & gợi ý giá")}</Link>

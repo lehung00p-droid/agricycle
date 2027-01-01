@@ -87,12 +87,12 @@ export function AiWorkspace({
   const [copiedDraft, setCopiedDraft] = useState(false);
 
   const sampleAnalyze = [
-    t("Rơm khô ép kiện tại Cần Thơ"),
-    t("Vỏ cà phê khô tại Đắk Lắk"),
+    t("Vỏ xoài tươi sau gọt sấy tại Cam Lâm"),
+    t("Hạt xoài phơi ráo tại Cam Đức"),
   ];
   const sampleAssistant = [
-    t("Cách bảo quản rơm khô chống ẩm mốc"),
-    t("Hướng tái sử dụng vỏ trấu sinh khối"),
+    t("Cách ủ phân hữu cơ từ vỏ xoài không gây mùi"),
+    t("Hướng tái sử dụng cành tỉa và hạt xoài Cam Lâm"),
   ];
 
   async function copyDraft(d: ListingDraft) {
@@ -355,7 +355,7 @@ export function AiWorkspace({
               minLength={5}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder={t("Ví dụ: Rơm lúa mùa khô ép kiện, màu vàng nhạt, chưa mốc, khoảng 3 tấn tại Cần Thơ…")}
+              placeholder={t("Ví dụ: Vỏ xoài Úc tươi sau gọt sấy dẻo, chưa lên men, khoảng 180 kg tại Cam Hải Tây, Cam Lâm…")}
               className="w-full rounded-xl border bg-background px-3 py-2 text-sm"
             />
           </div>
@@ -444,7 +444,7 @@ export function AiWorkspace({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="draft-mat">{t("Loại phụ phẩm")}</Label>
-              <Input id="draft-mat" required minLength={3} value={material} onChange={(e) => setMaterial(e.target.value)} placeholder={t("Ví dụ: Vỏ cà phê khô")} />
+              <Input id="draft-mat" required minLength={3} value={material} onChange={(e) => setMaterial(e.target.value)} placeholder={t("Ví dụ: Vỏ xoài phơi khô cắt nhỏ")} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="draft-qty">{t("Số lượng dự kiến")}</Label>
@@ -512,7 +512,7 @@ export function AiWorkspace({
               minLength={5}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t("Ví dụ: Làm sao giảm độ ẩm vỏ cà phê trước khi ép viên nén sinh khối?")}
+              placeholder={t("Ví dụ: Làm sao giảm độ ẩm vỏ xoài và cành tỉa xoài trước khi ủ phân hữu cơ?")}
               className="w-full rounded-xl border bg-background px-3 py-2 text-sm"
             />
           </div>

@@ -147,7 +147,7 @@ export function SourcingClient({
           </div>
           <div className="space-y-1">
             <Label htmlFor="src-kw">{t("Từ khóa")}</Label>
-            <Input id="src-kw" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder={t("VD: rơm khô, vỏ trấu...")} />
+            <Input id="src-kw" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder={t("VD: vỏ xoài, hạt xoài, cành tỉa...")} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="src-target">{t("Khối lượng cần mua (kg)")}</Label>
