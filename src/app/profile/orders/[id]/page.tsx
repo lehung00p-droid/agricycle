@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/form";
 import { buttonVariants } from "@/components/ui/button";
-import { ReplacementLink, ConfirmReceivedButton, OrderActions, ReviewForm } from "./order-actions";
+import { ReplacementLink, ConfirmReceivedButton, OrderActions, ReviewForm, ReceiptConfirmPanel, DisputePanel } from "./order-actions";
 import { VEHICLE_RATES, type VehicleClass } from "@/modules/logistics/estimator";
 import type { OrderStatus } from "@/lib/types";
 
@@ -51,7 +51,7 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
   const items = itemRows ?? [];
   const itemIds = items.map((i) => i.id as string);
 
-  const [{ data: history }, { data: reviews }, { data: shipmentRows }, farmers] = await Promise.all([
+  const [{ data: history }, { data: reviews }, { data: shipmentRows }, { data: receiptRows }, { data: codRows }, { data: disputeRows }, farmers] = await Promise.all([
     itemIds.length
       ? supabase.from("order_status_history").select("order_item_id, to_status, created_at").in("order_item_id", itemIds).order("created_at")
       : Promise.resolve({ data: [] as { order_item_id: string; to_status: string; created_at: string }[] }),
@@ -59,10 +59,22 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
     itemIds.length
       ? supabase.from("shipments").select("order_item_id, carrier_name, tracking_code, vehicle_class, estimated_distance_km, distance_method, estimated_cost_vnd, status").in("order_item_id", itemIds)
       : Promise.resolve({ data: [] as { order_item_id: string; carrier_name: string | null; tracking_code: string | null; vehicle_class: string; estimated_distance_km: number | null; distance_method: string; estimated_cost_vnd: number | null; status: string }[] }),
+    itemIds.length
+      ? supabase.from("delivery_receipts").select("order_item_id, ordered_qty, delivered_qty, accepted_qty, rejected_qty, weighbridge_kg, quality_note, rejection_reason, status").in("order_item_id", itemIds)
+      : Promise.resolve({ data: [] as { order_item_id: string; ordered_qty: number; delivered_qty: number; accepted_qty: number | null; rejected_qty: number; weighbridge_kg: number | null; quality_note: string | null; rejection_reason: string | null; status: string }[] }),
+    itemIds.length
+      ? supabase.from("cod_settlements").select("order_item_id, expected_amount, collected_amount, refunded_amount, discrepancy_amount, status, receipt_ref").in("order_item_id", itemIds)
+      : Promise.resolve({ data: [] as { order_item_id: string; expected_amount: number; collected_amount: number; refunded_amount: number; discrepancy_amount: number; status: string; receipt_ref: string | null }[] }),
+    itemIds.length
+      ? supabase.from("order_disputes").select("id, order_item_id, reason_code, description, status, sla_due_at, resolution_note, created_at").in("order_item_id", itemIds).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as { id: string; order_item_id: string; reason_code: string; description: string; status: string; sla_due_at: string; resolution_note: string | null; created_at: string }[] }),
     getProfilesByIds(items.map((i) => i.farmer_id as string)),
   ]);
   const reviewed = new Map((reviews ?? []).map((r) => [r.order_item_id as string, r]));
   const shipments = new Map((shipmentRows ?? []).map((s) => [s.order_item_id as string, s]));
+  const receipts = new Map((receiptRows ?? []).map((r) => [r.order_item_id as string, r]));
+  const cods = new Map((codRows ?? []).map((c) => [c.order_item_id as string, c]));
+  const disputes = new Map((disputeRows ?? []).map((d) => [d.order_item_id as string, d]));
   const canCancel = items.some((i) => i.status === "pending");
   const co2Total = items.filter((i) => i.status === "completed" && i.carbon_counted).reduce((s, i) => s + Number(i.co2e_kg), 0);
   const needsPayment = order.payment_method !== "cod" && order.payment_status === "unpaid" && order.status !== "cancelled";
@@ -112,6 +124,9 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
             const done = new Set(hist.map((h) => h.to_status as string));
             const review = reviewed.get(it.id as string);
             const shipment = shipments.get(it.id as string);
+            const receipt = receipts.get(it.id as string);
+            const cod = cods.get(it.id as string);
+            const dispute = disputes.get(it.id as string);
             const vehicleMeta = shipment ? VEHICLE_RATES[shipment.vehicle_class as VehicleClass] : undefined;
             const shipmentStatusKey = shipment ? SHIPMENT_STATUS_LABEL[shipment.status as keyof typeof SHIPMENT_STATUS_LABEL] : undefined;
             return (
@@ -177,7 +192,46 @@ export default async function OrderDetailPage({ params: paramsPromise, searchPar
                   </p>
                 )}
 
+                {receipt && (
+                  <div className="rounded-lg border bg-muted/30 px-3 py-2 text-xs space-y-1">
+                    <p className="font-medium">
+                      {tr("Phiếu cân & giao nhận")} · {receipt.delivered_qty}/{receipt.ordered_qty} {label(String(it.unit ?? ""))}
+                      {receipt.weighbridge_kg != null ? ` · ${formatKg(Number(receipt.weighbridge_kg), 1)} kg` : ""}
+                    </p>
+                    {receipt.accepted_qty != null && (
+                      <p className="text-muted-foreground tabular-nums">
+                        {tr("Chấp nhận")}: {receipt.accepted_qty} · {tr("Từ chối")}: {receipt.rejected_qty}
+                      </p>
+                    )}
+                    {receipt.quality_note && <p className="text-muted-foreground">{receipt.quality_note}</p>}
+                    {receipt.rejection_reason && <p className="text-amber-700">{receipt.rejection_reason}</p>}
+                  </div>
+                )}
+
+                {cod && order.payment_method === "cod" && (
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {tr("Đối soát COD")}: {tr("Phải thu")} {formatVND(Number(cod.expected_amount))} · {tr("Đã thu")} {formatVND(Number(cod.collected_amount))}
+                    {Number(cod.discrepancy_amount) !== 0 && ` · ${tr("Chênh lệch")} ${formatVND(Number(cod.discrepancy_amount))}`}
+                  </p>
+                )}
+
+                {st === "shipping" && !order.reconciliation_hold && receipt && (receipt.status === "submitted" || receipt.status === "revision_requested") && (
+                  <ReceiptConfirmPanel itemId={it.id as string} orderId={order.id as string} deliveredQty={Number(receipt.delivered_qty)} />
+                )}
+
                 {st === "shipping" && !order.reconciliation_hold && <ConfirmReceivedButton itemId={it.id as string} orderId={order.id as string} />}
+                {dispute ? (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50/40 p-3 text-xs space-y-1 dark:bg-amber-950/20">
+                    <p className="font-medium">{tr("Khiếu nại")} · {dispute.status} · SLA: {formatDateTime(dispute.sla_due_at)}</p>
+                    <p>{dispute.description}</p>
+                    {dispute.resolution_note && <p className="text-primary">{tr("Kết luận")}: {dispute.resolution_note}</p>}
+                    {["open", "under_review", "awaiting_info"].includes(dispute.status) && (
+                      <DisputePanel itemId={it.id as string} orderId={order.id as string} disputeId={dispute.id} />
+                    )}
+                  </div>
+                ) : (
+                  <DisputePanel itemId={it.id as string} orderId={order.id as string} />
+                )}
                 {st === "completed" &&
                   (review ? (
                     <p className="text-sm">

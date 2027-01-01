@@ -217,6 +217,26 @@ export function CheckoutForm({
 
   const shipRemaining = freeOver > 0 ? Math.max(0, freeOver - subtotal) : 0;
   const shipPct = freeOver > 0 ? Math.min(100, Math.round((subtotal / freeOver) * 100)) : 0;
+  const sellerGroups = rows.reduce((map, r) => {
+    const key = r.farmerId || "unknown";
+    const cur = map.get(key) ?? { count: 0, subtotal: 0 };
+    cur.count += 1;
+    cur.subtotal += r.lineTotal;
+    map.set(key, cur);
+    return map;
+  }, new Map<string, { count: number; subtotal: number }>());
+
+  function refreshQuote() {
+    quoteCheckout(
+      items.map((i) => ({ listingId: i.listingId, quantity: i.quantity })),
+      delivery
+    )
+      .then((fresh) => {
+        setQuote(fresh);
+        setError(null);
+      })
+      .catch(() => {});
+  }
 
   return (
     <div className="space-y-4">
@@ -303,7 +323,14 @@ export function CheckoutForm({
               )}
             </fieldset>
 
-            {error && <Alert kind="error">{error}</Alert>}
+            {error && (
+              <div className="space-y-2">
+                <Alert kind="error">{error}</Alert>
+                <Button type="button" variant="outline" size="sm" onClick={refreshQuote}>
+                  {tr("Cập nhật giá & tồn kho mới nhất")}
+                </Button>
+              </div>
+            )}
             <Button type="submit" size="lg" className="w-full" disabled={pending || blocked}>
               {pending ? tr("Đang đặt hàng...") : tr("Đặt hàng")}
             </Button>
@@ -373,6 +400,19 @@ export function CheckoutForm({
               <div className="progress-track" aria-hidden>
                 <div className="progress-fill" style={{ width: `${shipPct}%` }} />
               </div>
+            </div>
+          )}
+          {sellerGroups.size > 1 && (
+            <div className="space-y-1 rounded-xl border bg-muted/40 p-3 text-xs">
+              <p className="font-medium">
+                {tr("Đơn tách theo")} {sellerGroups.size} {tr("nhà cung cấp")}
+              </p>
+              {[...sellerGroups.entries()].map(([fid, g], idx) => (
+                <div key={fid} className="flex justify-between tabular-nums text-muted-foreground">
+                  <span>{tr("Nhà cung cấp")} #{idx + 1} ({g.count} {tr("mục")})</span>
+                  <span>{formatVND(g.subtotal)}</span>
+                </div>
+              ))}
             </div>
           )}
           <div className="flex justify-between text-sm">

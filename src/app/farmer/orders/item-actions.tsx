@@ -3,7 +3,7 @@ import {useI18n} from "@/lib/i18n/client";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setItemStatus } from "./actions";
+import { setItemStatus, submitDeliveryReceipt, recordCodCollection, confirmReceiptStockReturn } from "./actions";
 import { upsertShipment } from "@/modules/logistics/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,25 @@ export interface ShipmentSummary {
   estimated_distance_km: number | null;
   estimated_cost_vnd: number | null;
   status: "scheduled" | "picked_up" | "in_transit" | "delivered" | "exception";
+}
+
+export interface ReceiptSummary {
+  ordered_qty: number;
+  delivered_qty: number;
+  accepted_qty: number | null;
+  rejected_qty: number;
+  weighbridge_kg: number | null;
+  quality_note: string | null;
+  status: string;
+  stock_return_confirmed_at: string | null;
+}
+
+export interface CodSummary {
+  expected_amount: number;
+  collected_amount: number;
+  discrepancy_amount: number;
+  status: string;
+  receipt_ref: string | null;
 }
 
 const VEHICLE_OPTIONS = [
@@ -39,16 +58,24 @@ const SHIPMENT_STATUS_OPTIONS = [
 
 export function ItemActions({
   itemId,
+  quantity,
   status,
+  isCod,
   blockedByPayment,
   shipment,
+  receipt,
+  cod,
 }: {
   itemId: string;
+  quantity: number;
   status: OrderStatus;
+  isCod?: boolean;
   blockedByPayment: boolean;
   shipment?: ShipmentSummary | null;
+  receipt?: ReceiptSummary | null;
+  cod?: CodSummary | null;
 }) {
-  const { label, t: tr } = useI18n();
+  const { label, t: tr, formatVND } = useI18n();
 
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -60,6 +87,21 @@ export function ItemActions({
   const [distanceKm, setDistanceKm] = useState(shipment?.estimated_distance_km == null ? "" : String(shipment.estimated_distance_km));
   const [costVnd, setCostVnd] = useState(shipment?.estimated_cost_vnd == null ? "" : String(shipment.estimated_cost_vnd));
   const [shipStatus, setShipStatus] = useState<ShipmentSummary["status"]>(shipment?.status ?? "scheduled");
+  const [deliveredQty, setDeliveredQty] = useState(String(receipt?.delivered_qty ?? quantity));
+  const [weighbridgeKg, setWeighbridgeKg] = useState(receipt?.weighbridge_kg == null ? "" : String(receipt.weighbridge_kg));
+  const [qualityNote, setQualityNote] = useState(receipt?.quality_note ?? "");
+  const [receiptMsg, setReceiptMsg] = useState<string | null>(null);
+  const [collectedAmt, setCollectedAmt] = useState(String(cod?.collected_amount ?? cod?.expected_amount ?? 0));
+  const [receiptRef, setReceiptRef] = useState(cod?.receipt_ref ?? "");
+  const [codMsg, setCodMsg] = useState<string | null>(null);
+  const maxReturn = receipt ? Math.max(0, receipt.ordered_qty - (receipt.accepted_qty ?? 0)) : 0;
+  const [returnQty, setReturnQty] = useState(String(maxReturn || 1));
+  const canReturnStock = Boolean(
+    receipt &&
+      (receipt.status === "partial_accepted" || receipt.status === "rejected") &&
+      !receipt.stock_return_confirmed_at &&
+      maxReturn > 0
+  );
 
   const next = nextFarmerStatus(status);
   const canManageShipment = status === "confirmed" || status === "shipping" || status === "completed";
@@ -170,6 +212,116 @@ export function ItemActions({
                 {pending ? tr("Đang lưu...") : tr("Lưu vận đơn")}
               </Button>
               {shipMsg && <span className="text-xs text-primary">{shipMsg}</span>}
+            </div>
+          </form>
+        </details>
+      )}
+      {canManageShipment && (status === "confirmed" || status === "shipping") && (
+        <details className="rounded-lg border p-3 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {tr("Phiếu cân & giao nhận")}
+            {receipt ? ` · ${receipt.delivered_qty}/${receipt.ordered_qty}` : ""}
+          </summary>
+          <form
+            className="mt-3 grid gap-3 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              start(async () => {
+                setError(null);
+                setReceiptMsg(null);
+                const res = await submitDeliveryReceipt({
+                  itemId,
+                  deliveredQty: Number(deliveredQty),
+                  weighbridgeKg: weighbridgeKg === "" ? null : Number(weighbridgeKg),
+                  qualityNote,
+                });
+                if (!res.ok) setError(res.error);
+                else {
+                  setReceiptMsg(tr("Đã gửi phiếu cân giao hàng."));
+                  router.refresh();
+                }
+              });
+            }}
+          >
+            <div className="space-y-1">
+              <Label htmlFor={`deliv-${itemId}`}>{tr("Số lượng thực giao")}</Label>
+              <Input id={`deliv-${itemId}`} type="number" min={0} max={quantity} value={deliveredQty} onChange={(e) => setDeliveredQty(e.target.value)} required />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`wb-${itemId}`}>{tr("Khối lượng cân thực tế (kg)")}</Label>
+              <Input id={`wb-${itemId}`} type="number" min={0} step="0.1" value={weighbridgeKg} onChange={(e) => setWeighbridgeKg(e.target.value)} />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label htmlFor={`qnote-${itemId}`}>{tr("Ghi chú chất lượng / tình trạng")}</Label>
+              <Input id={`qnote-${itemId}`} value={qualityNote} onChange={(e) => setQualityNote(e.target.value)} maxLength={1000} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+              <Button type="submit" size="sm" disabled={pending}>{tr("Gửi phiếu cân")}</Button>
+              {receiptMsg && <span className="text-xs text-primary">{receiptMsg}</span>}
+            </div>
+          </form>
+        </details>
+      )}
+      {canReturnStock && (
+        <form
+          className="flex flex-wrap items-end gap-2 rounded-lg border border-amber-300 bg-amber-50/50 p-3 text-sm dark:bg-amber-950/20"
+          onSubmit={(e) => {
+            e.preventDefault();
+            start(async () => {
+              setError(null);
+              const res = await confirmReceiptStockReturn({ itemId, returnQty: Number(returnQty) });
+              if (!res.ok) setError(res.error);
+              else router.refresh();
+            });
+          }}
+        >
+          <div className="space-y-1">
+            <Label htmlFor={`ret-${itemId}`}>{tr("Số lượng nhập lại kho")} (≤ {maxReturn})</Label>
+            <Input id={`ret-${itemId}`} type="number" min={1} max={maxReturn} className="w-28" value={returnQty} onChange={(e) => setReturnQty(e.target.value)} required />
+          </div>
+          <Button type="submit" size="sm" variant="outline" disabled={pending}>{tr("Xác nhận nhập lại kho")}</Button>
+        </form>
+      )}
+      {isCod && (status === "shipping" || status === "completed") && (
+        <details className="rounded-lg border p-3 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {tr("Thu tiền COD")}
+            {cod ? ` · ${formatVND(Number(cod.collected_amount))} / ${formatVND(Number(cod.expected_amount))}` : ""}
+          </summary>
+          <form
+            className="mt-3 grid gap-3 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              start(async () => {
+                setError(null);
+                setCodMsg(null);
+                const res = await recordCodCollection({
+                  itemId,
+                  collectedAmount: Number(collectedAmt),
+                  receiptRef,
+                });
+                if (!res.ok) setError(res.error);
+                else {
+                  setCodMsg(tr("Đã ghi nhận thu COD."));
+                  router.refresh();
+                }
+              });
+            }}
+          >
+            <div className="space-y-1">
+              <Label htmlFor={`cod-amt-${itemId}`}>{tr("Số tiền đã thu (VND)")}</Label>
+              <Input id={`cod-amt-${itemId}`} type="number" min={0} step={1000} value={collectedAmt} onChange={(e) => setCollectedAmt(e.target.value)} required />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`cod-ref-${itemId}`}>{tr("Mã biên nhận / ghi chú")}</Label>
+              <Input id={`cod-ref-${itemId}`} value={receiptRef} onChange={(e) => setReceiptRef(e.target.value)} maxLength={120} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+              <Button type="submit" size="sm" disabled={pending}>{tr("Xác nhận thu COD")}</Button>
+              {cod && cod.discrepancy_amount !== 0 && (
+                <span className="text-xs font-medium text-amber-700">{tr("Chênh lệch")}: {formatVND(Number(cod.discrepancy_amount))}</span>
+              )}
+              {codMsg && <span className="text-xs text-primary">{codMsg}</span>}
             </div>
           </form>
         </details>

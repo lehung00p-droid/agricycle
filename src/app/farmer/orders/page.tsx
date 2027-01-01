@@ -8,7 +8,7 @@ import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, STATUS_LABEL } from "@/lib/order-s
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
-import { ItemActions, type ShipmentSummary } from "./item-actions";
+import { ItemActions, type ShipmentSummary, type ReceiptSummary, type CodSummary } from "./item-actions";
 import type { OrderStatus } from "@/lib/types";
 
 export async function generateMetadata(){
@@ -50,11 +50,23 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
   const rows = (data ?? []) as unknown as Row[];
   const itemIds = rows.map((r) => r.id);
   const shipmentByItem = new Map<string, ShipmentSummary>();
+  const receiptByItem = new Map<string, ReceiptSummary>();
+  const codByItem = new Map<string, CodSummary>();
   if (itemIds.length > 0) {
-    const { data: shipRows } = await supabase
-      .from("shipments")
-      .select("order_item_id, carrier_name, tracking_code, vehicle_class, estimated_distance_km, estimated_cost_vnd, status")
-      .in("order_item_id", itemIds);
+    const [{ data: shipRows }, { data: recRows }, { data: codRows }] = await Promise.all([
+      supabase
+        .from("shipments")
+        .select("order_item_id, carrier_name, tracking_code, vehicle_class, estimated_distance_km, estimated_cost_vnd, status")
+        .in("order_item_id", itemIds),
+      supabase
+        .from("delivery_receipts")
+        .select("order_item_id, ordered_qty, delivered_qty, accepted_qty, rejected_qty, weighbridge_kg, quality_note, status, stock_return_confirmed_at")
+        .in("order_item_id", itemIds),
+      supabase
+        .from("cod_settlements")
+        .select("order_item_id, expected_amount, collected_amount, discrepancy_amount, status, receipt_ref")
+        .in("order_item_id", itemIds),
+    ]);
     for (const s of (shipRows ?? []) as (ShipmentSummary & { order_item_id: string })[]) {
       shipmentByItem.set(s.order_item_id, {
         carrier_name: s.carrier_name,
@@ -63,6 +75,27 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
         estimated_distance_km: s.estimated_distance_km,
         estimated_cost_vnd: s.estimated_cost_vnd,
         status: s.status,
+      });
+    }
+    for (const rec of (recRows ?? []) as (ReceiptSummary & { order_item_id: string })[]) {
+      receiptByItem.set(rec.order_item_id, {
+        ordered_qty: Number(rec.ordered_qty),
+        delivered_qty: Number(rec.delivered_qty),
+        accepted_qty: rec.accepted_qty == null ? null : Number(rec.accepted_qty),
+        rejected_qty: Number(rec.rejected_qty),
+        weighbridge_kg: rec.weighbridge_kg == null ? null : Number(rec.weighbridge_kg),
+        quality_note: rec.quality_note,
+        status: rec.status,
+        stock_return_confirmed_at: rec.stock_return_confirmed_at,
+      });
+    }
+    for (const c of (codRows ?? []) as (CodSummary & { order_item_id: string })[]) {
+      codByItem.set(c.order_item_id, {
+        expected_amount: Number(c.expected_amount),
+        collected_amount: Number(c.collected_amount),
+        discrepancy_amount: Number(c.discrepancy_amount),
+        status: c.status,
+        receipt_ref: c.receipt_ref,
       });
     }
   }
@@ -113,9 +146,13 @@ export default async function FarmerOrdersPage({ searchParams: searchParamsPromi
                 </div>
                 <ItemActions
                   itemId={r.id}
+                  quantity={r.quantity}
                   status={r.status}
+                  isCod={!online}
                   blockedByPayment={online && (o.reconciliation_hold || o.payment_status !== "paid")}
                   shipment={shipmentByItem.get(r.id) ?? null}
+                  receipt={receiptByItem.get(r.id) ?? null}
+                  cod={codByItem.get(r.id) ?? null}
                 />
               </li>
             );

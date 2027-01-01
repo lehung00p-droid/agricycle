@@ -83,7 +83,7 @@
 | F-12 | HTX / Tổ chức — Tạo org, RBAC, CSV import | Có (chưa có data Prod) | `/organizations/**`, `20261226000100_organizations_marketplace_b2b.sql` | Prod: `0` org; Staging: `1` org | P1 | Phase 3 |
 | F-13 | HTX / Doanh nghiệp — Xác minh pháp nhân | Một phần | `/admin/organizations`, `admin_verify_organization` | Chưa có upload chứng từ pháp nhân riêng tư đầy đủ | P1 | Phase 3 |
 | F-14 | Người mua — Giỏ hàng, Checkout COD, Idempotency | Có (Code+Test) | `/cart`, `/checkout`, `src/app/checkout/actions.ts` | Prod: `9` orders; Test giá `7ee437a` PASS | P0 | Phase 2 |
-| F-15 | Người mua — Đổi trả, phiếu cân, khiếu nại | Một phần | `/profile/orders/[id]`, `reviews`, `reports` | Chưa có phiếu cân giao thiếu/ảnh POD/workflow tranh chấp SLA | P1 | Phase 2 |
+| F-15 | Người mua — Đổi trả, phiếu cân, khiếu nại | **Đã hoàn tất (`GO` Phase 2)** | `/profile/orders/[id]`, `/farmer/orders`, `/admin/reconciliation?tab=cod|disputes`, `delivery_receipts`, `cod_settlements`, `order_disputes` | Đã áp Staging & Prod; test PGlite `QA-02-04/05/06` PASS | P1 | Hoàn tất Phase 2 |
 | F-16 | Người mua — Yêu cầu báo giá RFQ & Chat | Có (Code+Test) | `/rfq/**`, `/messages/**`, `20261226000200_rfq_messaging.sql` | Test PGlite PASS; chưa xác minh E2E full trên Prod | P1 | Phase 2, 3 |
 | F-17 | Doanh nghiệp B2B — Hợp đồng, kế hoạch định kỳ, ngân sách | **Thiếu** | Chưa có bảng `contracts` / `procurement_plans` | N/A | P2 | Phase 3 |
 | F-18 | Doanh nghiệp B2B — Ghép cung–cầu, gom nhiều hộ, TCO | Có (Code+Test) | `/sourcing`, `src/modules/sourcing/matcher.ts` | Chưa gắn điều phối tuyến đường bộ thật | P1 | Phase 3, 4 |

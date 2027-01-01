@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | **Phase 0** | Kiểm kê toàn hệ thống & tái hiện lỗi | `feature/p0-baseline-audit` (từ `7ee437a`) | **GO — Đã nghiệm thu Phase 0** | Xem `docs/acceptance/PHASE-00-ACCEPTANCE.md` (`10/10` tiêu chí gate PASS; `0` lỗi console/network live) |
 | **Phase 1** | Chuẩn hóa dữ liệu, bảo mật & pháp lý | `feature/p1-data-security-legal` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Migration #21 (`20270101000100`) đã áp trên Staging & Prod (`50/50` RLS, `ERROR_COUNT=0`); `36/36` (`201/201`) tests PASS, `0` audit vuln, xem `docs/acceptance/PHASE-01-ACCEPTANCE.md` |
-| **Phase 2** | Giao dịch, đơn hàng & thanh toán | — | Chưa bắt đầu | Chờ Nghiệm thu Phase 1 (`GO`) |
+| **Phase 2** | Giao dịch, đơn hàng & thanh toán | `feature/p2-transactions-disputes` → `main` | **GO — Đã nghiệm thu & triển khai Production (COD-only)** | Migration #23 (`20270102000100`) đã áp Staging & Prod (`54/54` RLS, `ERROR_COUNT=0`); `37/37` (`207/207`) tests PASS, `0` audit vuln, xem `docs/acceptance/PHASE-02-ACCEPTANCE.md` |
 | **Phase 3** | Marketplace B2B & dashboard doanh nghiệp | — | Chưa bắt đầu | — |
 | **Phase 4** | Logistics, kho & điểm tập kết | — | Chưa bắt đầu | — |
 | **Phase 5** | AI & dữ liệu thị trường | — | Chưa bắt đầu | — |
@@ -51,7 +51,7 @@
 - **Xác minh DB Staging & Production:** Migration #21 đã áp và ghi `schema_migrations` trên cả Staging (`dfuvvoyslrpzmekncumo`, `50/50` RLS, `ERROR_COUNT=0`) lẫn Production (`anawrcyvbzqpmqydnylw`, `50/50` RLS, `3/3` triggers, `ERROR_COUNT=0`, `listings=12`, `demands=2`, `users=14`, `orders=10`, `carbon_ledger=8`, `region_breakdown={"ambiguous":2,"canonical":6,"mapped_from_former":4}`, `market_ref.open_demands_scope='public_active'`).
 - **Tài liệu nghiệm thu:** `docs/acceptance/PHASE-01-ACCEPTANCE.md` (**`GO` cho Phase 1**, giữ lưu ý kiểm tra `Enable Custom SMTP` cho `/forgot-password` và luật sư duyệt cuối `2026.1-draft`).
 
-## 3. Thứ tự 22 migration SQL hiện có (đã áp đủ 22/22 lên Staging & Prod)
+## 3. Thứ tự 23 migration SQL hiện có (đã áp đủ 23/23 lên Staging & Prod)
 1. `20260101000000_core.sql`
 2. `20260101000100_marketplace.sql`
 3. `20260101000200_rls.sql`
@@ -74,6 +74,7 @@
 20. `20261229000300_phase4_business_esg.sql`
 21. **`20270101000100_phase1_data_security_legal.sql`** *(Phase 1 — đã áp Staging & Prod)*
 22. **`20270101000200_phase1_listings_column_grants.sql`** *(Phase 1 forward-fix `QA1-FIX-03` — đã áp Staging & Prod)*
+23. **`20270102000100_phase2_transactions_disputes.sql`** *(Phase 2: phiếu cân, đối soát COD, khiếu nại SLA 72h — đã áp Staging & Prod)*
 
 ---
 

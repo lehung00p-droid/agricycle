@@ -19,7 +19,7 @@
 | `BUG-008` | **P1** | Thiếu vai trò/hồ sơ đối tác vận tải (`transporter`/`driver`), xe, lịch chuyến và adapter định tuyến đường bộ thực tế (hiện chỉ đường chim bay) | **Phase 4** | Mở |
 | `BUG-009` | **P2** | `npm audit` phát hiện **2 lỗ hổng moderate** ở dependency dev + cảnh báo `next lint` deprecated | **Phase 1 / 8** | **Đã sửa 2 moderate (`0 vuln`)**; còn `next lint` deprecated (Phase 8) |
 | `BUG-010` | **P2** | Tài liệu kỹ thuật lệch nhau (`docs/OPERATIONS.md` còn ghi `cff8c6f` & 16 migration; `docs/ARCHITECTURE.md` cũ trước Phase 0 ghi 13 bảng; file `AGRICYCLE_PROGRESS.md` nằm ở root thay vì `docs/`) | **Phase 0 / 8** | Đã xử lý một phần ở Phase 0 |
-| `BUG-011` | **P2** | Thiếu quy trình nghiệp vụ B2B nâng cao: hợp đồng/kế hoạch định kỳ, ngân sách/duyệt nội bộ, phiếu cân & biên bản POD khi giao thiếu/hỏng, tranh chấp SLA, MFA cho admin | **Phase 2 / 3 / 8** | Mở |
+| `BUG-011` | **P2** | Thiếu quy trình nghiệp vụ B2B nâng cao: hợp đồng/kế hoạch định kỳ, ngân sách/duyệt nội bộ, MFA cho admin *(đã xong phiếu cân giao thiếu/reject, đối soát COD và tranh chấp SLA 72h ở Phase 2)* | **Phase 2 / 3 / 8** | Đã xong phần Phase 2 (còn B2B Phase 3, MFA Phase 8) |
 | `BUG-012` | **P2** | Thiếu lớp thương mại hóa & vận hành quy mô: cấu hình phí, gói doanh nghiệp/entitlement, KPI chuẩn hóa, diễn tập backup/restore, error monitoring (`NEXT_PUBLIC_SENTRY_DSN` chưa bật) | **Phase 8 / 9** | Mở |
 | `BUG-013` | **P3** | `README.md` vẫn ghi `"Next.js 14 (App Router)"` lệch phiên bản thực tế `Next.js 15.5.31` | **Phase 1** | **Đã sửa ở Phase 1** |
 | `BUG-014` | **P2** | Trang `/carbon` bị tràn ngang trên Mobile `390×844` (`scrollWidth = 532 > clientWidth = 390`, +142 px) | **Phase 7** (UI/UX mobile) | Mới phát hiện ở Nghiệm thu 0 |
