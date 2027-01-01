@@ -1,25 +1,9 @@
-# Phương pháp tính CO₂e
+# Phương pháp Tính Carbon & ESG (Phase 6)
 
-> **Cảnh báo:** các hệ số trong `supabase/seed.sql` là **giá trị tham khảo ban đầu, chưa được chuyên gia môi trường xác nhận**. Chỉ dùng để khuyến khích hành vi xanh; **không** phải chứng nhận hay tín chỉ carbon. Cần đối chiếu nguồn (IPCC, nghiên cứu phụ phẩm Việt Nam) trước khi công bố con số ra bên ngoài.
-
-## Công thức
-
-`CO₂e (kg) = số lượng × quy đổi đơn vị → kg × hệ số danh mục (kg CO₂e / kg)`
-
-- Hệ số: `categories.co2e_factor_kg_per_kg`; quy đổi: `categories.weight_per_unit_kg` (jsonb, ví dụ `{"kg":1,"tấn":1000,"bó":8}`). Admin chỉnh trong `/admin/categories`.
-- Giá trị được **chốt vào `order_items.co2e_kg` lúc đặt hàng** nên đổi hệ số sau đó không làm sai lịch sử.
-- Chỉ ghi sổ khi mục đơn `completed`. Hủy sau khi hoàn thành (admin) → ghi dòng `reverse` âm.
-
-## Ai được tính
-
-Người mua và người bán cùng nhận lượng CO₂e của giao dịch (hai dòng `party = buyer/seller`). Tác động nền tảng (`get_platform_impact`) chỉ cộng phía người bán để không đếm đôi.
-
-## Chống gian lận
-
-- Người mua = người bán: không tính.
-- Giới hạn số đơn tính điểm mỗi cặp mua–bán mỗi ngày (`settings: fraud.max_orders_per_pair_per_day`, mặc định 3). Vượt giới hạn: đơn vẫn hoàn thành nhưng `carbon_counted = false`.
-- Chưa có chống gian lận theo thiết bị/địa chỉ (không có dữ liệu) – xem DECISIONS #9.
-
-## Bảng xếp hạng
-
-Kỳ: ngày/tuần/tháng/mọi thời điểm theo múi giờ `Asia/Ho_Chi_Minh`, tuần bắt đầu thứ Hai. Người dùng có thể ẩn danh (`hide_on_leaderboard`).
+- **Phiên bản baseline:** `AGC-CO2E-2026.1` (ước tính nội bộ tham khảo — **không** phải tín chỉ carbon đã kiểm định và **không** phải chứng nhận ISO).
+- **Công thức tái lập (`reproduceItemCarbonCalculation`):**
+  - `CO₂e gộp = Khối lượng đủ điều kiện (kg) × Hệ số danh mục snapshot tại giao dịch`
+  - `CO₂e ròng = CO₂e gộp − Phát thải vận chuyển − Phát thải xử lý + Điều chỉnh kiểm toán`
+  - **Quy tắc thiếu dữ liệu:** Nếu chưa đủ bằng chứng cự ly vận chuyển (`transport_covered_items < completed_items`), `net_co2e_kg = null` và `net_status = 'insufficient_transport_data'` (tuyệt đối không coi thiếu là `0`).
+- **Chống tính trùng:** Phạm vi toàn nền tảng chỉ cộng 1 chiều (người bán). Khi hủy/trả hàng, reversal dùng đúng hệ số snapshot ban đầu.
+- **Hiện trạng dữ liệu thật Production:** `382,5 kg` CO₂e gộp ước tính (`1.950 kg`, `0/4` vận đơn → `net_status = insufficient_transport_data`).

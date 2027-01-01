@@ -298,3 +298,90 @@ export function buildEsgExcelXmlReport(
   <Worksheet ss:Name="Phuong_phap_va_dieu_chinh"><Table>${methodRows.join("")}</Table></Worksheet>
 </Workbook>`;
 }
+
+export interface ReproduceItemCarbonInput {
+  eligibleMassKg: number;
+  factorKgPerKg: number;
+  factorVersion: string;
+  transportEmissionsKg?: number | null;
+  processingEmissionsKg?: number | null;
+  hasTransportEvidence: boolean;
+}
+
+export interface ReproduceItemCarbonResult {
+  grossCo2eKg: number;
+  transportEmissionsKg: number | null;
+  processingEmissionsKg: number;
+  netCo2eKg: number | null;
+  netStatus: "complete" | "insufficient_transport_data";
+  factorVersion: string;
+  verifiedCarbonCredit: false;
+  isoAssured: false;
+}
+
+/**
+ * Reproducible single-item carbon calculation.
+ * Never treats missing transport evidence as 0 — returns netCo2eKg = null.
+ */
+export function reproduceItemCarbonCalculation(
+  input: ReproduceItemCarbonInput
+): ReproduceItemCarbonResult {
+  const mass = Number.isFinite(input.eligibleMassKg) && input.eligibleMassKg > 0 ? input.eligibleMassKg : 0;
+  const factor = Number.isFinite(input.factorKgPerKg) && input.factorKgPerKg >= 0 ? input.factorKgPerKg : 0;
+  const grossCo2eKg = Math.round(mass * factor * 100) / 100;
+  const processingEmissionsKg =
+    typeof input.processingEmissionsKg === "number" && Number.isFinite(input.processingEmissionsKg) && input.processingEmissionsKg > 0
+      ? Math.round(input.processingEmissionsKg * 100) / 100
+      : 0;
+
+  if (!input.hasTransportEvidence || input.transportEmissionsKg === null || input.transportEmissionsKg === undefined) {
+    return {
+      grossCo2eKg,
+      transportEmissionsKg: null,
+      processingEmissionsKg,
+      netCo2eKg: null,
+      netStatus: "insufficient_transport_data",
+      factorVersion: input.factorVersion,
+      verifiedCarbonCredit: false,
+      isoAssured: false,
+    };
+  }
+
+  const transportEmissionsKg = Math.round(Math.max(0, input.transportEmissionsKg) * 100) / 100;
+  const netCo2eKg = Math.round((grossCo2eKg - transportEmissionsKg - processingEmissionsKg) * 100) / 100;
+
+  return {
+    grossCo2eKg,
+    transportEmissionsKg,
+    processingEmissionsKg,
+    netCo2eKg,
+    netStatus: "complete",
+    factorVersion: input.factorVersion,
+    verifiedCarbonCredit: false,
+    isoAssured: false,
+  };
+}
+
+export interface EsgEvidenceSummary {
+  id: string;
+  evidenceType: string;
+  verificationStatus: string;
+  version: number;
+  verifiedMassKg: number | null;
+  verifiedDistanceKm: number | null;
+}
+
+export function buildEsgAuditBundle(
+  analytics: CarbonAnalyticsPayload,
+  evidences: EsgEvidenceSummary[],
+  exportedAt = new Date().toISOString()
+) {
+  return {
+    schema: "agricycle.esg.audit-bundle.v1",
+    exported_at: exportedAt,
+    verified_carbon_credit: false,
+    iso_assured: false,
+    report: buildEsgJsonReport(analytics, exportedAt),
+    evidences,
+  };
+}

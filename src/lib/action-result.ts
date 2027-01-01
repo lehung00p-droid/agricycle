@@ -38,6 +38,8 @@ export function friendlyDbError(message: string | undefined): string {
     [/INVALID_DELIVERY_WINDOW/, "Thời gian giao hàng phải sau thời gian lấy hàng."],
     [/DRIVER_NOT_MEMBER/, "Tài xế được chọn chưa thuộc đơn vị vận tải này."],
     [/QUOTE_EXPIRED/, "Báo giá vận tải đã hết hạn."],
+    [/MASS_CONSERVATION_VIOLATION/, "Khối lượng tách hoặc gộp vượt quá khối lượng còn lại của lô nguyên liệu."],
+    [/BATCH_REVOKED/, "Mã QR của lô nguyên liệu đã bị thu hồi nên không thể tách hoặc gộp."],
     [/RFQ_EXPIRED/, "Yêu cầu báo giá đã hết hạn."],
     [/RFQ_CLOSED|ALREADY_CONVERTED/, "Yêu cầu báo giá đã đóng hoặc đã chuyển thành đơn hàng."],
     [/SELF_ACCEPT_FORBIDDEN/, "Không thể tự chấp nhận báo giá do chính bạn đề xuất."],
