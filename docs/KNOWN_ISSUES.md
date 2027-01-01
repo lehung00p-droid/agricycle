@@ -20,7 +20,7 @@
 | `BUG-009` | **P2** | `npm audit` phát hiện **2 lỗ hổng moderate** ở dependency dev + cảnh báo `next lint` deprecated | **Phase 1 / 8** | **Đã sửa 2 moderate (`0 vuln`)**; còn `next lint` deprecated (Phase 8) |
 | `BUG-010` | **P2** | Tài liệu kỹ thuật lệch nhau *(đã đồng bộ đầy đủ `docs/OPERATIONS.md`, `docs/ARCHITECTURE.md`, `docs/AGRICYCLE_PROGRESS.md`, `docs/RELEASE_CHECKLIST.md`, `docs/ROLLBACK_PLAN.md` ở Phase 8)* | **Phase 0 / 8** | **Đã đóng (Phase 8)** |
 | `BUG-011` | **P2** | Thiếu quy trình nghiệp vụ B2B nâng cao & MFA *(đã xong phiếu cân/COD/tranh chấp Phase 2, B2B Phase 3, `REQUIRE_ADMIN_MFA` guard Phase 1 & 8)* | **Phase 2 / 3 / 8** | **Đã đóng (code Phase 8)** |
-| `BUG-012` | **P2** | Thiếu lớp thương mại hóa & vận hành quy mô: cấu hình phí, gói doanh nghiệp/entitlement, KPI chuẩn hóa, diễn tập backup/restore, error monitoring (`NEXT_PUBLIC_SENTRY_DSN` chưa bật) | **Phase 8 / 9** | Mở |
+| `BUG-012` | **P2** | Thiếu lớp thương mại hóa & vận hành quy mô *(đã xong restore drill Phase 8, bảng phí/gói/entitlement/API key/ticket SLA & KPI engine Phase 9; chỉ còn `NEXT_PUBLIC_SENTRY_DSN` tùy chọn khi bật SaaS ngoài)* | **Phase 8 / 9** | **Đã đóng (code/DB/ops Phase 9)** |
 | `BUG-013` | **P3** | `README.md` vẫn ghi `"Next.js 14 (App Router)"` lệch phiên bản thực tế `Next.js 15.5.31` | **Phase 1** | **Đã sửa ở Phase 1** |
 | `BUG-014` | **P2** | Trang `/carbon` bị tràn ngang trên Mobile `390×844` (`scrollWidth = 532 > clientWidth = 390`, +142 px) *(đã sửa `.ledger` 1 cột + `.chip` wrap ở `<= 640px` tại Phase 7)* | **Phase 7** (UI/UX mobile) | **Đã đóng (Phase 7)** |
 

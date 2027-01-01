@@ -1,6 +1,6 @@
 # AgriCycle — Tiến độ chương trình Phase 0 → Phase 9
 
-> Cập nhật: **2027-01-01** · Nhánh hiện tại: **`feature/p8-release-ops-hardening`** → **`main`** (từ nền Phase 7 @ **`731fb98`**).  
+> Cập nhật: **2027-01-02** · Nhánh hiện tại: **`feature/p9-commercial-pilot-scale`** → **`main`** (từ nền Phase 8 @ **`36606dd`**).  
 > Quy tắc: Làm tuần tự từng Phase (`0` → `9`), sau mỗi Phase chạy đúng prompt **Nghiệm thu Phase X** (`GO`) mới chuyển sang Phase kế tiếp.
 
 ---
@@ -18,7 +18,7 @@
 | **Phase 6** | Carbon, ESG & truy xuất nguồn gốc | `feature/p6-carbon-esg-traceability` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Migration #27 (`20270106000100`) đã áp Staging & Prod (`73/73` RLS, `ERROR_COUNT=0`); split/merge conservation, QR revoke, evidence audit & ESG bundle PASS, xem `docs/acceptance/PHASE-06-ACCEPTANCE.md` |
 | **Phase 7** | UI/UX, mobile & thương hiệu | `feature/p7-ui-ux-mobile-pwa` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Đóng `BUG-014` (`/carbon` mobile `532px` → `390px`), PWA `sw.js` tĩnh công khai, offline banner, `prefers-reduced-motion`, SEO private `noindex`, xem `docs/acceptance/PHASE-07-ACCEPTANCE.md` |
 | **Phase 8** | Kiểm thử, hiệu năng & phát hành | `feature/p8-release-ops-hardening` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Log redaction, `/healthz` `x-request-id`, restore drill 27 migration, latency baseline thật, đóng `BUG-010`, xem `docs/acceptance/PHASE-08-ACCEPTANCE.md` |
-| **Phase 9** | Thương mại hóa, đối tác & mở rộng | — | Chưa bắt đầu | — |
+| **Phase 9** | Thương mại hóa, đối tác & mở rộng | `feature/p9-commercial-pilot-scale` → `main` | **GO — Đã nghiệm thu & triển khai Production (khóa thu phí/billing)** | Migration #28 (`20270109000100`, `79/79` RLS); fee/plan/entitlement/API key/ticket SLA & KPI engine, `docs/PILOT_PLAN.md`, `COMMERCIAL_MODEL.md`, `KPI_DICTIONARY.md`, `PARTNER_ONBOARDING.md`, `SCALE_ROADMAP.md`, xem `docs/acceptance/PHASE-09-ACCEPTANCE.md` |
 
 ---
 
@@ -51,7 +51,7 @@
 - **Xác minh DB Staging & Production:** Migration #21 đã áp và ghi `schema_migrations` trên cả Staging (`dfuvvoyslrpzmekncumo`, `50/50` RLS, `ERROR_COUNT=0`) lẫn Production (`anawrcyvbzqpmqydnylw`, `50/50` RLS, `3/3` triggers, `ERROR_COUNT=0`, `listings=12`, `demands=2`, `users=14`, `orders=10`, `carbon_ledger=8`, `region_breakdown={"ambiguous":2,"canonical":6,"mapped_from_former":4}`, `market_ref.open_demands_scope='public_active'`).
 - **Tài liệu nghiệm thu:** `docs/acceptance/PHASE-01-ACCEPTANCE.md` (**`GO` cho Phase 1**, giữ lưu ý kiểm tra `Enable Custom SMTP` cho `/forgot-password` và luật sư duyệt cuối `2026.1-draft`).
 
-## 3. Thứ tự 27 migration SQL hiện có (đã áp đủ 27/27 lên Staging & Prod)
+## 3. Thứ tự 28 migration SQL hiện có (đã áp đủ 28/28 lên Staging & Prod)
 1. `20260101000000_core.sql`
 2. `20260101000100_marketplace.sql`
 3. `20260101000200_rls.sql`
@@ -79,6 +79,7 @@
 25. **`20270104000100_phase4_logistics_hubs_dispatch.sql`** *(Phase 4: đối tác vận tải, phương tiện, tồn kho/lịch hẹn điểm tập kết, báo giá cước, điều phối chuyến & POD chống trùng — đã áp Staging & Prod)*
 26. **`20270105000100_phase5_ai_market_prefs.sql`** *(Phase 5: tùy chọn tắt cảnh báo thị trường & nhật ký đánh giá AI chỉ admin — đã áp Staging & Prod)*
 27. **`20270106000100_phase6_carbon_passport_evidence.sql`** *(Phase 6: bảo toàn khối lượng split/merge, thu hồi QR, bằng chứng carbon & audit bất biến — đã áp Staging & Prod)*
+28. **`20270109000100_phase9_commercial_plans_tickets.sql`** *(Phase 9: ticket hỗ trợ SLA, cấu hình phí phiên bản hóa, gói SaaS, entitlement & API key băm SHA-256 — đã áp Staging & Prod, `79/79` RLS, `ERROR_COUNT=0`, khóa thu phí/billing thật)*
 
 ---
 
