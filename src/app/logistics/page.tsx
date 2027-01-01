@@ -8,6 +8,7 @@ import { DataTable, StateBadge } from "@/components/ui/data";
 import { Alert, EmptyState } from "@/components/ui/form";
 import { DynamicMap } from "@/components/map/dynamic-map";
 import { LogisticsEstimatorCard, NewHubForm } from "./logistics-client";
+import { DispatchPanel } from "./dispatch-panel";
 
 export async function generateMetadata() {
   const { t } = await i18n();
@@ -20,7 +21,7 @@ export default async function LogisticsPage() {
   const [{ data: hubs, error: hubsError }, { data: listings, error: listingsError }] = await Promise.all([
     supabase
       .from("collection_hubs")
-      .select("id, name, region, area_lat, area_lng, capacity_tons, verified")
+      .select("id, name, hub_code, region, area_lat, area_lng, capacity_tons, capacity_kg, current_stock_kg, operating_hours, hub_status, verified")
       .order("verified", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(100),
@@ -31,6 +32,13 @@ export default async function LogisticsPage() {
       .limit(500),
   ]);
   const loadError = Boolean(hubsError || listingsError);
+
+  const [carriersRes, tripsRes] = session
+    ? await Promise.all([
+        supabase.from("carriers").select("id, name").eq("active", true).order("created_at", { ascending: false }).limit(50),
+        supabase.from("logistics_trips").select("id, trip_code, status").order("created_at", { ascending: false }).limit(50),
+      ])
+    : [{ data: [] }, { data: [] }];
 
   const supply = aggregateRegionalSupply((listings ?? []) as unknown as SupplyListingInput[]);
 
@@ -107,24 +115,55 @@ export default async function LogisticsPage() {
 
       {canAddHub && <NewHubForm />}
 
+      {session && (
+        <DispatchPanel
+          hubs={(hubs ?? []).map((h) => ({
+            id: String(h.id),
+            name: String(h.name),
+            capacityKg: h.capacity_kg ? Number(h.capacity_kg) : null,
+            currentStockKg: Number(h.current_stock_kg ?? 0),
+          }))}
+          carriers={(carriersRes.data ?? []).map((c) => ({ id: String(c.id), name: String(c.name) }))}
+          trips={(tripsRes.data ?? []).map((tr) => ({ id: String(tr.id), tripCode: String(tr.trip_code), status: String(tr.status) }))}
+        />
+      )}
+
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">{t("Điểm tập kết & Trạm thu gom")}</h2>
         {(hubs ?? []).length === 0 ? (
           <EmptyState title={t("Chưa có điểm tập kết nào")} />
         ) : (
-          <DataTable caption={t("Điểm tập kết")} head={[t("Tên điểm tập kết"), t("Khu vực"), t("Sức chứa (tấn)"), t("Trạng thái")]}>
-            {(hubs ?? []).map((h) => (
-              <tr key={String(h.id)}>
-                <td><strong>{String(h.name)}</strong></td>
-                <td>{String(h.region)}</td>
-                <td>{h.capacity_tons ? String(h.capacity_tons) : "—"}</td>
-                <td>
-                  <StateBadge tone={h.verified ? "success" : "neutral"}>
-                    {t(h.verified ? "Đã xác minh" : "Chưa xác minh")}
-                  </StateBadge>
-                </td>
-              </tr>
-            ))}
+          <DataTable
+            caption={t("Điểm tập kết")}
+            head={[t("Tên điểm tập kết"), t("Khu vực"), t("Tồn / Sức chứa (kg)"), t("Loại điểm"), t("Trạng thái")]}
+          >
+            {(hubs ?? []).map((h) => {
+              const capKg = h.capacity_kg ? Number(h.capacity_kg) : h.capacity_tons ? Number(h.capacity_tons) * 1000 : null;
+              const stockKg = Number(h.current_stock_kg ?? 0);
+              const hubStatus = String(h.hub_status ?? "planned");
+              return (
+                <tr key={String(h.id)}>
+                  <td>
+                    <strong>{String(h.name)}</strong>
+                    {h.hub_code ? <span className="ml-1.5 text-xs text-muted-foreground">({String(h.hub_code)})</span> : null}
+                  </td>
+                  <td>{String(h.region)}</td>
+                  <td className="tabular-nums">
+                    {formatKg(stockKg, 0)} / {capKg ? formatKg(capKg, 0) : "—"} kg
+                  </td>
+                  <td>
+                    <StateBadge tone={hubStatus === "active" ? "success" : hubStatus === "demo" ? "warning" : "neutral"}>
+                      {hubStatus}
+                    </StateBadge>
+                  </td>
+                  <td>
+                    <StateBadge tone={h.verified ? "success" : "neutral"}>
+                      {t(h.verified ? "Đã xác minh" : "Chưa xác minh")}
+                    </StateBadge>
+                  </td>
+                </tr>
+              );
+            })}
           </DataTable>
         )}
       </section>

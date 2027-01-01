@@ -55,6 +55,7 @@
 | `POST /auth/signout` | Auth | Đăng xuất phiên Supabase |
 | `GET /api/geo/search` | Public (rate-limit 40/p) | Tìm địa chỉ qua Nominatim + catalog 34 tỉnh |
 | `GET /api/geo/reverse` | Public (rate-limit 30/p) | Reverse geocoding GPS trong biên Việt Nam |
+| `POST /api/logistics/route` | Public (rate-limit 30/p) | Adapter tuyến đường bộ (OSRM/ORS) kèm fallback Haversine & cảnh báo tọa độ làm tròn |
 | `GET /api/b2b/export` | Auth (org member/admin) | Xuất CSV báo cáo B2B theo tenant (chống formula injection) |
 | `GET /api/carbon/export` | Auth | Xuất ESG CSV / XLS / JSON (chống formula injection) |
 | `POST /api/payments/webhook/[provider]` | Signed webhook | Webhook thanh toán (đang hoãn `PAYMENT_PROVIDER=none`) |
@@ -89,8 +90,8 @@
 | F-17 | Doanh nghiệp B2B — Hợp đồng, kế hoạch định kỳ, ngân sách | **Đã hoàn tất (`GO` Phase 3)** | `procurement_plans`, `supply_contracts`, `contract_deliveries`, `src/app/organizations/[slug]/b2b-panel.tsx` | Đã áp Staging & Prod; duyệt vượt ngân sách, khóa sau duyệt, không tự sinh đơn | P2 | Hoàn tất Phase 3 |
 | F-18 | Doanh nghiệp B2B — Ghép cung–cầu, gom nhiều hộ, TCO | Có (Code+Test) | `/sourcing`, `src/modules/sourcing/matcher.ts` | Chưa gắn điều phối tuyến đường bộ thật | P1 | Phase 3, 4 |
 | F-19 | Doanh nghiệp B2B — Báo cáo Carbon ESG & xuất file | Có (lỗi tràn ngang mobile) | `/carbon`, `/api/carbon/export`, `computeCarbonAccounting` | Prod: `382,5 kg` gộp, `0/4` vận đơn (net unknown); mobile `390px` tràn `532px` (`BUG-014`) | P1 | Phase 6, 7 |
-| F-20 | Vận tải (`transporter`/`driver`) — Hồ sơ, xe, điều phối chuyến | **Thiếu** | Chưa có role `transporter`/`driver`, chưa có bảng `carriers`/`vehicles` | N/A | P1 | Phase 4 |
-| F-21 | Logistics — Điểm tập kết & định tuyến đường bộ | **Đã chuẩn hóa đơn vị (`GO` Phase 1)** | `/logistics`, `src/lib/inventory.ts` | Không cộng lẫn `kg/bó/bao`; còn thiếu route đường bộ thực (Phase 4) | P1 | Phase 4 |
+| F-20 | Vận tải (`transporter`/`driver`) — Hồ sơ, xe, điều phối chuyến & POD | **Đã hoàn tất (`GO` Phase 4)** | `carriers`, `carrier_members`, `carrier_vehicles`, `logistics_trips`, `trip_pod_proofs`, `/logistics` | Đã áp Staging & Prod; cách ly RLS chuyến, chặn quá tải/quá thể tích, POD chống trùng | P1 | Hoàn tất Phase 4 |
+| F-21 | Logistics — Điểm tập kết & định tuyến đường bộ | **Đã hoàn tất (`GO` Phase 4)** | `/logistics`, `POST /api/logistics/route`, `src/modules/logistics/routing.ts`, `hub_inventory_ledger` | Adapter OSRM/ORS có fallback Haversine rõ nhãn (chờ API key nếu bật đường bộ thật) | P1 | Hoàn tất Phase 4 |
 | F-22 | AI — Phân loại ảnh, nháp tin, trợ lý chuỗi cung ứng | Có (chưa eval) | `/ai`, `src/modules/ai/*`, `ai_runs` | Prod: `gemini` active (`1` run), chưa có bộ eval tiếng Việt | P1 | Phase 5 |
 | F-23 | Dữ liệu thị trường — Bảng giá & dự báo có backtest | Một phần | `/prices`, `get_market_price_board` | Prod: nhiều danh mục *"Chưa đủ mẫu"*; chưa có backtest MAE | P2 | Phase 5 |
 | F-24 | UI/UX — PWA offline & Accessibility audit | Một phần | `next.config.mjs`, `src/app/globals.css` | Chưa có service worker / kiểm toán Lighthouse & WCAG | P2 | Phase 7 |

@@ -36,6 +36,16 @@ export interface SourcingQuery {
   region?: string | null;
   harvestWindow?: string | null;
   destinationCoord?: { lat: number; lng: number } | null;
+  maxRadiusKm?: number | null;
+  maxStops?: number | null;
+  vehicleMaxPayloadKg?: number | null;
+  vehicleMaxVolumeM3?: number | null;
+}
+
+export interface RejectedSourceReason {
+  listingId: string;
+  title: string;
+  reasons: string[];
 }
 
 export interface MatchedCandidate {
@@ -95,6 +105,9 @@ export interface ConsolidationPlanResult {
   trips: number | null;
   totalTcoVnd: number;
   avgCostPerKgVnd: number;
+  rejectedSources?: RejectedSourceReason[];
+  alternativeSuggestions?: string[];
+  vehicleFits?: boolean | null;
 }
 
 export interface ProcurementOptionTco extends ConsolidationPlanResult {
@@ -273,10 +286,46 @@ export function buildConsolidationPlan(
   strategy: ConsolidationStrategy = "lowest_landed_cost",
   onlySingleListingId?: string
 ): ConsolidationPlanResult {
-  const pool = candidates.filter((c) => {
-    if (onlySingleListingId && c.id !== onlySingleListingId) return false;
-    return matchesBaseFilters(c, query);
-  });
+  const rejectedSources: RejectedSourceReason[] = [];
+  const pool: SourcingListingCandidate[] = [];
+  for (const c of candidates) {
+    if (onlySingleListingId && c.id !== onlySingleListingId) continue;
+    const rejReasons: string[] = [];
+    if (c.stock <= 0) rejReasons.push("Hết tồn kho khả dụng");
+    if (query.categoryId && c.categoryId !== query.categoryId) rejReasons.push("Khác danh mục phụ phẩm");
+    if (query.keyword && query.keyword.trim()) {
+      const kw = normalizeVi(query.keyword);
+      const hay = normalizeVi(`${c.title} ${c.categoryName ?? ""} ${c.region ?? ""}`);
+      if (!hay.includes(kw)) rejReasons.push("Không khớp từ khóa");
+    }
+    if (typeof query.maxMoisturePct === "number" && Number.isFinite(query.maxMoisturePct)) {
+      if (c.moisturePct !== null && c.moisturePct > query.maxMoisturePct) {
+        rejReasons.push(`Độ ẩm ${c.moisturePct}% vượt ngưỡng tối đa ${query.maxMoisturePct}%`);
+      }
+    }
+    if (
+      typeof query.maxRadiusKm === "number" &&
+      query.maxRadiusKm > 0 &&
+      query.destinationCoord &&
+      c.areaLat !== null &&
+      c.areaLng !== null
+    ) {
+      const estDist = estimateAdvancedLogistics({
+        stops: [{ lat: c.areaLat, lng: c.areaLng }],
+        destination: query.destinationCoord,
+        weightKg: Math.max(1, c.stock * getUnitKg(c)),
+        materialSlug: c.categorySlug,
+      });
+      if (estDist.ok && estDist.distanceKm > query.maxRadiusKm) {
+        rejReasons.push(`Ngoài bán kính ${query.maxRadiusKm} km (~${estDist.distanceKm} km)`);
+      }
+    }
+    if (rejReasons.length > 0) {
+      rejectedSources.push({ listingId: c.id, title: c.title, reasons: rejReasons });
+      continue;
+    }
+    pool.push(c);
+  }
 
   const ranked = pool
     .map((c) => {
@@ -321,15 +370,23 @@ export function buildConsolidationPlan(
 
   for (const item of ranked) {
     if (remainingKg <= 0.001) break;
+    if (typeof query.maxStops === "number" && query.maxStops > 0 && allocations.length >= query.maxStops) {
+      rejectedSources.push({
+        listingId: item.c.id,
+        title: item.c.title,
+        reasons: [`Vượt giới hạn tối đa ${query.maxStops} điểm lấy`],
+      });
+      continue;
+    }
     if (usedIds.has(item.c.id)) continue;
 
     const needUnits = Math.ceil(remainingKg / item.wKg);
     if (needUnits < item.moq) {
-      // Cannot fulfill remaining gap with a listing whose MOQ exceeds the gap without over-buying
-      if (item.moq * item.wKg <= remainingKg * 1.15 && item.moq <= item.maxUnits) {
-        // Allow tiny overshoot <=15% only if single exact match isn't available
-        continue;
-      }
+      rejectedSources.push({
+        listingId: item.c.id,
+        title: item.c.title,
+        reasons: [`MOQ (${item.moq} ${item.c.unit}) lớn hơn phần còn thiếu (${needUnits} ${item.c.unit})`],
+      });
       continue;
     }
     const qty = Math.min(item.maxUnits, Math.max(item.moq, needUnits));
@@ -413,6 +470,43 @@ export function buildConsolidationPlan(
   const totalTcoVnd = materialNetVnd + (logisticsVnd ?? 0) + handlingVnd + stopFeeVnd;
   const avgCostPerKgVnd = allocatedKg > 0 ? Math.round(totalTcoVnd / allocatedKg) : 0;
 
+  const alternativeSuggestions: string[] = [];
+  if (shortfallKg > 0) {
+    alternativeSuggestions.push(
+      `Thiếu ${shortfallKg.toLocaleString("vi-VN")} kg so với mục tiêu ${query.targetKg.toLocaleString("vi-VN")} kg.`
+    );
+    if (rejectedSources.some((r) => r.reasons.some((x) => x.includes("Độ ẩm")))) {
+      alternativeSuggestions.push("Cân nhắc nới lỏng ngưỡng độ ẩm hoặc bổ sung nguồn phơi khô.");
+    }
+    if (typeof query.maxRadiusKm === "number") {
+      alternativeSuggestions.push("Mở rộng bán kính thu gom hoặc ghép qua điểm tập kết trung gian.");
+    }
+    alternativeSuggestions.push("Đăng nhu cầu thu mua trên /demands để các hộ/HTX khác chào hàng bổ sung.");
+  }
+
+  let vehicleFits: boolean | null = null;
+  if (
+    allocatedKg > 0 &&
+    typeof query.vehicleMaxPayloadKg === "number" &&
+    query.vehicleMaxPayloadKg > 0
+  ) {
+    const fitsWeight = allocatedKg <= query.vehicleMaxPayloadKg;
+    let fitsVol = true;
+    if (typeof query.vehicleMaxVolumeM3 === "number" && query.vehicleMaxVolumeM3 > 0) {
+      const slug = pool[0]?.categorySlug ?? null;
+      const estVol = estimateAdvancedLogistics({
+        stops: stopCoords.length > 0 ? stopCoords : [{ lat: 10.78, lng: 106.7 }],
+        destination: query.destinationCoord ?? { lat: 10.78, lng: 106.7 },
+        weightKg: allocatedKg,
+        materialSlug: slug,
+      });
+      if (estVol.ok) {
+        fitsVol = estVol.volumeM3 <= query.vehicleMaxVolumeM3;
+      }
+    }
+    vehicleFits = fitsWeight && fitsVol;
+  }
+
   return {
     strategy,
     targetKg: query.targetKg,
@@ -434,7 +528,62 @@ export function buildConsolidationPlan(
     trips,
     totalTcoVnd,
     avgCostPerKgVnd,
+    rejectedSources,
+    alternativeSuggestions,
+    vehicleFits,
   };
+}
+
+export interface ManualSelectionItem {
+  listingId: string;
+  quantity: number;
+}
+
+export interface ManualConsolidationCheck {
+  ok: boolean;
+  errors: string[];
+  totalAllocatedKg: number;
+}
+
+/**
+ * Re-validates a manually adjusted multi-source selection against live stock, MOQ,
+ * and duplicate selections before locking a consolidation plan or order.
+ */
+export function validateManualConsolidation(
+  candidates: SourcingListingCandidate[],
+  selections: ManualSelectionItem[]
+): ManualConsolidationCheck {
+  const byId = new Map(candidates.map((c) => [c.id, c]));
+  const seen = new Set<string>();
+  const errors: string[] = [];
+  let totalAllocatedKg = 0;
+
+  for (const sel of selections) {
+    if (seen.has(sel.listingId)) {
+      errors.push(`Nguồn ${sel.listingId} bị phân bổ trùng lặp.`);
+      continue;
+    }
+    seen.add(sel.listingId);
+    const c = byId.get(sel.listingId);
+    if (!c) {
+      errors.push(`Không tìm thấy nguồn hàng ${sel.listingId}.`);
+      continue;
+    }
+    if (!Number.isInteger(sel.quantity) || sel.quantity <= 0) {
+      errors.push(`${c.title}: số lượng phân bổ phải là số nguyên dương.`);
+      continue;
+    }
+    const moq = Math.max(1, c.minOrderQty || 1);
+    if (sel.quantity < moq) {
+      errors.push(`${c.title}: số lượng (${sel.quantity}) thấp hơn MOQ (${moq}).`);
+    }
+    if (sel.quantity > c.stock) {
+      errors.push(`${c.title}: số lượng (${sel.quantity}) vượt tồn kho khả dụng (${c.stock}).`);
+    }
+    totalAllocatedKg += Math.round(sel.quantity * getUnitKg(c) * 100) / 100;
+  }
+
+  return { ok: errors.length === 0, errors, totalAllocatedKg: Math.round(totalAllocatedKg * 100) / 100 };
 }
 
 /**

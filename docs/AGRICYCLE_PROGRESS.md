@@ -1,6 +1,6 @@
 # AgriCycle — Tiến độ chương trình Phase 0 → Phase 9
 
-> Cập nhật: **2027-01-01** · Nhánh hiện tại: **`feature/p3-b2b-marketplace`** → **`main`** (từ nền Phase 2 @ **`df4c7a7`**).  
+> Cập nhật: **2027-01-01** · Nhánh hiện tại: **`feature/p4-logistics-hubs-dispatch`** → **`main`** (từ nền Phase 3 @ **`6ea6d36`**).  
 > Quy tắc: Làm tuần tự từng Phase (`0` → `9`), sau mỗi Phase chạy đúng prompt **Nghiệm thu Phase X** (`GO`) mới chuyển sang Phase kế tiếp.
 
 ---
@@ -13,7 +13,7 @@
 | **Phase 1** | Chuẩn hóa dữ liệu, bảo mật & pháp lý | `feature/p1-data-security-legal` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Migration #21 (`20270101000100`) đã áp trên Staging & Prod (`50/50` RLS, `ERROR_COUNT=0`); `36/36` (`201/201`) tests PASS, `0` audit vuln, xem `docs/acceptance/PHASE-01-ACCEPTANCE.md` |
 | **Phase 2** | Giao dịch, đơn hàng & thanh toán | `feature/p2-transactions-disputes` → `main` | **GO — Đã nghiệm thu & triển khai Production (COD-only)** | Migration #23 (`20270102000100`) đã áp Staging & Prod (`54/54` RLS, `ERROR_COUNT=0`); `37/37` (`207/207`) tests PASS, `0` audit vuln, xem `docs/acceptance/PHASE-02-ACCEPTANCE.md` |
 | **Phase 3** | Marketplace B2B & dashboard doanh nghiệp | `feature/p3-b2b-marketplace` → `main` | **GO — Đã nghiệm thu & triển khai Production (COD-only)** | Migration #24 (`20270103000100`) đã áp Staging & Prod (`59/59` RLS, `ERROR_COUNT=0`); `39/39` (`214/214`) tests PASS, `0` audit vuln, xem `docs/acceptance/PHASE-03-ACCEPTANCE.md` |
-| **Phase 4** | Logistics, kho & điểm tập kết | — | Chưa bắt đầu | — |
+| **Phase 4** | Logistics, kho & điểm tập kết | `feature/p4-logistics-hubs-dispatch` → `main` | **GO — Đã nghiệm thu & triển khai Production** | Migration #25 (`20270104000100`) đã áp Staging & Prod (`68/68` RLS, `ERROR_COUNT=0`); `41/41` (`220/220`) tests PASS, `0` audit vuln, xem `docs/acceptance/PHASE-04-ACCEPTANCE.md` |
 | **Phase 5** | AI & dữ liệu thị trường | — | Chưa bắt đầu | — |
 | **Phase 6** | Carbon, ESG & truy xuất nguồn gốc | — | Chưa bắt đầu | — |
 | **Phase 7** | UI/UX, mobile & thương hiệu | — | Chưa bắt đầu | — |
@@ -51,7 +51,7 @@
 - **Xác minh DB Staging & Production:** Migration #21 đã áp và ghi `schema_migrations` trên cả Staging (`dfuvvoyslrpzmekncumo`, `50/50` RLS, `ERROR_COUNT=0`) lẫn Production (`anawrcyvbzqpmqydnylw`, `50/50` RLS, `3/3` triggers, `ERROR_COUNT=0`, `listings=12`, `demands=2`, `users=14`, `orders=10`, `carbon_ledger=8`, `region_breakdown={"ambiguous":2,"canonical":6,"mapped_from_former":4}`, `market_ref.open_demands_scope='public_active'`).
 - **Tài liệu nghiệm thu:** `docs/acceptance/PHASE-01-ACCEPTANCE.md` (**`GO` cho Phase 1**, giữ lưu ý kiểm tra `Enable Custom SMTP` cho `/forgot-password` và luật sư duyệt cuối `2026.1-draft`).
 
-## 3. Thứ tự 24 migration SQL hiện có (đã áp đủ 24/24 lên Staging & Prod)
+## 3. Thứ tự 25 migration SQL hiện có (đã áp đủ 25/25 lên Staging & Prod)
 1. `20260101000000_core.sql`
 2. `20260101000100_marketplace.sql`
 3. `20260101000200_rls.sql`
@@ -76,6 +76,7 @@
 22. **`20270101000200_phase1_listings_column_grants.sql`** *(Phase 1 forward-fix `QA1-FIX-03` — đã áp Staging & Prod)*
 23. **`20270102000100_phase2_transactions_disputes.sql`** *(Phase 2: phiếu cân, đối soát COD, khiếu nại SLA 72h — đã áp Staging & Prod)*
 24. **`20270103000100_phase3_b2b_marketplace.sql`** *(Phase 3: thông số chất lượng, tìm kiếm đã lưu, kế hoạch thu mua, hợp đồng cung ứng, hồ sơ xác minh tổ chức — đã áp Staging & Prod)*
+25. **`20270104000100_phase4_logistics_hubs_dispatch.sql`** *(Phase 4: đối tác vận tải, phương tiện, tồn kho/lịch hẹn điểm tập kết, báo giá cước, điều phối chuyến & POD chống trùng — đã áp Staging & Prod)*
 
 ---
 

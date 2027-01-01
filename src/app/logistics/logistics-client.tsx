@@ -29,20 +29,60 @@ export function LogisticsEstimatorCard() {
   const [volumeOverride, setVolumeOverride] = useState("");
   const [actualQuote, setActualQuote] = useState("");
   const [result, setResult] = useState<AdvancedLogisticsResult | null>(null);
+  const [routeMeta, setRouteMeta] = useState<{
+    distanceKm: number;
+    distanceMethod: string;
+    provider: string;
+    isFallback: boolean;
+    fetchedAt: string;
+    warnings: string[];
+  } | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
 
-  const run = (e: React.FormEvent) => {
+  const run = async (e: React.FormEvent) => {
     e.preventDefault();
     const toCoord = (p: PlaceValue) =>
       p.lat !== null && p.lng !== null && Number.isFinite(p.lat) && Number.isFinite(p.lng)
         ? { lat: p.lat, lng: p.lng, estimated: false }
         : null;
+    let roadDistanceKm: number | null = null;
+    setRouteMeta(null);
+    const firstStop = toCoord(stops[0]);
+    const destCoord = toCoord(destination);
+    if (stops.length === 1 && firstStop && destCoord) {
+      setRouteLoading(true);
+      try {
+        const res = await fetch("/api/logistics/route", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            origin: { lat: firstStop.lat, lng: firstStop.lng, precision: "exact_verified" },
+            destination: { lat: destCoord.lat, lng: destCoord.lng, precision: "exact_verified" },
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.ok) {
+            setRouteMeta(data);
+            if (!data.isFallback && typeof data.distanceKm === "number") {
+              roadDistanceKm = data.distanceKm;
+            }
+          }
+        }
+      } catch {
+        // Fallback transparently to local Haversine estimator
+      } finally {
+        setRouteLoading(false);
+      }
+    }
     setResult(
       estimateAdvancedLogistics({
         stops: stops.map(toCoord),
-        destination: toCoord(destination),
+        destination: destCoord,
         weightKg: Number(weightKg),
         materialSlug,
         volumeM3: volumeOverride.trim() === "" ? null : Number(volumeOverride),
+        roadDistanceKm,
         carrierActualQuoteVnd: actualQuote.trim() === "" ? null : Number(actualQuote),
       })
     );
@@ -147,9 +187,20 @@ export function LogisticsEstimatorCard() {
         </div>
       </div>
 
-      <button type="submit" className="ac-btn">
-        {t("Tính & so sánh phương án")}
+      <button type="submit" className="ac-btn" disabled={routeLoading}>
+        {routeLoading ? t("Đang tính tuyến...") : t("Tính & so sánh phương án")}
       </button>
+
+      {routeMeta && routeMeta.isFallback && routeMeta.warnings.length > 0 && (
+        <Alert kind="info">
+          <strong>{t("Nguồn định tuyến")}: {routeMeta.provider}</strong> ({new Date(routeMeta.fetchedAt).toLocaleString("vi-VN")}) — {routeMeta.warnings[0]}
+        </Alert>
+      )}
+      {routeMeta && !routeMeta.isFallback && (
+        <Alert kind="info">
+          <strong>{t("Tuyến đường bộ")}: {routeMeta.provider}</strong> · {routeMeta.distanceKm} km ({new Date(routeMeta.fetchedAt).toLocaleString("vi-VN")})
+        </Alert>
+      )}
 
       {result && !result.ok && <Alert kind="warning">{reasonLabel[result.reason]}</Alert>}
       {result && result.ok && (

@@ -321,3 +321,130 @@ export function estimateAdvancedLogistics(input: AdvancedLogisticsInput): Advanc
     actualQuoteComparison,
   };
 }
+
+export interface CustomVehicleCapacityInput {
+  weightKg: number;
+  volumeM3?: number | null;
+  materialSlug?: string | null;
+  maxPayloadKg: number;
+  maxVolumeM3: number;
+}
+
+export interface CustomVehicleCapacityResult {
+  weightKg: number;
+  volumeM3: number;
+  densityKgPerM3: number;
+  volumeSource: "manual" | "reference_density";
+  maxPayloadKg: number;
+  maxVolumeM3: number;
+  tripsByWeight: number;
+  tripsByVolume: number;
+  requiredTrips: number;
+  limitingFactor: "weight" | "volume" | "balanced";
+  singleVehicleFits: boolean;
+}
+
+/**
+ * Checks whether a single vehicle fits cargo by both payload (kg) and bulk volume (m3).
+ * Example: 1,300 kg rice straw at 130 kg/m3 = 10 m3 -> exceeds an 8 m3 truck (2 trips, limitingFactor='volume').
+ */
+export function evaluateCustomVehicleCapacity(
+  input: CustomVehicleCapacityInput
+): CustomVehicleCapacityResult {
+  const safeWeight = Math.max(0, Number.isFinite(input.weightKg) ? input.weightKg : 0);
+  const safePayload = Math.max(1, Number.isFinite(input.maxPayloadKg) ? input.maxPayloadKg : 1);
+  const safeMaxVol = Math.max(0.01, Number.isFinite(input.maxVolumeM3) ? input.maxVolumeM3 : 0.01);
+  const ref = estimateCargoVolumeM3(safeWeight, input.materialSlug);
+  const manualVol = typeof input.volumeM3 === "number" && Number.isFinite(input.volumeM3) && input.volumeM3 > 0;
+  const volumeM3 = manualVol ? Math.round(input.volumeM3! * 100) / 100 : ref.volumeM3;
+
+  const tripsByWeight = safeWeight > 0 ? Math.max(1, Math.ceil(safeWeight / safePayload)) : 0;
+  const tripsByVolume = volumeM3 > 0 ? Math.max(1, Math.ceil(volumeM3 / safeMaxVol)) : 0;
+  const requiredTrips = Math.max(tripsByWeight, tripsByVolume);
+  const limitingFactor: CustomVehicleCapacityResult["limitingFactor"] =
+    tripsByVolume > tripsByWeight ? "volume" : tripsByWeight > tripsByVolume ? "weight" : "balanced";
+
+  return {
+    weightKg: safeWeight,
+    volumeM3,
+    densityKgPerM3: ref.densityKgPerM3,
+    volumeSource: manualVol ? "manual" : "reference_density",
+    maxPayloadKg: safePayload,
+    maxVolumeM3: safeMaxVol,
+    tripsByWeight,
+    tripsByVolume,
+    requiredTrips,
+    limitingFactor,
+    singleVehicleFits: requiredTrips <= 1,
+  };
+}
+
+export interface TransparentTcoInput {
+  materialNetVnd: number;
+  collectionFeeVnd?: number;
+  freightQuoteVnd: number;
+  loadingFeeVnd?: number;
+  tollFeeVnd?: number;
+  surchargeVnd?: number;
+  inspectionLossVnd?: number;
+  quoteIncludesLoading?: boolean;
+  totalKg: number;
+  assumptions?: string[];
+}
+
+export interface TransparentTcoResult {
+  materialNetVnd: number;
+  collectionFeeVnd: number;
+  freightQuoteVnd: number;
+  loadingFeeAppliedVnd: number;
+  loadingFeeDeduplicated: boolean;
+  tollFeeVnd: number;
+  surchargeVnd: number;
+  inspectionLossVnd: number;
+  totalTcoVnd: number;
+  avgCostPerKgVnd: number;
+  assumptions: string[];
+}
+
+/**
+ * Transparent TCO calculation ensuring loading/handling fees are never double-counted
+ * when the carrier freight quote already includes loading.
+ */
+export function computeTransparentTco(input: TransparentTcoInput): TransparentTcoResult {
+  const clean = (v?: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
+  const materialNetVnd = clean(input.materialNetVnd);
+  const collectionFeeVnd = clean(input.collectionFeeVnd);
+  const freightQuoteVnd = clean(input.freightQuoteVnd);
+  const rawLoading = clean(input.loadingFeeVnd);
+  const loadingFeeDeduplicated = Boolean(input.quoteIncludesLoading && rawLoading > 0);
+  const loadingFeeAppliedVnd = input.quoteIncludesLoading ? 0 : rawLoading;
+  const tollFeeVnd = clean(input.tollFeeVnd);
+  const surchargeVnd = clean(input.surchargeVnd);
+  const inspectionLossVnd = clean(input.inspectionLossVnd);
+  const totalTcoVnd =
+    materialNetVnd +
+    collectionFeeVnd +
+    freightQuoteVnd +
+    loadingFeeAppliedVnd +
+    tollFeeVnd +
+    surchargeVnd +
+    inspectionLossVnd;
+  const avgCostPerKgVnd = input.totalKg > 0 ? Math.round(totalTcoVnd / input.totalKg) : 0;
+  const assumptions = [...(input.assumptions ?? [])];
+  if (loadingFeeDeduplicated) {
+    assumptions.push("Phí bốc xếp đã nằm trong báo giá vận tải — không cộng trùng lần hai.");
+  }
+  return {
+    materialNetVnd,
+    collectionFeeVnd,
+    freightQuoteVnd,
+    loadingFeeAppliedVnd,
+    loadingFeeDeduplicated,
+    tollFeeVnd,
+    surchargeVnd,
+    inspectionLossVnd,
+    totalTcoVnd,
+    avgCostPerKgVnd,
+    assumptions,
+  };
+}
